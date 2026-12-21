@@ -1,5 +1,22 @@
 # Changelog
 
+## v2.0.0 — 2026-12-21
+
+- Rebuilt into **ROOK: DINO STREETS**, a 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*
+- Modular zero-build architecture (`css/style.css`, `js/config.js`, `js/audio.js`, `js/stages.js`, `js/entities.js`, `js/renderer.js`, `js/game.js`) compatible with both `file://` and static web hosting
+- **3 playable heroes** with distinct stats, palettes, and desperation specials: **ROOK**, **JACK**, and **HANNA**
+- Full 2.5D combat system: 8-way depth movement & Z-sorting, 4-hit melee combo, double-tap dash blitz, jump kick, auto-grab with knee bash and bowling throw, HP-cost special move
+- **5 pickable weapons** (Steel Pipe, Combat Knife, Magnum .44, Riot Shotgun, Dynamite) plus breakable barrels/crates dropping Roast BBQ, Burger, Cola, and gold treasure
+- **3 full arcade stages**:
+  - Stage 1: *City in the Sea* (Downtown Neon Streets + Boss *Vice The Butcher*)
+  - Stage 2: *Jurassic Highway* (1953 Turbo Cadillac driving & ramming stage + Boss *War Rig Mk-IV*)
+  - Stage 3: *Swamp Citadel* (Prehistoric Ruins & Bio-Lab + Final Boss *Rex-Mech Alpha*)
+- Starting Stage selector on Character Select screen
+- Multi-track WebAudio arcade music (*Street*, *Highway*, *Boss*) and synthesized combat/dino SFX
+- Authentic arcade HUD: real 3 Lives + 2 Continues system, live enemy HP bar on hit, combo counter, flashing `GO →` wave indicator
+- Keyboard, Gamepad API, and mobile virtual thumbstick controls; auto-pause on tab blur/visibility change; persistent CRT & mute preferences
+- Updated `README.md`, `docs/CONTROLS.md`, and `assets/banner.svg` to match all controls and features 1:1
+
 ## v1.1.0 — 2026-12-20
 
 - Rich README with banner art, feature table and control reference
