@@ -871,19 +871,27 @@ window.ROOK = window.ROOK || {};
     drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: Wd.time * 7, state: 'approach', flash: 0 });
     ctx.restore();
 
-    ctx.fillStyle = 'rgba(4,7,18,0.46)';
+    ctx.fillStyle = 'rgba(4,7,18,0.42)';
     ctx.fillRect(0, 0, W, H);
 
+    // High-contrast arcade marquee panel behind logo block
+    rr(96, 54, W - 192, 146, 14);
+    ctx.fillStyle = 'rgba(6,10,24,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(253,224,71,0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
     // Bold arcade logo
-    ptext('ROOK: DINO STREETS', W / 2, 74, 6.2, '#fde047', 'center');
-    ptext('CADILLACS & DINOSAURS INSPIRED BEAT-EM-UP', W / 2, 134, 2.0, '#38bdf8', 'center');
-    ptext('3 HEROES  ·  3 STAGES  ·  TURBO CADILLAC  ·  BOSSES', W / 2, 168, 1.6, '#e2e8f0', 'center');
+    ptext('ROOK: DINO STREETS', W / 2, 74, 6.0, '#fde047', 'center');
+    ptext('CADILLACS & DINOSAURS INSPIRED BEAT-EM-UP', W / 2, 134, 1.9, '#38bdf8', 'center');
+    ptext('3 HEROES · 3 STAGES · TURBO CADILLAC · BOSSES', W / 2, 168, 1.6, '#e2e8f0', 'center');
 
     if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-      ptext('PRESS ENTER OR TAP TO START', W / 2, 274, 3.2, '#fbbf24', 'center');
+      ptext('PRESS ENTER OR TAP TO START', W / 2, 266, 3.2, '#fbbf24', 'center');
     }
-    ptext('WASD/ARROWS MOVE  ·  J/Z ATTACK  ·  SPACE JUMP  ·  L/SHIFT SPECIAL', W / 2, 344, 1.55, '#cbd5e1', 'center');
-    if (Wd.hi > 0) ptext('HI SCORE ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W / 2, 494, 2.2, '#f59e0b', 'center');
+    ptext('WASD/ARROWS MOVE · J/Z/X HIT · SPACE JUMP · L/SHIFT SPECIAL', W / 2, 326, 1.5, '#e2e8f0', 'center');
+    if (Wd.hi > 0) ptext('HI SCORE ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W / 2, 496, 2.2, '#f59e0b', 'center');
   }
 
   function drawCharSelect() {
@@ -895,8 +903,8 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ptext('SELECT YOUR FIGHTER', W / 2, 34, 4.2, '#fde047', 'center');
-    ptext('LEFT/RIGHT TO CHOOSE  ·  ENTER / ATTACK TO FIGHT', W / 2, 82, 1.7, '#94a3b8', 'center');
+    ptext('SELECT YOUR FIGHTER', W / 2, 26, 4.0, '#fde047', 'center');
+    ptext('LEFT/RIGHT: HERO · UP/DOWN: STAGE · ENTER: FIGHT', W / 2, 70, 1.65, '#94a3b8', 'center');
 
     const cardW = 264;
     const gap = 28;
@@ -904,9 +912,9 @@ window.ROOK = window.ROOK || {};
 
     R.HEROES.forEach((h, i) => {
       const cx = startX + i * (cardW + gap);
-      const cy = 122;
+      const cy = 104;
       const sel = i === Wd.heroIdx;
-      rr(cx, cy, cardW, 344, 12);
+      rr(cx, cy, cardW, 336, 12);
       ctx.fillStyle = sel ? 'rgba(30,58,138,0.85)' : 'rgba(15,23,42,0.82)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : 'rgba(148,163,184,0.32)';
@@ -915,7 +923,7 @@ window.ROOK = window.ROOK || {};
 
       // Animated fighter preview
       ctx.save();
-      ctx.translate(cx + cardW / 2, cy + 168);
+      ctx.translate(cx + cardW / 2, cy + 162);
       shadow(0, 4, 28, 0.45);
       drawFighterBody(h.palette, {
         anim: Wd.time * (sel ? 10 : 3),
@@ -925,9 +933,9 @@ window.ROOK = window.ROOK || {};
       });
       ctx.restore();
 
-      ptext(h.name, cx + cardW / 2, cy + 190, 3.2, sel ? '#fde047' : '#ffffff', 'center');
-      ptext(h.title, cx + cardW / 2, cy + 224, 1.5, h.palette.accent, 'center');
-      ptext(h.bio, cx + cardW / 2, cy + 246, 1.25, '#cbd5e1', 'center');
+      ptext(h.name, cx + cardW / 2, cy + 184, 3.2, sel ? '#fde047' : '#ffffff', 'center');
+      ptext(h.title, cx + cardW / 2, cy + 218, 1.5, h.palette.accent, 'center');
+      ptext(h.bio, cx + cardW / 2, cy + 240, 1.25, '#cbd5e1', 'center');
 
       // Stat bars
       const labels = [
@@ -936,7 +944,7 @@ window.ROOK = window.ROOK || {};
         ['TEC', h.stats.tech, '#4ade80']
       ];
       labels.forEach((row, rIdx) => {
-        const sy = cy + 274 + rIdx * 20;
+        const sy = cy + 266 + rIdx * 20;
         ptext(row[0], cx + 22, sy, 1.5, '#cbd5e1');
         for (let b = 0; b < 5; b++) {
           rect(cx + 76 + b * 32, sy, 26, 10, b < row[1] ? row[2] : '#1e293b');
@@ -944,7 +952,16 @@ window.ROOK = window.ROOK || {};
       });
     });
 
-    ptext('CLICK ANY FIGHTER CARD OR PRESS ENTER', W / 2, 492, 1.8, '#fbbf24', 'center');
+    // Starting Stage Selector bar (lets players jump straight to Stage 1, 2 Cadillac, or 3 Citadel)
+    const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
+    rr(W / 2 - 270, 456, 540, 34, 8);
+    ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('< START: ' + st.code + ' · ' + st.title + ' >', W / 2, 467, 1.75, '#7dd3fc', 'center');
+    ptext('CLICK STAGE BAR OR PRESS UP/DOWN TO CHANGE STAGE', W / 2, 504, 1.4, '#94a3b8', 'center');
   }
 
   function drawParticlesAndPopups(camX) {

@@ -321,7 +321,7 @@ window.ROOK = window.ROOK || {};
     if (st.mode === 'cadillac') R.Audio.engineRev();
   }
 
-  function startNewGame(heroIdx) {
+  function startNewGame(heroIdx, startStageIdx) {
     const Wd = R.World;
     Wd.heroIdx = heroIdx;
     Wd.score = 0;
@@ -332,7 +332,7 @@ window.ROOK = window.ROOK || {};
     Wd.maxCombo = 0;
     Wd.kos = 0;
     Wd.player = createPlayer(heroIdx);
-    loadStage(0);
+    loadStage(clamp(startStageIdx || 0, 0, R.STAGES.length - 1));
   }
 
   /* ------------------------------------------------------------------------

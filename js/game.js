@@ -93,7 +93,7 @@
       R.Audio.confirm();
     } else if (Wd.state === 'select') {
       R.Audio.confirm();
-      R.Engine.startNewGame(Wd.heroIdx);
+      R.Engine.startNewGame(Wd.heroIdx, Wd.stageIdx);
     } else if (Wd.state === 'paused') {
       togglePause();
     } else if (Wd.state === 'gameover') {
@@ -149,6 +149,16 @@
       }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         Wd.heroIdx = (Wd.heroIdx + 1) % R.HEROES.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        Wd.stageIdx = (Wd.stageIdx + R.STAGES.length - 1) % R.STAGES.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
         R.Audio.select();
         return;
       }
@@ -208,7 +218,7 @@
     }
   });
 
-  // Canvas pointer click/tap: handles Title start + Character Select card clicks
+  // Canvas pointer click/tap: handles Title start + Character Select card & stage bar clicks
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -217,7 +227,13 @@
       const rect = canvas.getBoundingClientRect();
       const cx = ((e.clientX - rect.left) / rect.width) * W;
       const cy = ((e.clientY - rect.top) / rect.height) * H;
-      if (cy >= 115 && cy <= 475) {
+      // Clicked Starting Stage Selector bar?
+      if (cy >= 450 && cy <= 496 && cx >= W / 2 - 275 && cx <= W / 2 + 275) {
+        Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
+        R.Audio.select();
+        return;
+      }
+      if (cy >= 100 && cy <= 445) {
         const cardW = 264;
         const gap = 28;
         const startX = (W - (cardW * 3 + gap * 2)) / 2;
