@@ -177,6 +177,99 @@ canvas {
   background: #25456e;
 }
 
+.vol-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(125, 211, 252, 0.25);
+}
+
+.vol-inline label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.vol-inline input[type='range'],
+.vol-row input[type='range'] {
+  width: 66px;
+  accent-color: #facc15;
+  cursor: pointer;
+}
+
+/* Mobile Compact Audio Mixer Popover */
+.vol-popover {
+  display: none;
+  position: fixed;
+  top: max(46px, env(safe-area-inset-top));
+  right: max(56px, env(safe-area-inset-right));
+  width: 210px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(8, 14, 28, 0.94);
+  border: 1.5px solid rgba(250, 204, 21, 0.65);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+  z-index: 40;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vol-popover.open {
+  display: flex;
+}
+
+.vol-pop-title {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde047;
+  text-align: center;
+}
+
+.vol-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+.vol-row input[type='range'] {
+  width: 128px;
+}
+
+.vol-pop-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vol-pop-actions button {
+  flex: 1;
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.vol-pop-actions button:last-child {
+  background: #0284c7;
+  border-color: #38bdf8;
+  color: #fff;
+}
+
 /* ==========================================================================
    MOBILE & TOUCH CONTROLLER LAYER
    - Landscape: full-viewport floating overlay in ergonomic thumb zones

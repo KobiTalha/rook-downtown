@@ -33,34 +33,38 @@
   - Press Attack with no direction for quick knee strikes.
   - Hold `←` or `→` + Attack to **throw them into other enemies**, bowling down everyone in their path!
 - **Desperation Special (`L` / `Shift`):** Unleashes an invincible 360° crowd-clearing special (*Cyclone Kick*, *Tiger Uppercut*, or *Tempest Spin*). Costs 10 HP (never reduces you below 1 HP).
-- **Weapons:** Smash oil barrels and crates, stand over a dropped weapon, and press Attack to pick it up:
+- **Weapons & Interactive Props:** Smash oil barrels, crates, flaming TNT barrels, parked cars, and fire hydrants (pressurized water geyser blasts enemies!):
   - **Steel Pipe:** Long reach, heavy knockback (8 hits)
-  - **Combat Knife:** Fast close-range slashes (7 hits)
+  - **Combat Knife:** Fast close-range slashes (8 hits)
   - **Magnum .44:** High-power handgun across the lane (6 shots)
+  - **UZI SMG:** High-rate rapid-fire submachine gun (18 rounds — hold `HIT` on mobile!)
   - **Riot Shotgun:** 3-pellet piercing spread blast (5 shots)
+  - **Bazooka:** Shoulder-mounted smoke-trailing rocket with massive AoE blast (4 rockets)
   - **Dynamite:** Arcing explosive with huge AoE fireball (3 throws)
 
 ---
 
-## Stage 2: 1953 Turbo Cadillac Controls
+## Special Stages & Hall of Fame
 
-- **Steer:** `WASD` or Arrow Keys to weave across lanes and position forward/back.
-- **Sidearm Fire (`J`/`Z`/`X`):** Shoot pursuing bikers, raptors, and the **War Rig Mk-IV** boss.
-- **Hydraulic Hop (`Space`/`K`):** Jump over road barricades and explosive barrels.
-- **Turbo Ram (`L`/`Shift`):** Spend Nitro for invincible turbo speed — ram straight through bikers, barricades, and deal massive damage to the War Rig!
+- **Bonus Stage — Smash The Car!:** Wreck the Syndicate muscle car within 30 seconds for massive bonus points and **+1 Extra Life**.
+- **Stage 2 — 1953 Turbo Cadillac:** Steer with `WASD`/Arrows or Thumbstick, shoot with `HIT`, hop obstacles with `JUMP`, and unleash **Turbo Ram** with `SPEC`/`DASH`.
+- **Stage 3 — Subway Express:** Battle across the roof of a speeding midnight train and face the flamethrower-wielding **Iron Conductor**.
+- **Boss Intro Dialogues:** Tap the screen or press `Enter`/`Space`/`HIT` to skip straight into the boss battle.
+- **3-Letter Hall of Fame:** Qualifying scores open the classic `AAA` initials screen — use Arrow keys/typing on desktop or tap the `^`/`V` arrows and `SAVE SCORE` on mobile.
 
 ---
 
-## Mobile Landscape, Touch & Gamepad
+## Mobile Landscape, Touch, Audio Mixer & Gamepad
 
+- **Audio Mixer (BGM & SFX):** Use the inline **BGM / SFX** sliders on the desktop bar, or tap the **`VOL`** pill on mobile to open the compact **Audio Mixer** popover. Settings save automatically.
 - **Landscape Mode (Recommended):** Rotate your phone horizontally — or tap **GO LANDSCAPE** from portrait mode (requests fullscreen + locks landscape on supported Android browsers) — for a full-height 16:9 arcade view with notch/safe-area awareness (`100dvh`).
 - **Portrait Mode:** Playable immediately with a dedicated **Arcade Gamepad Deck** docked cleanly below the 16:9 screen (zero overlap over gameplay).
 - **Multi-Touch Virtual Controller:**
   - **Left Thumbstick:** 8-way analog movement; push to the outer rim to **sprint** (cyan ring glow).
-  - **`HIT` (Gold):** Tap for 4-hit combos / pick up weapons / shoot, or **hold** for automatic rapid combos & Cadillac fire.
+  - **`HIT` (Gold):** Tap for 4-hit combos / pick up weapons / shoot, or **hold** for automatic rapid combos, UZI spray & Cadillac fire.
   - **`JUMP` (Green):** Jump / Jump Kick / Cadillac hydraulic hop.
   - **`DASH` (Orange):** Instant one-tap **Blitz Kick** (or **Turbo Ram** in Stage 2 Cadillac mode).
   - **`SPEC` (Cyan):** Invincible 360° **Desperation Special** (or **Turbo Ram**).
-  - **Quick Pills (`SFX`, `FULL`, `II`):** Always accessible for Mute, Fullscreen Landscape, and Pause.
-  - Combat controls auto-hide on Title and Character Select menus so tapping hero cards and the stage selector is unobstructed. You can also toggle touch controls manually with the desktop **`TOUCH: AUTO`** button.
+  - **Quick Pills (`VOL`, `FULL`, `II`):** Always accessible for Audio Mixer, Fullscreen Landscape, and Pause.
+  - Combat controls auto-hide on Title, Character Select, Boss Dialogue, and High-Score Initials screens so taps are unobstructed. You can also toggle touch controls manually with the desktop **`TOUCH: AUTO`** button.
 - **Gamepads** (Xbox / PlayStation / USB arcade sticks) work automatically via the browser Gamepad API: Left Stick / D-Pad to move, `X`/`B` to hit, `A` to jump, `Y`/`RB` for special, `LB` for dash, `Start` to pause.

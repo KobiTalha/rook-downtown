@@ -1,7 +1,9 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS
-   WebAudio 16-bit CPS-1 Inspired Arcade Music & SFX Synthesizer
+   ROOK — DOWNTOWN: DINO STREETS (v3.0.0 ARCADE DELUXE)
+   WebAudio 16-bit CPS-1 Inspired Multi-Stage Music & SFX Synthesizer
+   - 6 Rich Stage-Specific Tracks: street, bonus, highway, train, jungle, boss
+   - Independent Persistent BGM & SFX Volume Controls
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
@@ -12,24 +14,38 @@ window.ROOK = window.ROOK || {};
   let sfxGain = null;
   let noiseBuf = null;
   let muted = R.store.get('rook_muted', '0') === '1';
+  let bgmVol = R.clamp(Number(R.store.get('rook_bgm_vol', '0.65')), 0, 1);
+  let sfxVol = R.clamp(Number(R.store.get('rook_sfx_vol', '0.85')), 0, 1);
+  if (Number.isNaN(bgmVol)) bgmVol = 0.65;
+  if (Number.isNaN(sfxVol)) sfxVol = 0.85;
+
   let step = 0;
   let nextTime = 0;
   let timer = null;
   let currentTrack = null;
   let waveLead = null;
   let waveSynth = null;
+  let waveBrass = null;
 
   const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-  // 3 full 64-step arcade loops: street (funky beat'em up), highway (turbo rock), boss (intense)
+  // 6 distinct 64-step CPS-1 arcade music tracks with counter-melodies & stage percussion
   const TRACKS = {
+    // Stage 1: Funky Neon Street Beat (Downtown)
     street: {
-      bpm: 136,
+      bpm: 138,
+      style: 'funk',
       lead: [
         64, -1, 67, -1, 71, -1, 74, -1, 71, -1, 67, 69, 67, -1, 64, -1,
         62, -1, 64, -1, 67, -1, 71, -1, 69, -1, 67, -1, 64, -1, -1, -1,
         76, -1, 74, -1, 71, -1, 69, -1, 67, -1, 69, 71, 74, -1, 71, -1,
         69, -1, 67, -1, 64, -1, 62, -1, 64, -1, 67, 69, 64, -1, -1, -1
+      ],
+      harmony: [
+        59, -1, -1, -1, 64, -1, -1, -1, 64, -1, -1, -1, 62, -1, 59, -1,
+        57, -1, -1, -1, 62, -1, -1, -1, 64, -1, 62, -1, 59, -1, -1, -1,
+        71, -1, 69, -1, 67, -1, 64, -1, 62, -1, -1, 67, 69, -1, 67, -1,
+        64, -1, 62, -1, 59, -1, 57, -1, 59, -1, 62, 64, 59, -1, -1, -1
       ],
       bass: [
         40, -1, 40, 40, -1, 40, 43, -1, 45, -1, 45, -1, 43, -1, 40, -1,
@@ -44,13 +60,50 @@ window.ROOK = window.ROOK || {};
         55, 59, 62, 59, 54, 57, 62, 57, 52, 55, 59, 64, 59, -1, 52, -1
       ]
     },
+    // Bonus Stage: Smash The Car! Upbeat Arcade Sprint
+    bonus: {
+      bpm: 162,
+      style: 'arcade',
+      lead: [
+        72, -1, 76, -1, 79, -1, 76, 79, 84, -1, 81, -1, 79, -1, 76, -1,
+        74, -1, 77, -1, 81, -1, 77, 81, 83, -1, 79, -1, 76, -1, 74, -1,
+        72, -1, 76, -1, 79, -1, 84, -1, 86, -1, 84, -1, 81, -1, 79, -1,
+        77, 79, 81, 83, 84, -1, 79, -1, 84, -1, -1, -1, -1, -1, -1, -1
+      ],
+      harmony: [
+        67, -1, 72, -1, 76, -1, -1, -1, 79, -1, 76, -1, 72, -1, -1, -1,
+        69, -1, 74, -1, 77, -1, -1, -1, 79, -1, 74, -1, 71, -1, -1, -1,
+        67, -1, 72, -1, 76, -1, 79, -1, 81, -1, 79, -1, 77, -1, 74, -1,
+        72, 74, 76, 79, 79, -1, 76, -1, 79, -1, -1, -1, -1, -1, -1, -1
+      ],
+      bass: [
+        48, -1, 55, -1, 48, -1, 55, -1, 48, -1, 53, -1, 55, -1, 48, -1,
+        50, -1, 57, -1, 50, -1, 57, -1, 55, -1, 59, -1, 55, -1, 50, -1,
+        48, -1, 55, -1, 52, -1, 55, -1, 53, -1, 57, -1, 53, -1, 55, -1,
+        53, -1, 55, -1, 48, -1, 55, -1, 48, -1, 52, 55, 60, -1, -1, -1
+      ],
+      arp: [
+        60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 72, 60, 64, 67, 64,
+        62, 65, 69, 74, 62, 65, 69, 74, 62, 67, 71, 74, 62, 67, 71, 67,
+        60, 64, 67, 72, 60, 64, 67, 72, 65, 69, 72, 77, 65, 69, 72, 69,
+        62, 65, 69, 71, 60, 64, 67, 72, 60, -1, 67, -1, 60, -1, -1, -1
+      ]
+    },
+    // Stage 2: Jurassic Highway Turbo Rock
     highway: {
-      bpm: 158,
+      bpm: 160,
+      style: 'rock',
       lead: [
         69, -1, 72, -1, 76, -1, 72, 74, 76, -1, 79, -1, 76, -1, 72, -1,
         67, -1, 71, -1, 74, -1, 71, 72, 74, -1, 76, -1, 74, -1, 71, -1,
         65, -1, 69, -1, 72, -1, 76, -1, 74, -1, 72, -1, 69, -1, 67, -1,
         64, 67, 71, 74, 76, -1, 79, -1, 81, -1, 79, 76, 74, -1, -1, -1
+      ],
+      harmony: [
+        64, -1, 69, -1, 72, -1, -1, -1, 72, -1, 76, -1, 72, -1, 69, -1,
+        62, -1, 67, -1, 71, -1, -1, -1, 71, -1, 72, -1, 71, -1, 67, -1,
+        60, -1, 65, -1, 69, -1, 72, -1, 71, -1, 69, -1, 65, -1, 62, -1,
+        59, 64, 67, 71, 72, -1, 76, -1, 76, -1, 74, 72, 71, -1, -1, -1
       ],
       bass: [
         33, 33, 45, 33, 33, 33, 45, 33, 33, 33, 45, 33, 43, -1, 45, -1,
@@ -65,13 +118,79 @@ window.ROOK = window.ROOK || {};
         52, 56, 59, 64, 56, 59, 64, 68, 64, -1, 59, -1, 56, -1, 52, -1
       ]
     },
+    // Stage 3: Subway Express — High-Tempo Driving Night Rail Synth-Rock!
+    train: {
+      bpm: 154,
+      style: 'train',
+      lead: [
+        62, -1, 65, -1, 69, -1, 72, -1, 74, -1, 72, 69, 65, -1, 69, -1,
+        67, -1, 70, -1, 74, -1, 72, -1, 70, -1, 69, -1, 67, -1, 65, -1,
+        74, -1, 77, -1, 81, -1, 79, -1, 77, -1, 74, -1, 72, -1, 69, -1,
+        70, -1, 69, -1, 67, -1, 65, -1, 64, 65, 67, 69, 73, -1, -1, -1
+      ],
+      harmony: [
+        57, -1, 62, -1, 65, -1, 69, -1, 69, -1, 65, -1, 62, -1, 65, -1,
+        62, -1, 67, -1, 70, -1, 67, -1, 67, -1, 65, -1, 62, -1, 60, -1,
+        69, -1, 74, -1, 77, -1, 74, -1, 74, -1, 69, -1, 67, -1, 65, -1,
+        65, -1, 64, -1, 62, -1, 60, -1, 61, -1, 64, -1, 69, -1, -1, -1
+      ],
+      bass: [
+        38, 38, 50, 38, 38, 38, 50, 38, 38, 38, 50, 38, 48, 38, 50, 38,
+        43, 43, 55, 43, 43, 43, 55, 43, 41, 41, 53, 41, 41, 41, 53, 41,
+        46, 46, 58, 46, 46, 46, 58, 46, 48, 48, 60, 48, 48, 48, 60, 48,
+        45, 45, 57, 45, 45, 45, 57, 45, 45, 49, 52, 57, 61, -1, 45, -1
+      ],
+      arp: [
+        50, 53, 57, 62, 50, 53, 57, 62, 50, 53, 57, 62, 50, 53, 57, 60,
+        55, 58, 62, 67, 55, 58, 62, 67, 53, 57, 60, 65, 53, 57, 60, 65,
+        58, 62, 65, 70, 58, 62, 65, 70, 60, 64, 67, 72, 60, 64, 67, 72,
+        57, 61, 64, 69, 57, 61, 64, 69, 57, 61, 64, 69, 64, -1, 57, -1
+      ]
+    },
+    // Stage 4: Swamp Citadel — Prehistoric Tribal Jungle Suspense Theme!
+    jungle: {
+      bpm: 132,
+      style: 'tribal',
+      lead: [
+        61, -1, -1, 64, 66, -1, 64, -1, 61, -1, 59, -1, 61, -1, -1, -1,
+        66, -1, -1, 68, 71, -1, 68, -1, 66, -1, 64, -1, 61, -1, -1, -1,
+        73, -1, 71, -1, 68, -1, 66, -1, 64, -1, 66, 68, 71, -1, 68, -1,
+        66, -1, 64, -1, 61, -1, 59, -1, 60, -1, 61, -1, -1, -1, -1, -1
+      ],
+      harmony: [
+        56, -1, -1, -1, 61, -1, -1, -1, 56, -1, 54, -1, 56, -1, -1, -1,
+        61, -1, -1, -1, 64, -1, -1, -1, 61, -1, 59, -1, 56, -1, -1, -1,
+        68, -1, 66, -1, 64, -1, 61, -1, 59, -1, -1, 64, 66, -1, 64, -1,
+        61, -1, 59, -1, 56, -1, 54, -1, 56, -1, 56, -1, -1, -1, -1, -1
+      ],
+      bass: [
+        37, -1, 37, -1, -1, 37, 40, -1, 42, -1, 37, -1, 35, -1, 37, -1,
+        42, -1, 42, -1, -1, 42, 44, -1, 47, -1, 44, -1, 42, -1, 37, -1,
+        44, -1, 44, -1, 42, -1, 40, -1, 37, -1, 40, -1, 42, -1, 44, -1,
+        40, -1, 39, -1, 37, -1, 35, -1, 37, -1, 37, 40, 44, -1, 37, -1
+      ],
+      arp: [
+        49, 52, 56, 52, 49, 52, 56, 61, 49, 52, 56, 52, 47, 51, 54, 51,
+        54, 57, 61, 57, 54, 57, 61, 66, 54, 57, 61, 57, 49, 52, 56, 52,
+        56, 59, 64, 59, 54, 57, 61, 57, 52, 56, 59, 56, 54, 57, 61, 64,
+        52, 56, 59, 56, 51, 54, 59, 54, 49, 52, 56, 61, 56, -1, 49, -1
+      ]
+    },
+    // Boss Theme: Relentless Heavy Arcade Metal
     boss: {
-      bpm: 164,
+      bpm: 168,
+      style: 'boss',
       lead: [
         64, 65, 64, -1, 64, 67, 65, -1, 64, 65, 64, 62, 60, -1, 59, -1,
         64, 65, 64, -1, 71, -1, 70, -1, 69, -1, 67, -1, 65, -1, 64, -1,
         76, -1, 75, -1, 74, -1, 71, -1, 72, -1, 71, -1, 69, -1, 67, -1,
         64, 67, 71, 76, 75, 74, 71, 69, 67, 65, 64, 62, 64, -1, -1, -1
+      ],
+      harmony: [
+        59, -1, 59, -1, 59, 62, 60, -1, 59, -1, 59, 57, 55, -1, 54, -1,
+        59, -1, 59, -1, 64, -1, 63, -1, 62, -1, 60, -1, 59, -1, 57, -1,
+        71, -1, 70, -1, 69, -1, 64, -1, 67, -1, 64, -1, 62, -1, 60, -1,
+        59, 62, 64, 71, 70, 69, 64, 62, 60, 59, 59, 57, 59, -1, -1, -1
       ],
       bass: [
         40, 40, 40, 41, 40, 40, 43, 41, 40, 40, 40, 38, 36, 36, 35, 35,
@@ -98,6 +217,12 @@ window.ROOK = window.ROOK || {};
     return ac.createPeriodicWave(real, imag);
   }
 
+  function applyGains() {
+    if (master) master.gain.value = muted ? 0 : 0.9;
+    if (musicGain) musicGain.gain.value = bgmVol * 0.56;
+    if (sfxGain) sfxGain.gain.value = sfxVol * 0.96;
+  }
+
   function init() {
     try {
       if (ac) {
@@ -108,18 +233,17 @@ window.ROOK = window.ROOK || {};
       if (!AC) return;
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = muted ? 0 : 0.88;
       const comp = ac.createDynamicsCompressor();
       master.connect(comp);
       comp.connect(ac.destination);
 
       musicGain = ac.createGain();
-      musicGain.gain.value = 0.42;
       musicGain.connect(master);
 
       sfxGain = ac.createGain();
-      sfxGain.gain.value = 0.92;
       sfxGain.connect(master);
+
+      applyGains();
 
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0);
@@ -127,6 +251,7 @@ window.ROOK = window.ROOK || {};
 
       waveLead = pulseWave(0.25);
       waveSynth = pulseWave(0.5);
+      waveBrass = pulseWave(0.18);
     } catch (_) {
       ac = null;
     }
@@ -168,19 +293,48 @@ window.ROOK = window.ROOK || {};
 
   function scheduleStep(tr, s, t, stepDur) {
     const i = s % 64;
-    if (tr.lead[i] > 0) tone(mf(tr.lead[i]), t, stepDur * 1.75, null, 0.14, waveLead, musicGain);
-    if (tr.arp[i] > 0) tone(mf(tr.arp[i]), t, stepDur * 0.9, null, 0.055, waveSynth, musicGain);
-    if (tr.bass[i] > 0) tone(mf(tr.bass[i] + 12), t, stepDur * 1.5, 'sawtooth', 0.18, null, musicGain);
-    // Punchy arcade drums
-    if (s % 4 === 0) {
-      tone(125, t, 0.09, 'sine', 0.28, null, musicGain, 42);
-      noise(t, 0.05, 0.14, 280, 'lowpass', musicGain);
+    // Lead + Counter-Harmony + Bass + Arp
+    if (tr.lead[i] > 0) {
+      const leadWave = tr.style === 'tribal' ? waveBrass : waveLead;
+      tone(mf(tr.lead[i]), t, stepDur * 1.8, null, 0.13, leadWave, musicGain);
     }
-    if (s % 16 === 4 || s % 16 === 12) {
-      noise(t, 0.12, 0.19, 1750, 'bandpass', musicGain);
-      tone(210, t, 0.07, 'triangle', 0.12, null, musicGain, 90);
+    if (tr.harmony && tr.harmony[i] > 0) {
+      tone(mf(tr.harmony[i]), t, stepDur * 1.5, null, 0.065, waveSynth, musicGain);
     }
-    if (s % 2 === 0) noise(t, 0.025, 0.045, 7600, 'highpass', musicGain);
+    if (tr.arp && tr.arp[i] > 0) {
+      tone(mf(tr.arp[i]), t, stepDur * 0.88, null, 0.048, waveSynth, musicGain);
+    }
+    if (tr.bass[i] > 0) {
+      const bassType = tr.style === 'tribal' ? 'triangle' : 'sawtooth';
+      tone(mf(tr.bass[i] + 12), t, stepDur * 1.55, bassType, tr.style === 'tribal' ? 0.28 : 0.17, null, musicGain);
+    }
+
+    // Stage-tailored percussion!
+    if (tr.style === 'tribal') {
+      // Deep jungle tom rhythm
+      if (s % 4 === 0 || s % 16 === 6 || s % 16 === 14) {
+        tone(s % 8 === 0 ? 135 : 175, t, 0.11, 'sine', 0.28, null, musicGain, 52);
+      }
+      if (s % 8 === 4) noise(t, 0.09, 0.16, 1400, 'bandpass', musicGain);
+      if (s % 2 === 1) noise(t, 0.028, 0.05, 6200, 'highpass', musicGain);
+    } else if (tr.style === 'train') {
+      // Rhythmic chugga-chugga rail percussion + punchy snare
+      if (s % 4 === 0) tone(130, t, 0.08, 'sine', 0.28, null, musicGain, 45);
+      if (s % 4 === 2) noise(t, 0.04, 0.12, 3400, 'bandpass', musicGain);
+      if (s % 16 === 4 || s % 16 === 12) noise(t, 0.12, 0.21, 1850, 'bandpass', musicGain);
+      noise(t, 0.02, 0.042, 7800, 'highpass', musicGain);
+    } else {
+      // Classic Capcom CPS-1 punchy kick/snare/hat
+      if (s % 4 === 0 || (tr.style === 'boss' && s % 16 === 14)) {
+        tone(128, t, 0.09, 'sine', 0.28, null, musicGain, 42);
+        noise(t, 0.05, 0.14, 290, 'lowpass', musicGain);
+      }
+      if (s % 16 === 4 || s % 16 === 12) {
+        noise(t, 0.12, 0.19, 1750, 'bandpass', musicGain);
+        tone(215, t, 0.07, 'triangle', 0.12, null, musicGain, 90);
+      }
+      if (s % 2 === 0) noise(t, 0.025, 0.045, 7600, 'highpass', musicGain);
+    }
   }
 
   function playMusic(trackName) {
@@ -220,10 +374,34 @@ window.ROOK = window.ROOK || {};
     get muted() {
       return muted;
     },
+    get bgmVolume() {
+      return bgmVol;
+    },
+    get sfxVolume() {
+      return sfxVol;
+    },
+    setBgmVolume(v) {
+      bgmVol = R.clamp(Number(v), 0, 1);
+      R.store.set('rook_bgm_vol', bgmVol.toFixed(2));
+      if (bgmVol > 0 && muted) {
+        muted = false;
+        R.store.set('rook_muted', '0');
+      }
+      applyGains();
+    },
+    setSfxVolume(v) {
+      sfxVol = R.clamp(Number(v), 0, 1);
+      R.store.set('rook_sfx_vol', sfxVol.toFixed(2));
+      if (sfxVol > 0 && muted) {
+        muted = false;
+        R.store.set('rook_muted', '0');
+      }
+      applyGains();
+    },
     toggleMute() {
       muted = !muted;
       R.store.set('rook_muted', muted ? '1' : '0');
-      if (master) master.gain.value = muted ? 0 : 0.88;
+      applyGains();
       return muted;
     },
     whoosh() {
@@ -248,8 +426,23 @@ window.ROOK = window.ROOK || {};
     },
     gun() {
       const t = now();
-      noise(t, 0.18, 0.36, 1800, 'bandpass');
-      tone(220, t, 0.12, 'sawtooth', 0.22, null, null, 45);
+      noise(t, 0.16, 0.34, 1850, 'bandpass');
+      tone(220, t, 0.11, 'sawtooth', 0.2, null, null, 45);
+    },
+    uzi() {
+      const t = now();
+      noise(t, 0.06, 0.26, 2600, 'bandpass');
+      tone(320, t, 0.05, 'square', 0.14, null, null, 90);
+    },
+    rocket() {
+      const t = now();
+      noise(t, 0.34, 0.32, 950, 'bandpass');
+      tone(190, t, 0.28, 'sawtooth', 0.2, null, null, 55);
+    },
+    waterSpray() {
+      const t = now();
+      noise(t, 0.45, 0.26, 2800, 'bandpass');
+      tone(480, t, 0.25, 'sine', 0.08, null, null, 980);
     },
     jump() {
       tone(250, now(), 0.13, 'square', 0.09, null, null, 620);
@@ -326,6 +519,11 @@ window.ROOK = window.ROOK || {};
       const t = now();
       tone(72, t, 0.22, 'sawtooth', 0.14, null, null, 155);
       noise(t, 0.2, 0.12, 480, 'lowpass');
+    },
+    trainHorn() {
+      const t = now();
+      tone(233, t, 0.45, 'sawtooth', 0.16);
+      tone(294, t, 0.45, 'sawtooth', 0.14);
     }
   };
 })(window.ROOK);

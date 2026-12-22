@@ -40,6 +40,10 @@
       <b>WASD/ARROWS</b> move (2× dash) · <b>J/Z/X</b> hit/grab/pickup · <b>SPACE/K</b> jump · <b>L/SHIFT</b> special · <b>P</b> pause · <b>M</b> mute · <b>C</b> CRT · <b>F</b> full
     </div>
     <div class="btns">
+      <div class="vol-inline" title="Music & SFX Volume">
+        <label>BGM <input id="volBgm" type="range" min="0" max="100" value="65" aria-label="Music Volume"></label>
+        <label>SFX <input id="volSfx" type="range" min="0" max="100" value="85" aria-label="Sound Effects Volume"></label>
+      </div>
       <button id="btnTouch" type="button">TOUCH: AUTO</button>
       <button id="btnMute" type="button">SOUND: ON</button>
       <button id="btnCrt" type="button">CRT: ON</button>
@@ -51,9 +55,20 @@
   <div class="touch-layer" id="touchLayer" aria-label="Touch arcade controls">
     <!-- Top-right quick utility pills (always accessible in mobile landscape/portrait) -->
     <div class="touch-top-bar">
-      <button class="tmini" id="tMute" type="button" aria-label="Toggle Sound">SFX</button>
+      <button class="tmini" id="tVol" type="button" aria-label="Audio Mixer">VOL</button>
       <button class="tmini" id="tFull" type="button" aria-label="Toggle Fullscreen Landscape">FULL</button>
       <button class="tmini" id="tPause" type="button" aria-label="Pause Game">II</button>
+    </div>
+
+    <!-- Compact Mobile Audio Mixer Popover -->
+    <div class="vol-popover" id="volPopover" aria-label="Volume Controls">
+      <div class="vol-pop-title">AUDIO MIXER</div>
+      <label class="vol-row"><span>BGM</span><input id="mVolBgm" type="range" min="0" max="100" value="65"></label>
+      <label class="vol-row"><span>SFX</span><input id="mVolSfx" type="range" min="0" max="100" value="85"></label>
+      <div class="vol-pop-actions">
+        <button id="mBtnMute" type="button">MUTE</button>
+        <button id="mBtnClose" type="button">DONE</button>
+      </div>
     </div>
 
     <!-- Left thumbstick zone -->

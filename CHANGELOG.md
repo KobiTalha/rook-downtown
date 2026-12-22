@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.0.0 — 2026-12-22 (Arcade Deluxe Edition)
+
+- **Visual & Sprite Upgrade**: Dark pixel outlines, jacket/muscle shading, sneaker highlights, battle/hurt facial expressions, and enhanced dinosaur & boss art
+- **Boss Intro Dialogues**: Comic-style portrait & punchy quote cutscenes before every boss (*Vice The Butcher*, *War Rig Mk-IV*, *Iron Conductor*, *Rex-Mech Alpha*)
+- **New Iconic Weapons**: **UZI SMG** (rapid fire, 18 rounds) and **Bazooka** (smoke-trailing explosive rockets, 4 rounds)
+- **Interactive Street Props**: Destructible **Parked Cars**, **Fire Hydrants** (erupt into pressurized water geysers that knock back enemies), and **Flaming TNT Barrels** (AoE blast)
+- **Bonus Stage — "SMASH THE CAR!"**: Classic 30-second car-wrecking bonus round with 4 progressive car damage states, time bonus, and **+1 Extra Life** reward
+- **New Stage 3 — "SUBWAY EXPRESS"**: High-speed midnight rooftop moving train battle with racing skyline, signal lamps, AC vents, coupler gaps, and Boss **Iron Conductor**
+- **Arcade Hall of Fame (`3-Letter Initials`)**: Classic `AAA` initials entry (keyboard + mobile tap) with persistent Top-5 leaderboard
+- **6 Rich Stage-Specific Music Tracks + BGM/SFX Volume Controls**: Dedicated *Street*, *Bonus*, *Highway*, *Subway Train*, *Tribal Jungle*, and *Boss* chiptune/FM tracks with separate persistent **BGM & SFX** volume sliders on both desktop and mobile
+
 ## v2.1.0 — 2026-12-22
 
 - Full mobile landscape & multi-touch arcade controller upgrade:

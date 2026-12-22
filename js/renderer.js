@@ -1,10 +1,11 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS
+   ROOK — DOWNTOWN: DINO STREETS (v3.0.0 ARCADE DELUXE)
    16-bit Procedural Canvas Renderer:
-   - 3 Multi-Layer Parallax Worlds (Downtown, Jurassic Highway, Swamp Citadel)
-   - Depth-Sorted Fighters, Dinosaurs, Bosses, 1953 Cadillac & Props
-   - Authentic Capcom-Style Arcade HUD, Title, Character Select & Victory UI
+   - Outlined & Shaded 16-bit Fighters, Dinosaurs, Bosses, UZI & Bazooka
+   - 4 Multi-Layer Worlds: Downtown, Jurassic Highway, Subway Express Train, Swamp Citadel
+   - Interactive Props (Hydrant Geysers, Flaming Barrels, Destructible Muscle Cars)
+   - Boss Intro Comic Dialogue, Bonus Car Smash HUD & 3-Letter Arcade Hall of Fame
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
@@ -25,11 +26,25 @@ window.ROOK = window.ROOK || {};
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
+  function orect(x, y, w, h, fill, stroke) {
+    rect(x, y, w, h, fill);
+    ctx.strokeStyle = stroke || '#090d16';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w) - 1, Math.round(h) - 1);
+  }
+
   function circ(x, y, r, c) {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, TAU);
     ctx.fill();
+  }
+
+  function ocirc(x, y, r, fill, stroke) {
+    circ(x, y, r, fill);
+    ctx.strokeStyle = stroke || '#090d16';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 
   function rr(x, y, w, h, r) {
@@ -42,10 +57,18 @@ window.ROOK = window.ROOK || {};
     ctx.closePath();
   }
 
-  function limb(x1, y1, x2, y2, w, color) {
+  function limb(x1, y1, x2, y2, w, color, outline) {
+    ctx.lineCap = 'round';
+    if (outline !== false) {
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = w + 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
     ctx.strokeStyle = color;
     ctx.lineWidth = w;
-    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
@@ -53,7 +76,7 @@ window.ROOK = window.ROOK || {};
   }
 
   function shadow(x, y, rx, alpha) {
-    ctx.fillStyle = 'rgba(0,0,0,' + (alpha == null ? 0.42 : alpha) + ')';
+    ctx.fillStyle = 'rgba(0,0,0,' + (alpha == null ? 0.44 : alpha) + ')';
     ctx.beginPath();
     ctx.ellipse(x, y, rx, Math.max(5, rx * 0.25), 0, 0, TAU);
     ctx.fill();
@@ -92,7 +115,7 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     PARALLAX WORLDS (3 DISTINCT STAGE THEMES)
+     4 MULTI-LAYER PARALLAX WORLDS
      ------------------------------------------------------------------------ */
   const NEON_SIGNS = [
     ['GARAGE', '#38bdf8'],
@@ -104,7 +127,6 @@ window.ROOK = window.ROOK || {};
   ];
 
   function drawDowntownBG(camX, t) {
-    // Sunset-to-dusk retro arcade sky
     const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
     sky.addColorStop(0, '#131836');
     sky.addColorStop(0.42, '#4c2658');
@@ -113,12 +135,9 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, Z_MIN);
 
-    // Big retro sunset sun
     circ(W * 0.72, 165, 58, '#fde047');
-    ctx.fillStyle = 'rgba(201,76,56,0.45)';
     for (let s = 0; s < 5; s++) rect(W * 0.72 - 64, 174 + s * 10, 128, 3 + s * 0.6, 'rgba(201,76,56,0.65)');
 
-    // Far ruined skyline
     const farOff = camX * 0.18;
     const fbw = 96;
     const fStart = Math.floor(farOff / fbw) - 1;
@@ -127,7 +146,6 @@ window.ROOK = window.ROOK || {};
       const bh = 95 + hash(i * 19) * 120;
       const bw = fbw - 10;
       rect(bx, Z_MIN - 72 - bh, bw, bh + 72, '#1a1a35');
-      // lit windows
       for (let c = 0; c < 4; c++) {
         for (let r = 0; r < Math.floor(bh / 22); r++) {
           if (hash(i * 53 + c * 11 + r * 29) > 0.58) {
@@ -137,7 +155,6 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Midground storefronts + brick walls + neon signs
     const midOff = camX * 0.65;
     const mbw = 220;
     const mStart = Math.floor(midOff / mbw) - 1;
@@ -146,14 +163,11 @@ window.ROOK = window.ROOK || {};
       const wallH = 148 + (hash(i * 31) > 0.5 ? 24 : 0);
       const wallCol = i % 2 === 0 ? '#272438' : '#322636';
       rect(bx, Z_MIN - wallH, mbw - 8, wallH, wallCol);
-      rect(bx, Z_MIN - wallH, mbw - 8, 8, '#475569'); // cornice
-      // Storefront window / shutter
+      rect(bx, Z_MIN - wallH, mbw - 8, 8, '#475569');
       rect(bx + 16, Z_MIN - 88, 76, 62, '#0f172a');
       rect(bx + 20, Z_MIN - 84, 68, 54, i % 3 === 0 ? '#1e3a5f' : '#312e81');
-      // Metal roll-down door
       rect(bx + 112, Z_MIN - 96, 82, 96, '#334155');
       for (let g = 0; g < 8; g++) rect(bx + 114, Z_MIN - 90 + g * 11, 78, 2, '#1e293b');
-      // Neon sign
       const sign = NEON_SIGNS[Math.abs(i) % NEON_SIGNS.length];
       const flick = Math.sin(t * 18 + i * 7) > 0.94 ? 0.35 : 1;
       ctx.save();
@@ -166,14 +180,12 @@ window.ROOK = window.ROOK || {};
       ctx.restore();
     }
 
-    // Sidewalk & Curb
     rect(0, Z_MIN - 14, W, 24, '#64748b');
     rect(0, Z_MIN + 8, W, 5, '#334155');
     const tileOff = camX % 72;
     ctx.fillStyle = 'rgba(15,23,42,0.28)';
     for (let x = -tileOff; x < W; x += 72) ctx.fillRect(x, Z_MIN - 14, 2, 22);
 
-    // Walkable 2.5D Asphalt Street
     const roadGrad = ctx.createLinearGradient(0, Z_MIN + 12, 0, H);
     roadGrad.addColorStop(0, '#2e3444');
     roadGrad.addColorStop(0.55, '#202533');
@@ -181,13 +193,11 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = roadGrad;
     ctx.fillRect(0, Z_MIN + 12, W, H - (Z_MIN + 12));
 
-    // Yellow street dashes
     const dashOff = camX % 130;
     for (let x = -dashOff; x < W; x += 130) {
       rect(x, (Z_MIN + Z_MAX) * 0.5 + 8, 66, 7, 'rgba(250,204,21,0.52)');
     }
 
-    // Foreground streetlamps
     const lampOff = camX % 340;
     for (let x = -lampOff + 140; x < W + 80; x += 340) {
       rect(x, Z_MIN - 140, 6, 136, '#0f172a');
@@ -197,7 +207,6 @@ window.ROOK = window.ROOK || {};
   }
 
   function drawHighwayBG(dist, t) {
-    // Blazing sunset desert/coastal sky
     const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
     sky.addColorStop(0, '#1e1b4b');
     sky.addColorStop(0.4, '#9d174d');
@@ -206,10 +215,8 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, Z_MIN);
 
-    // Giant low sun
     circ(W * 0.52, Z_MIN - 68, 72, '#fef08a');
 
-    // Distant volcanic mesas & dino silhouettes
     const mesaOff = (dist * 0.08) % 320;
     ctx.fillStyle = '#3b153c';
     for (let x = -mesaOff - 320; x < W + 320; x += 320) {
@@ -224,14 +231,12 @@ window.ROOK = window.ROOK || {};
       ctx.fill();
     }
 
-    // Coastal ocean strip
     rect(0, Z_MIN - 44, W, 30, '#1d4ed8');
     rect(0, Z_MIN - 44, W, 5, 'rgba(253,224,71,0.55)');
 
-    // Passing palm trees & guardrail
     const palmOff = (dist * 0.65) % 240;
     for (let x = -palmOff; x < W + 60; x += 240) {
-      limb(x, Z_MIN - 14, x - 12, Z_MIN - 118, 9, '#271a14');
+      limb(x, Z_MIN - 14, x - 12, Z_MIN - 118, 9, '#271a14', false);
       ctx.fillStyle = '#14532d';
       for (let a = 0; a < 5; a++) {
         const ang = -Math.PI * 0.9 + a * 0.45;
@@ -241,13 +246,11 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Highway guardrail
     rect(0, Z_MIN - 16, W, 12, '#cbd5e1');
     rect(0, Z_MIN - 11, W, 3, '#64748b');
     const postOff = dist % 80;
     for (let x = -postOff; x < W; x += 80) rect(x, Z_MIN - 16, 6, 22, '#475569');
 
-    // Fast 3-lane highway asphalt
     rect(0, Z_MIN + 4, W, H - Z_MIN, '#1f2937');
     rect(0, Z_MIN + 4, W, 5, '#f59e0b');
     rect(0, Z_MAX + 6, W, 5, '#f59e0b');
@@ -257,14 +260,102 @@ window.ROOK = window.ROOK || {};
       for (let x = -laneOff; x < W; x += 110) rect(x, ly, 58, 5, '#f8fafc');
     }
 
-    // Speed lines on edges
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
     const spdOff = (t * 900) % 240;
     for (let x = -spdOff; x < W; x += 240) rect(x, H - 16, 74, 3, 'rgba(255,255,255,0.2)');
   }
 
+  // NEW Stage 3: SUBWAY EXPRESS — High-Speed Night Moving Train Roof!
+  function drawTrainBG(camX, scroll, t) {
+    // Midnight electric sky
+    const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
+    sky.addColorStop(0, '#040714');
+    sky.addColorStop(0.55, '#0f172a');
+    sky.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, Z_MIN);
+
+    // Bright moon & stars
+    circ(W * 0.82, 74, 28, '#e0f2fe');
+    for (let s = 0; s < 24; s++) {
+      const sx = hash(s * 17) * W;
+      const sy = hash(s * 29) * 165;
+      rect(sx, sy, 2, 2, 'rgba(226,232,240,0.65)');
+    }
+
+    // Racing midnight neon skyline (fast parallax)
+    const cityOff = (scroll * 0.22 + camX * 0.15) % 110;
+    for (let i = -1; i < 12; i++) {
+      const bx = i * 110 - cityOff;
+      const bh = 85 + hash(Math.floor((scroll * 0.22) / 110) + i * 13) * 115;
+      rect(bx, Z_MIN - 46 - bh, 94, bh + 50, '#0b1024');
+      for (let r = 0; r < 5; r++) {
+        rect(bx + 12, Z_MIN - 38 - bh + r * 18, 12, 8, 'rgba(56,189,248,0.52)');
+        rect(bx + 44, Z_MIN - 38 - bh + r * 18, 12, 8, 'rgba(250,204,21,0.45)');
+      }
+    }
+
+    // Passing elevated subway bridge girder & signal lights zooming by!
+    const archOff = (scroll * 1.15) % 380;
+    for (let x = -archOff; x < W + 120; x += 380) {
+      rect(x, 42, 16, Z_MIN - 38, '#1e293b');
+      rect(x - 14, 42, 44, 10, '#334155');
+      // Flashing railway signal lamp
+      const lit = Math.sin(t * 10 + x) > 0;
+      circ(x + 8, 92, 6, lit ? '#facc15' : '#38bdf8');
+      ctx.fillStyle = lit ? 'rgba(250,204,21,0.16)' : 'rgba(56,189,248,0.16)';
+      ctx.beginPath();
+      ctx.arc(x + 8, 92, 34, 0, TAU);
+      ctx.fill();
+    }
+    // Overhead catenary electric power wire
+    rect(0, 56, W, 2, '#64748b');
+
+    // Moving steel train roof deck (walkable 2.5D plane!)
+    const vibrate = Math.sin(t * 42) * 1.2;
+    const roofGrad = ctx.createLinearGradient(0, Z_MIN - 6, 0, Z_MAX + 12);
+    roofGrad.addColorStop(0, '#475569');
+    roofGrad.addColorStop(0.5, '#334155');
+    roofGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = roofGrad;
+    ctx.fillRect(0, Z_MIN - 6 + vibrate, W, Z_MAX - Z_MIN + 18);
+
+    // Yellow safety hazard rail along top & bottom edges of train roof
+    rect(0, Z_MIN - 8 + vibrate, W, 6, '#facc15');
+    rect(0, Z_MAX + 6 + vibrate, W, 7, '#f59e0b');
+
+    // Train car seams, rooftop AC vents, and rivet strips (anchored to camX so you run along the train!)
+    const carLen = 460;
+    const carOff = camX % carLen;
+    for (let x = -carOff; x < W + carLen; x += carLen) {
+      // Dark accordion coupler gap between train cars
+      rect(x - 14, Z_MIN - 6 + vibrate, 28, Z_MAX - Z_MIN + 18, '#0f172a');
+      rect(x - 10, Z_MIN + 4 + vibrate, 20, Z_MAX - Z_MIN - 2, '#1e293b');
+      // Rooftop ventilation grilles
+      rect(x + 90, Z_MIN + 4 + vibrate, 82, 22, '#1e293b');
+      rect(x + 280, Z_MIN + 4 + vibrate, 82, 22, '#1e293b');
+      for (let g = 0; g < 6; g++) {
+        rect(x + 96 + g * 12, Z_MIN + 8 + vibrate, 6, 14, '#0f172a');
+        rect(x + 286 + g * 12, Z_MIN + 8 + vibrate, 6, 14, '#0f172a');
+      }
+    }
+
+    // Train lower steel side windows + racing sparks at the bottom edge of screen
+    rect(0, Z_MAX + 13 + vibrate, W, H - (Z_MAX + 13), '#0f172a');
+    const winOff = camX % 96;
+    for (let x = -winOff; x < W; x += 96) {
+      rect(x + 12, Z_MAX + 18 + vibrate, 54, 14, '#38bdf8');
+    }
+
+    // Wind speed streaks rushing across the rooftop!
+    ctx.fillStyle = 'rgba(226,232,240,0.18)';
+    for (let i = 0; i < 12; i++) {
+      const wx = W - (((scroll * 1.8 + hash(i * 41) * W) % (W + 160)) - 40);
+      const wy = 90 + hash(i * 19) * (H - 120);
+      ctx.fillRect(wx, wy, 56 + hash(i * 7) * 50, 2);
+    }
+  }
+
   function drawJungleBG(camX, t) {
-    // Prehistoric emerald mist sky
     const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
     sky.addColorStop(0, '#041d24');
     sky.addColorStop(0.5, '#0f3d3e');
@@ -272,16 +363,13 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, Z_MIN);
 
-    // Glowing prehistoric moon
     circ(W * 0.22, 92, 34, '#d1fae5');
 
-    // Distant waterfalls & jungle cliff
     const cliffOff = camX * 0.2;
     for (let i = Math.floor(cliffOff / 260) - 1; i < Math.floor(cliffOff / 260) + 6; i++) {
       const x = i * 260 - cliffOff;
       rect(x, 85, 220, Z_MIN - 85, '#0b2d2b');
       if (i % 2 === 0) {
-        // Animated waterfall
         rect(x + 92, 95, 42, Z_MIN - 95, '#38bdf8');
         ctx.fillStyle = 'rgba(224,242,254,0.55)';
         for (let k = 0; k < 5; k++) {
@@ -291,14 +379,12 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Ancient stone temple pillars + bio-lab amber vats
     const midOff = camX * 0.65;
     const pw = 240;
     for (let i = Math.floor(midOff / pw) - 1; i < Math.floor(midOff / pw) + 7; i++) {
       const x = i * pw - midOff;
       rect(x + 12, Z_MIN - 175, 44, 175, '#334155');
       rect(x + 6, Z_MIN - 182, 56, 12, '#475569');
-      // Vines
       ctx.strokeStyle = '#15803d';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -306,18 +392,15 @@ window.ROOK = window.ROOK || {};
       ctx.quadraticCurveTo(x + 56, Z_MIN - 120, x + 24, Z_MIN - 55);
       ctx.stroke();
 
-      // Glowing amber dino-lab canister
       if (i % 2 !== 0) {
         rect(x + 110, Z_MIN - 115, 58, 105, '#1e293b');
         const pulse = 0.72 + Math.sin(t * 4 + i) * 0.2;
         ctx.fillStyle = 'rgba(245,158,11,' + pulse.toFixed(2) + ')';
         ctx.fillRect(x + 118, Z_MIN - 104, 42, 82);
-        // tiny embryo silhouette inside
         circ(x + 139, Z_MIN - 64, 12, 'rgba(120,53,15,0.55)');
       }
     }
 
-    // Stone ruin floor
     const floorGrad = ctx.createLinearGradient(0, Z_MIN, 0, H);
     floorGrad.addColorStop(0, '#374151');
     floorGrad.addColorStop(0.5, '#1f2937');
@@ -325,7 +408,6 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, Z_MIN, W, H - Z_MIN);
 
-    // Cracked temple floor slabs + moss
     const slabOff = camX % 120;
     ctx.strokeStyle = 'rgba(15,23,42,0.55)';
     ctx.lineWidth = 2;
@@ -335,14 +417,13 @@ window.ROOK = window.ROOK || {};
       ctx.lineTo(x - 24, H);
       ctx.stroke();
     }
-    rect(0, Z_MIN, W, 6, '#15803d'); // mossy edge
+    rect(0, Z_MIN, W, 6, '#15803d');
 
-    // Light jungle rain
     ctx.strokeStyle = 'rgba(186,230,253,0.22)';
     ctx.lineWidth = 1.4;
     for (let i = 0; i < 28; i++) {
       const rx = ((hash(i * 19) * W - t * 140) % W + W) % W;
-      const ry = ((hash(i * 23) * H + t * 480) % H);
+      const ry = (hash(i * 23) * H + t * 480) % H;
       ctx.beginPath();
       ctx.moveTo(rx, ry);
       ctx.lineTo(rx - 4, ry + 14);
@@ -351,28 +432,29 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     PROCEDURAL 16-BIT CHARACTERS, DINOSAURS, BOSSES, CADILLAC & PROPS
+     UPGRADED 16-BIT OUTLINED & SHADED SPRITES
      ------------------------------------------------------------------------ */
   function drawFighterBody(pal, opts) {
-    // Draws an expressive Capcom-style brawler centered at (0,0) = feet on ground
-    const { anim, state, comboStep, weaponId, scale, flash, isBoss, isKnife } = opts;
+    const { anim, state, comboStep, weaponId, scale, flash, isBoss, isKnife, isFlamer } = opts;
     ctx.scale(scale || 1, scale || 1);
 
     const f = flash > 0 ? '#ffffff' : null;
     const skin = f || pal.skin;
-    const jacket = f || (pal.jacket || pal.shirt);
+    const skinShade = f || pal.skinShade || pal.skin;
+    const jacket = f || pal.jacket || pal.shirt;
+    const jacketDark = f || pal.jacketDark || '#0f172a';
+    const jacketLight = f || pal.jacketLight || jacket;
     const pants = f || pal.pants;
-    const boots = f || (pal.boots || '#111827');
+    const boots = f || pal.boots || '#111827';
     const hair = f || pal.hair;
 
     if (state === 'down' || state === 'dead' || state === 'thrown') {
-      // Knocked down flat / tumbling pose
       ctx.save();
       ctx.translate(0, -14);
       ctx.rotate(state === 'thrown' ? anim * 0.8 : -Math.PI * 0.46);
-      rect(-11, -36, 22, 34, jacket);
-      rect(-9, -4, 18, 28, pants);
-      circ(0, -47, 11, skin);
+      orect(-12, -36, 24, 34, jacket);
+      orect(-10, -4, 20, 28, pants);
+      ocirc(0, -47, 11, skin);
       ctx.restore();
       return;
     }
@@ -384,112 +466,148 @@ window.ROOK = window.ROOK || {};
     const attacking = state === 'attack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge';
 
     if (state === 'special') {
-      // Hurricane spin kick aura!
       ctx.save();
       ctx.strokeStyle = pal.accent || '#38bdf8';
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.ellipse(0, -48, 62, 18, 0, 0, TAU);
+      ctx.ellipse(0, -48, 64, 19, 0, 0, TAU);
       ctx.stroke();
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, -36, 48, 13, 0, 0, TAU);
+      ctx.ellipse(0, -36, 50, 14, 0, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Back leg
+    // Back leg + boot
     const backFootX = state === 'jumpKick' || state === 'dashAttack' ? -18 : -walk * 16;
-    limb(-3, hipY, backFootX, -6, 11, pants);
-    rect(backFootX - 6, -9, 16, 9, boots);
+    limb(-3, hipY, backFootX, -6, 10.5, pants);
+    orect(backFootX - 6, -10, 17, 10, boots);
+    rect(backFootX - 4, -3, 13, 2, '#f8fafc'); // sneaker sole highlight
 
     // Front leg (extends forward on kicks!)
     const kicking = state === 'jumpKick' || state === 'dashAttack' || state === 'special' || (state === 'attack' && comboStep >= 3);
     if (kicking) {
-      limb(4, hipY, 36, hipY - 8, 12, pants);
-      rect(32, hipY - 14, 16, 11, boots);
+      limb(4, hipY, 37, hipY - 9, 11.5, pants);
+      orect(32, hipY - 16, 17, 12, boots);
     } else {
       const frontFootX = walk * 17;
-      limb(4, hipY, frontFootX, -6, 11.5, pants);
-      rect(frontFootX - 5, -9, 17, 9, boots);
+      limb(4, hipY, frontFootX, -6, 11, pants);
+      orect(frontFootX - 5, -10, 18, 10, boots);
+      rect(frontFootX - 3, -3, 14, 2, '#f8fafc');
     }
 
-    // Torso (broad arcade shoulders + jacket + shirt)
-    rect(-14, shY - 2, 28, 32, jacket);
-    rect(-5, shY, 12, 28, f || (pal.shirt || '#f8fafc')); // inner tee
-    rect(-14, hipY - 6, 28, 7, '#0f172a'); // belt
-    rect(0, hipY - 6, 7, 7, pal.accent || '#fbbf24'); // buckle
+    // Back arm (pumping counter-swing)
+    limb(-8, shY + 6, -14 - walk * 8, shY + 21, 8.5, jacketDark);
 
-    // Head + hair / cap / bandana
-    circ(2, shY - 13, 12, skin);
+    // Outlined & shaded torso with lapels, inner tee, belt & buckle
+    orect(-15, shY - 2, 30, 32, jacket);
+    rect(-13, shY, 6, 26, jacketDark); // left shadow fold
+    rect(8, shY, 5, 16, jacketLight); // shoulder highlight
+    rect(-4, shY, 11, 28, f || pal.shirt || '#f8fafc'); // inner tee
+    orect(-15, hipY - 7, 30, 8, '#0f172a'); // belt
+    rect(0, hipY - 6, 8, 6, pal.accent || '#fbbf24'); // buckle
+
+    // Head with jawline shadow & expressive face!
+    ocirc(2, shY - 13, 12.5, skin);
+    rect(-4, shY - 8, 12, 4, skinShade); // chin shade
     if (pal.cap) {
       ctx.fillStyle = f || pal.cap;
       ctx.beginPath();
-      ctx.arc(1, shY - 16, 12.5, Math.PI, TAU);
+      ctx.arc(1, shY - 16, 13, Math.PI, TAU);
       ctx.fill();
-      rect(-2, shY - 18, 22, 4, f || pal.cap); // cap visor
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      orect(-2, shY - 19, 23, 5, f || pal.cap); // cap visor
+    } else if (isFlamer) {
+      // Iron Conductor steel helmet & glowing orange welding visor!
+      orect(-11, shY - 28, 25, 14, '#334155');
+      orect(1, shY - 18, 13, 7, '#f97316');
+      rect(4, shY - 16, 7, 3, '#fde047');
     } else if (isBoss) {
-      // Mohawk!
-      rect(-5, shY - 34, 12, 16, hair);
-      rect(4, shY - 16, 10, 4, '#ef4444'); // cyber visor
+      orect(-5, shY - 35, 12, 16, hair); // spiked mohawk
+      orect(3, shY - 17, 12, 5, '#ef4444'); // cyber visor
     } else {
       ctx.fillStyle = hair;
       ctx.beginPath();
-      ctx.arc(0, shY - 15, 12.5, Math.PI * 0.85, TAU);
+      ctx.arc(0, shY - 15, 13, Math.PI * 0.85, TAU);
       ctx.fill();
-      if (pal.accent && !pal.cap) rect(-9, shY - 19, 21, 3.5, pal.accent); // headband
+      if (pal.accent && !pal.cap) orect(-9, shY - 20, 22, 4.5, pal.accent);
     }
-    // Eyes
-    rect(6, shY - 15, 5, 3, '#111827');
+
+    // Dynamic Eyes & Battle Expression!
+    if (!isFlamer) {
+      if (state === 'hurt') {
+        rect(6, shY - 16, 5, 5, '#ffffff');
+        rect(8, shY - 15, 2, 2, '#111827');
+        rect(5, shY - 8, 6, 4, '#7f1d1d'); // shocked gasp!
+      } else {
+        rect(6, shY - 16, 6, 3.5, '#111827'); // shades / fierce eyes
+        if (attacking) rect(6, shY - 9, 6, 3.5, '#7f1d1d'); // battle shout!
+      }
+    }
 
     // Punching / Weapon Arm
     const punchReach = attacking && !kicking ? (comboStep === 4 ? 44 : 36) : 14;
     const armY = attacking ? shY + 8 : shY + 18 - walk * 5;
-    limb(5, shY + 6, punchReach, armY, 10, jacket);
-    circ(punchReach + 3, armY, 6.5, skin); // fist
+    limb(5, shY + 6, punchReach, armY, 9.5, jacket);
+    ocirc(punchReach + 3, armY, 6.5, skin); // gloved/bare fist
 
-    // Held weapon rendering
+    // Held weapon rendering (incl. UZI SMG & Shoulder-Mounted BAZOOKA!)
     if (weaponId === 'pipe') {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
       ctx.rotate(attacking ? 0.15 : -0.65);
-      rect(0, -3, 46, 6, '#cbd5e1');
+      orect(0, -3.5, 48, 7, '#cbd5e1');
       rect(36, -4, 10, 8, '#38bdf8');
       ctx.restore();
     } else if (weaponId === 'knife' || isKnife) {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
-      rect(0, -2, 8, 5, '#78350f');
-      ctx.fillStyle = '#e2e8f0';
+      orect(0, -2.5, 9, 5, '#78350f');
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.moveTo(8, -3);
-      ctx.lineTo(28, 0);
-      ctx.lineTo(8, 4);
+      ctx.moveTo(9, -4);
+      ctx.lineTo(30, 0);
+      ctx.lineTo(9, 4);
       ctx.closePath();
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
+    } else if (weaponId === 'uzi') {
+      orect(punchReach - 2, armY - 6, 22, 9, '#334155');
+      orect(punchReach + 5, armY + 2, 6, 13, '#0f172a'); // extended UZI clip!
+      rect(punchReach + 19, armY - 4, 8, 4, '#94a3b8');
+    } else if (weaponId === 'bazooka') {
+      // Heavy olive-green shoulder rocket launcher!
+      orect(punchReach - 26, armY - 12, 54, 13, '#3f6212');
+      orect(punchReach + 24, armY - 14, 9, 17, '#1e293b');
+      circ(punchReach + 34, armY - 5, 5, '#ef4444'); // red rocket warhead!
     } else if (weaponId === 'revolver' || weaponId === 'shotgun') {
-      const len = weaponId === 'shotgun' ? 34 : 20;
-      rect(punchReach, armY - 4, len, 6, '#334155');
-      rect(punchReach + 2, armY + 1, 7, 8, '#78350f');
+      const len = weaponId === 'shotgun' ? 36 : 22;
+      orect(punchReach, armY - 4.5, len, 7, '#334155');
+      orect(punchReach + 2, armY + 1, 7, 9, '#78350f');
     } else if (weaponId === 'dynamite') {
-      rect(punchReach, armY - 6, 14, 7, '#ef4444');
-      circ(punchReach + 16, armY - 6, 3, '#fde047');
+      orect(punchReach, armY - 6, 15, 8, '#ef4444');
+      circ(punchReach + 17, armY - 6, 3.5, '#fde047');
+    } else if (isFlamer) {
+      // Iron Conductor heavy railway hammer + flame nozzle!
+      orect(punchReach - 4, armY - 7, 36, 10, '#475569');
+      orect(punchReach + 28, armY - 13, 14, 22, '#f97316');
     } else if (isBoss) {
-      // Dual heavy cleaver!
       ctx.save();
       ctx.translate(punchReach, armY);
       ctx.rotate(attacking ? 0.45 : -0.4);
-      rect(0, -12, 34, 16, '#cbd5e1');
-      rect(0, 2, 34, 4, '#ef4444');
+      orect(0, -13, 36, 17, '#cbd5e1');
+      rect(0, 1, 36, 4, '#ef4444');
       ctx.restore();
     }
 
-    // Telegraph warning exclamation!
-    if (state === 'telegraph') {
-      ptext('!', 0, shY - 44, 3, '#ef4444', 'center');
-    }
+    if (state === 'telegraph') ptext('!', 0, shY - 46, 3, '#ef4444', 'center');
   }
 
   function drawDinosaur(e) {
@@ -511,95 +629,191 @@ window.ROOK = window.ROOK || {};
     const bellyCol = f || c.belly;
     const stripeCol = f || c.stripe;
 
-    // Thick sweeping tail
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = isRex ? 18 : 12;
+    // Outlined sweeping tail
     ctx.lineCap = 'round';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = (isRex ? 18 : 12) + 4;
     ctx.beginPath();
     ctx.moveTo(-14, -42);
     ctx.quadraticCurveTo(-48, -48 + walk * 7, -76, -34 - walk * 6);
     ctx.stroke();
+    ctx.strokeStyle = bodyCol;
+    ctx.lineWidth = isRex ? 18 : 12;
+    ctx.stroke();
 
-    // Muscular legs
+    // Muscular legs & claws
     limb(-6, -34, -14 - walk * 16, -6, isRex ? 15 : 10, bodyCol);
     limb(8, -34, 12 + walk * 16, -6, isRex ? 15 : 10, bodyCol);
-    // Claws
-    rect(-18 - walk * 16, -8, 16, 7, '#fef08a');
-    rect(8 + walk * 16, -8, 16, 7, '#fef08a');
+    orect(-18 - walk * 16, -9, 17, 8, '#fef08a');
+    orect(8 + walk * 16, -9, 17, 8, '#fef08a');
 
-    // Dino torso
+    // Outlined torso & belly
     ctx.fillStyle = bodyCol;
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.ellipse(2, -46, 30, 18, -0.25, 0, TAU);
+    ctx.ellipse(2, -46, 31, 19, -0.25, 0, TAU);
     ctx.fill();
+    ctx.stroke();
+
     ctx.fillStyle = bellyCol;
     ctx.beginPath();
     ctx.ellipse(4, -39, 22, 10, -0.2, 0, TAU);
     ctx.fill();
 
-    // Back stripes / armor plates
+    // Back tiger stripes & ridge spines
     for (let k = -1; k <= 1; k++) {
-      rect(-6 + k * 11, -60, 6, 12, stripeCol);
+      orect(-6 + k * 11, -63, 7, 13, stripeCol);
     }
 
-    // Neck & fierce jaw
     limb(18, -54, 34, -74, isRex ? 18 : 13, bodyCol);
     if (isSpitter) {
-      // Colorful Dilophosaur neck frill!
       ctx.fillStyle = f || '#f97316';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(24, -72, 10, 20, -0.2, 0, TAU);
+      ctx.ellipse(24, -72, 11, 21, -0.2, 0, TAU);
       ctx.fill();
+      ctx.stroke();
     }
 
-    // Head + snapping jaw
     const bite = e.state === 'attack' || e.state === 'charge' || e.state === 'telegraph' ? 8 : 2;
-    rect(26, -88, 32, 14, bodyCol); // upper skull
-    rect(28, -74 + bite, 26, 8, bodyCol); // lower jaw
-    // Teeth
+    orect(26, -89, 33, 15, bodyCol);
+    orect(28, -74 + bite, 27, 9, bodyCol);
     ctx.fillStyle = '#ffffff';
     for (let t = 0; t < 4; t++) ctx.fillRect(34 + t * 5, -75, 3, 5);
-    // Glowing eye
-    circ(42, -82, 3.6, c.eye || '#fde047');
+    ocirc(43, -82, 4, c.eye || '#fde047');
 
-    // Rex-Mech cybernetic armor & cannon
     if (isRex) {
-      rect(-14, -64, 36, 16, f || c.metal);
-      rect(26, -90, 24, 7, f || c.metal);
-      circ(43, -82, 4.5, '#22d3ee');
-      rect(14, -66, 26, 8, '#334155'); // shoulder cannon
+      orect(-14, -65, 38, 17, f || c.metal);
+      orect(26, -91, 25, 8, f || c.metal);
+      circ(43, -82, 4.8, '#22d3ee');
+      orect(14, -67, 28, 9, '#334155');
     }
 
-    if (e.state === 'telegraph') ptext('!', 36, -114, 2.8, '#ef4444', 'center');
+    if (e.state === 'telegraph') ptext('!', 36, -116, 2.8, '#ef4444', 'center');
     ctx.restore();
   }
 
-  function drawProp(pr) {
-    const wob = pr.wobble > 0 ? Math.sin(pr.wobble * 60) * 4 : 0;
-    shadow(pr.x, pr.z + 4, 26, 0.45);
+  /* ------------------------------------------------------------------------
+     INTERACTIVE STREET PROPS & DESTRUCTIBLE SYNDICATE MUSCLE CAR
+     ------------------------------------------------------------------------ */
+  function drawSyndicateCar(x, z, hp, maxHp, wobble, flash, t) {
+    const wob = wobble > 0 ? Math.sin(wobble * 60) * 5 : 0;
+    const dmgFrac = 1 - clamp(hp / maxHp, 0, 1); // 0 intact -> 1 wrecked
+    shadow(x, z + 10, 92, 0.5);
     ctx.save();
-    ctx.translate(pr.x + wob, pr.z);
-    if (pr.type === 'barrel') {
-      rect(-20, -54, 40, 54, '#b91c1c');
-      rect(-21, -44, 42, 6, '#e2e8f0');
-      rect(-21, -18, 42, 6, '#e2e8f0');
-      ctx.fillStyle = '#7f1d1d';
+    ctx.translate(x + wob, z);
+    const f = flash > 0 ? '#ffffff' : null;
+
+    if (dmgFrac >= 1) {
+      // Total smashed burning wreck!
+      orect(-78, -22, 156, 18, '#1e293b');
+      orect(-44, -36, 86, 16, '#334155');
+      // Flickering wreck fire
+      for (let i = 0; i < 4; i++) {
+        const fh = 18 + Math.sin(t * 22 + i * 2) * 8;
+        circ(-40 + i * 26, -26 - fh * 0.4, 12, i % 2 === 0 ? '#f97316' : '#fde047');
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Car body (purple/violet Syndicate muscle car)
+    orect(-84, -40, 168, 30, f || '#6d28d9');
+    rect(-80, -36, 160, 7, f || '#8b5cf6'); // gloss highlight
+    orect(-46, -66, 92, 28, f || '#5b21b6'); // roof cabin
+    // Windshield & side glass (cracks at >30% damage)
+    orect(-38, -61, 34, 20, dmgFrac > 0.35 ? '#334155' : '#7dd3fc');
+    orect(4, -61, 34, 20, dmgFrac > 0.6 ? '#1e293b' : '#7dd3fc');
+    if (dmgFrac > 0.3) {
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, -54, 20, 6, 0, 0, TAU);
-      ctx.fill();
-      ptext('OIL', 0, -35, 1.3, '#fde047', 'center', false);
-    } else {
-      rect(-23, -48, 46, 48, '#92400e');
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(-23, -48, 46, 48);
-      ctx.beginPath();
-      ctx.moveTo(-23, -48);
-      ctx.lineTo(23, 0);
-      ctx.moveTo(23, -48);
-      ctx.lineTo(-23, 0);
+      ctx.moveTo(-32, -58);
+      ctx.lineTo(-14, -44);
+      ctx.moveTo(12, -56);
+      ctx.lineTo(30, -45);
       ctx.stroke();
     }
+    // Popped hood & smoke at >60% damage!
+    if (dmgFrac > 0.6) {
+      ctx.save();
+      ctx.translate(54, -40);
+      ctx.rotate(-0.42);
+      orect(0, -6, 36, 8, '#6d28d9');
+      ctx.restore();
+      circ(68, -56 - (Math.sin(t * 14) * 6), 10, 'rgba(148,163,184,0.65)');
+    }
+    // Bumpers & headlights
+    orect(-90, -24, 12, 12, '#cbd5e1');
+    orect(78, -24, 12, 12, '#cbd5e1');
+    rect(78, -36, 7, 10, '#fde047');
+    rect(-85, -36, 7, 10, '#ef4444');
+    // Wheels
+    [-50, 50].forEach((wx) => {
+      ocirc(wx, -10, 16, '#0f172a');
+      circ(wx, -10, 7, '#cbd5e1');
+    });
+    ctx.restore();
+  }
+
+  function drawProp(pr, t) {
+    if (pr.type === 'parkedCar') {
+      drawSyndicateCar(pr.x, pr.z, pr.hp, pr.maxHp, pr.wobble, 0, t);
+      return;
+    }
+    const wob = pr.wobble > 0 ? Math.sin(pr.wobble * 60) * 4 : 0;
+    shadow(pr.x, pr.z + 4, pr.type === 'hydrant' ? 18 : 26, 0.45);
+    ctx.save();
+    ctx.translate(pr.x + wob, pr.z);
+
+    if (pr.type === 'hydrant') {
+      // Interactive Fire Hydrant!
+      orect(-11, -36, 22, 36, '#dc2626');
+      orect(-16, -28, 32, 9, '#ef4444');
+      ocirc(0, -38, 10, '#facc15');
+      rect(-13, -6, 26, 6, '#991b1b');
+    } else if (pr.type === 'flameBarrel') {
+      // Flaming Oil Barrel!
+      orect(-20, -54, 40, 54, '#334155');
+      rect(-20, -44, 40, 6, '#f97316');
+      rect(-20, -18, 40, 6, '#f97316');
+      ptext('TNT', 0, -35, 1.3, '#fde047', 'center', false);
+      // Animated fire on top
+      const f1 = 10 + Math.sin(t * 24) * 4;
+      const f2 = 12 + Math.cos(t * 20) * 4;
+      circ(-6, -58 - f1 * 0.4, 9, '#f97316');
+      circ(6, -58 - f2 * 0.4, 9, '#ef4444');
+      circ(0, -60 - f1 * 0.5, 7, '#fde047');
+    } else if (pr.type === 'barrel') {
+      orect(-20, -54, 40, 54, '#b91c1c');
+      rect(-20, -44, 40, 6, '#e2e8f0');
+      rect(-20, -18, 40, 6, '#e2e8f0');
+      ptext('OIL', 0, -35, 1.3, '#fde047', 'center', false);
+    } else {
+      orect(-23, -48, 46, 48, '#92400e');
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-22, -47);
+      ctx.lineTo(22, -1);
+      ctx.moveTo(22, -47);
+      ctx.lineTo(-22, -1);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawGeyser(g, t) {
+    const h = 135 + Math.sin(t * 36) * 16;
+    ctx.save();
+    ctx.translate(g.x, g.z);
+    ctx.fillStyle = 'rgba(56,189,248,0.68)';
+    ctx.fillRect(-10, -h, 20, h);
+    ctx.fillStyle = 'rgba(224,242,254,0.85)';
+    ctx.fillRect(-5, -h, 10, h);
+    circ(0, -h, 18, 'rgba(186,230,253,0.8)');
     ctx.restore();
   }
 
@@ -615,26 +829,31 @@ window.ROOK = window.ROOK || {};
       ctx.strokeStyle = 'rgba(56,189,248,' + glow.toFixed(2) + ')';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(0, 4, 24, 10, 0, 0, TAU);
+      ctx.ellipse(0, 4, 26, 10, 0, 0, TAU);
       ctx.stroke();
       if (pk.id === 'pipe') {
-        rect(-22, -4, 44, 6, '#cbd5e1');
-        rect(12, -5, 10, 8, '#38bdf8');
+        orect(-22, -4, 44, 6, '#cbd5e1');
+        rect(12, -4, 10, 6, '#38bdf8');
       } else if (pk.id === 'knife') {
-        rect(-14, -2, 10, 5, '#78350f');
-        rect(-4, -3, 20, 5, '#f1f5f9');
+        orect(-14, -2, 10, 5, '#78350f');
+        orect(-4, -3, 20, 5, '#f1f5f9');
+      } else if (pk.id === 'uzi') {
+        orect(-12, -6, 22, 9, '#334155');
+        orect(-4, 2, 6, 10, '#0f172a');
+      } else if (pk.id === 'bazooka') {
+        orect(-24, -7, 46, 11, '#3f6212');
+        circ(23, -1.5, 5, '#ef4444');
       } else if (pk.id === 'dynamite') {
-        rect(-12, -6, 24, 10, '#ef4444');
+        orect(-12, -6, 24, 10, '#ef4444');
         circ(15, -6, 4, '#fde047');
       } else {
-        rect(-18, -5, 32, 7, '#475569');
-        rect(-14, 1, 9, 9, '#78350f');
+        orect(-18, -5, 32, 7, '#475569');
+        orect(-14, 1, 9, 9, '#78350f');
       }
-      ptext(wp.short, 0, -24, 1.3, '#7dd3fc', 'center');
+      ptext(wp.short, 0, -25, 1.35, '#7dd3fc', 'center');
     } else {
       const item = R.ITEMS[pk.id];
       if (pk.id === 'bbq') {
-        // Roast meat drumstick!
         ctx.fillStyle = '#c2410c';
         ctx.beginPath();
         ctx.ellipse(-3, 0, 16, 10, -0.2, 0, TAU);
@@ -643,16 +862,15 @@ window.ROOK = window.ROOK || {};
         circ(22, -3, 4, '#fef3c7');
         circ(22, 3, 4, '#fef3c7');
       } else if (pk.id === 'burger') {
-        rect(-13, -8, 26, 6, '#f59e0b');
+        orect(-13, -8, 26, 6, '#f59e0b');
         rect(-14, -2, 28, 4, '#78350f');
         rect(-13, 2, 26, 4, '#22c55e');
-        rect(-13, 6, 26, 5, '#f59e0b');
+        orect(-13, 6, 26, 5, '#f59e0b');
       } else if (pk.id === 'soda') {
-        rect(-7, -12, 14, 22, '#0284c7');
-        rect(-7, -4, 14, 5, '#f8fafc');
+        orect(-7, -12, 14, 22, '#0284c7');
+        rect(-6, -4, 12, 5, '#f8fafc');
       } else {
-        // Gold / treasure
-        rect(-14, -7, 28, 14, item.color);
+        orect(-14, -7, 28, 14, item.color);
         rect(-10, -4, 20, 4, '#fef9c3');
       }
     }
@@ -668,8 +886,6 @@ window.ROOK = window.ROOK || {};
     ctx.save();
     ctx.translate(c.x, cy + bounce);
 
-    // Classic 1953 Cadillac Convertible (cherry red + chrome tailfins!)
-    // Nitro exhaust flame
     if (c.boostT > 0) {
       ctx.fillStyle = '#38bdf8';
       ctx.beginPath();
@@ -680,12 +896,10 @@ window.ROOK = window.ROOK || {};
       ctx.fill();
     }
 
-    // Driver head in convertible seat
-    circ(-6, -46, 11, hero.palette.skin);
-    rect(-15, -56, 20, 7, hero.palette.cap || hero.palette.hair);
+    ocirc(-6, -46, 11, hero.palette.skin);
+    orect(-15, -56, 20, 7, hero.palette.cap || hero.palette.hair);
     rect(0, -48, 8, 3, '#111827');
 
-    // Windshield
     ctx.strokeStyle = '#bae6fd';
     ctx.lineWidth = 4;
     ctx.beginPath();
@@ -693,11 +907,12 @@ window.ROOK = window.ROOK || {};
     ctx.lineTo(26, -54);
     ctx.stroke();
 
-    // Car body + iconic tailfin
     ctx.fillStyle = c.hurtT > 0 ? '#fca5a5' : '#dc2626';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(-76, -14);
-    ctx.lineTo(-78, -42); // tailfin!
+    ctx.lineTo(-78, -42);
     ctx.lineTo(-34, -34);
     ctx.lineTo(68, -34);
     ctx.lineTo(78, -18);
@@ -705,12 +920,11 @@ window.ROOK = window.ROOK || {};
     ctx.lineTo(-76, -8);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
 
-    // Chrome side trim & grille
     rect(-70, -21, 142, 5, '#e2e8f0');
-    rect(68, -28, 12, 16, '#cbd5e1');
-    rect(-80, -34, 6, 12, '#fde047'); // tail light
-    // Headlight beam
+    orect(68, -28, 12, 16, '#cbd5e1');
+    rect(-80, -34, 6, 12, '#fde047');
     ctx.fillStyle = 'rgba(254,240,138,0.22)';
     ctx.beginPath();
     ctx.moveTo(78, -24);
@@ -720,9 +934,8 @@ window.ROOK = window.ROOK || {};
     ctx.closePath();
     ctx.fill();
 
-    // Spinning whitewall tires
     [-44, 44].forEach((wx) => {
-      circ(wx, -8, 16, '#0f172a');
+      ocirc(wx, -8, 16, '#0f172a');
       circ(wx, -8, 11, '#f8fafc');
       circ(wx, -8, 6, '#94a3b8');
     });
@@ -736,23 +949,20 @@ window.ROOK = window.ROOK || {};
     ctx.save();
     ctx.translate(b.x, b.z + Math.sin(t * 20) * 1.5);
     const f = b.flash > 0 ? '#ffffff' : null;
-    // Giant armored poacher war-truck facing left
-    rect(-82, -74, 164, 58, f || '#334155');
-    rect(-88, -56, 36, 40, f || '#475569');
-    rect(-76, -68, 28, 18, '#38bdf8'); // cab windshield
-    rect(-96, -24, 18, 10, '#ef4444'); // front ram bumper
-    // Spikes & hazard stripes
+    orect(-82, -74, 164, 58, f || '#334155');
+    orect(-88, -56, 36, 40, f || '#475569');
+    orect(-76, -68, 28, 18, '#38bdf8');
+    orect(-96, -24, 18, 10, '#ef4444');
     for (let s = 0; s < 5; s++) rect(-34 + s * 22, -70, 12, 8, '#facc15');
-    // Giant wheels
     [-54, 12, 56].forEach((wx) => {
-      circ(wx, -12, 19, '#0f172a');
+      ocirc(wx, -12, 19, '#0f172a');
       circ(wx, -12, 9, '#64748b');
     });
     ctx.restore();
   }
 
   /* ------------------------------------------------------------------------
-     ARCADE HUD (Capcom-Style Portraits, Bars, Enemy HP, Boss HP, GO ->)
+     ARCADE HUD, BOSS DIALOGUE COMIC BOX & TOP-5 HALL OF FAME SCREENS
      ------------------------------------------------------------------------ */
   function drawBar(x, y, w, h, frac, fg, bg) {
     rect(x - 2, y - 2, w + 4, h + 4, '#020617');
@@ -782,6 +992,42 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
   }
 
+  function drawBossDialogue() {
+    const d = R.World.bossDialog;
+    if (!d) return;
+    // Dramatic arcade cinema bars
+    rect(0, 0, W, 54, 'rgba(4,7,18,0.88)');
+    rect(0, H - 146, W, 146, 'rgba(4,7,18,0.92)');
+    rect(0, H - 146, W, 3, '#ef4444');
+
+    // Boss portrait frame on bottom-left
+    rr(26, H - 130, 108, 108, 10);
+    ctx.fillStyle = '#450a0a';
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(80, H - 40);
+    if (d.type === 'boss_rex') {
+      ctx.scale(0.8, 0.8);
+      drawDinosaur({ type: 'boss_rex', def: R.ENEMY_TYPES.boss_rex, anim: 0, state: 'telegraph', flash: 0 });
+    } else if (d.type === 'war_rig') {
+      ctx.scale(0.52, 0.52);
+      drawWarRig({ x: 0, z: 0, flash: 0 }, R.World.time);
+    } else {
+      const def = R.ENEMY_TYPES[d.type] || R.ENEMY_TYPES.boss_vice;
+      drawFighterBody(def.colors, { anim: 0, state: 'idle', scale: 0.9, flash: 0, isBoss: true, isFlamer: !!def.flamer });
+    }
+    ctx.restore();
+
+    ptext(d.role, 154, H - 124, 1.7, '#f87171');
+    ptext(d.name, 154, H - 102, 2.8, '#fde047');
+    ptext('"' + d.quote + '"', 154, H - 64, 2.1, '#ffffff');
+    ptext('TAP OR ENTER TO FIGHT', W - 26, H - 28, 1.4, '#94a3b8', 'right');
+  }
+
   function drawHUD() {
     const Wd = R.World;
     const p = Wd.player;
@@ -789,42 +1035,44 @@ window.ROOK = window.ROOK || {};
     const hp = st.mode === 'cadillac' && Wd.car ? Wd.car.hp : p.hp;
     const maxHp = st.mode === 'cadillac' && Wd.car ? Wd.car.maxHp : p.maxHp;
 
-    // Player HUD (top-left)
     drawHeroPortrait(44, 42, 24, p.hero);
     ptext(p.hero.name, 78, 18, 2.4, '#fde047');
     ptext('x' + Wd.lives, 178, 19, 2.2, '#ffffff');
     drawBar(78, 42, 210, 15, hp / maxHp, hp > maxHp * 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
 
-    // Weapon / Nitro bar under HP
     if (st.mode === 'cadillac' && Wd.car) {
       ptext('TURBO', 78, 63, 1.5, '#38bdf8');
       drawBar(140, 62, 148, 10, Wd.car.nitro / 100, '#22d3ee', '#082f49');
     } else if (p.weapon) {
       const wp = R.WEAPONS[p.weapon.id];
-      ptext(wp.short + ' x' + p.weapon.uses, 78, 64, 1.7, '#38bdf8');
+      ptext(wp.short + ' x' + p.weapon.uses, 78, 64, 1.75, '#38bdf8');
     } else {
       ptext('SP: ' + p.hero.specialName, 78, 64, 1.4, '#94a3b8');
     }
 
-    // Last-hit regular enemy HP bar (classic Cadillacs & Dinosaurs feature!)
     if (Wd.lastHitEnemy && !Wd.lastHitEnemy.def.boss && Wd.lastHitEnemy.hp > 0) {
       const e = Wd.lastHitEnemy;
       ptext(e.def.name, 78, 86, 1.6, '#fca5a5');
       drawBar(78, 102, 156, 9, e.hp / e.maxHp, '#f97316', '#450a0a');
     }
 
-    // Center Stage Label + Score
-    ptext(st.code + ' · ' + st.title, W / 2, 16, 1.8, '#e2e8f0', 'center');
+    ptext(st.code + ' · ' + st.title, W / 2, 16, 1.75, '#e2e8f0', 'center');
     ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 20, 18, 2.2, '#ffffff', 'right');
     ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 20, 42, 1.7, '#94a3b8', 'right');
 
-    // Combo Counter
+    // Bonus Stage Countdown + Car Wreck Meter!
+    if (st.mode === 'bonusCar' && Wd.bonusCar) {
+      const secs = Math.ceil(Wd.bonusTimer);
+      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 42, 3.4, secs <= 8 ? '#ef4444' : '#fde047', 'center');
+      drawBar(W / 2 - 160, 78, 320, 12, Wd.bonusCar.hp / Wd.bonusCar.maxHp, '#a855f7', '#1e1b4b');
+      ptext('CAR INTEGRITY', W / 2, 96, 1.35, '#e2e8f0', 'center');
+    }
+
     if (Wd.combo >= 2) {
       const s = 2.4 + Math.sin(Wd.time * 14) * 0.2;
       ptext(Wd.combo + ' HIT COMBO!', W - 20, 72, s, '#38bdf8', 'right');
     }
 
-    // Flashing Arcade "GO ->" Arrow
     if (Wd.goArrowTimer > 0 && Math.floor(Wd.time * 5) % 2 === 0) {
       const gx = W - 115;
       const gy = 148;
@@ -845,7 +1093,6 @@ window.ROOK = window.ROOK || {};
       ptext('GO!', gx - 8, gy - 9, 2.4, '#991b1b', 'center', false);
     }
 
-    // Boss Multi-Segment HP Bar (bottom-center or top-center)
     const activeBoss = Wd.roadBoss || (Wd.bossRef && Wd.bossRef.hp > 0 ? Wd.bossRef : null);
     if (activeBoss) {
       const bName = activeBoss.name || activeBoss.def.name;
@@ -857,13 +1104,65 @@ window.ROOK = window.ROOK || {};
     }
   }
 
-  /* ------------------------------------------------------------------------
-     SCREENS: TITLE, CHARACTER SELECT, STAGE INTRO, CLEAR, GAME OVER, VICTORY
-     ------------------------------------------------------------------------ */
+  function drawLeaderboardTable(cx, y) {
+    const board = R.World.leaderboard || [];
+    ptext('HALL OF FAME', cx, y, 2.0, '#fde047', 'center');
+    board.slice(0, 5).forEach((row, idx) => {
+      const ry = y + 26 + idx * 20;
+      const col = idx === 0 ? '#fde047' : idx === 1 ? '#e2e8f0' : '#94a3b8';
+      const line = (idx + 1) + '. ' + row.name + '  ' + String(row.score).padStart(7, '0') + '  ' + row.hero;
+      ptext(line, cx, ry, 1.55, col, 'center');
+    });
+  }
+
+  function drawNameEntry() {
+    const Wd = R.World;
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    rect(0, 0, W, H, '#070b16');
+    rr(150, 58, W - 300, H - 116, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('NEW HIGH SCORE!', W / 2, 84, 3.8, '#fde047', 'center');
+    ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 134, 2.6, '#38bdf8', 'center');
+    ptext('ENTER YOUR 3-LETTER INITIALS', W / 2, 174, 1.7, '#cbd5e1', 'center');
+
+    // 3 big arcade letter slots with up/down arrows (keyboard AND tap friendly!)
+    const startX = W / 2 - 140;
+    for (let i = 0; i < 3; i++) {
+      const sx = startX + i * 110;
+      const sel = i === Wd.entryPos;
+      // Up arrow box
+      ptext('^', sx + 30, 212, 2.4, sel ? '#fde047' : '#64748b', 'center');
+      rr(sx, 240, 62, 74, 8);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.88)' : 'rgba(15,23,42,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : '#475569';
+      ctx.lineWidth = sel ? 3 : 2;
+      ctx.stroke();
+      const ch = chars[Wd.entryLetters[i] % chars.length];
+      ptext(ch, sx + 31, 258, 5.2, sel ? '#fde047' : '#ffffff', 'center');
+      ptext('V', sx + 30, 326, 2.4, sel ? '#fde047' : '#64748b', 'center');
+    }
+
+    // Confirm button box (tappable on mobile!)
+    rr(W / 2 - 110, 374, 220, 44, 10);
+    ctx.fillStyle = '#16a34a';
+    ctx.fill();
+    ctx.strokeStyle = '#bbf7d0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('SAVE SCORE', W / 2, 389, 2.2, '#ffffff', 'center');
+
+    ptext('UP/DOWN: LETTER · LEFT/RIGHT: SLOT · ENTER: SAVE', W / 2, 438, 1.35, '#94a3b8', 'center');
+  }
+
   function drawTitle() {
     const Wd = R.World;
     drawDowntownBG(Wd.time * 36, Wd.time);
-    // Showcase Cadillac + Hero + Raptor silhouette on the road
     drawCadillac({ x: 250, z: 455, y: 0, boostT: 0, invuln: 0, hurtT: 0 }, R.HEROES[0], Wd.time);
     ctx.save();
     ctx.translate(720, 462);
@@ -874,24 +1173,27 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = 'rgba(4,7,18,0.42)';
     ctx.fillRect(0, 0, W, H);
 
-    // High-contrast arcade marquee panel behind logo block
-    rr(96, 54, W - 192, 146, 14);
-    ctx.fillStyle = 'rgba(6,10,24,0.82)';
+    rr(88, 46, W - 176, 150, 14);
+    ctx.fillStyle = 'rgba(6,10,24,0.84)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(253,224,71,0.55)';
+    ctx.strokeStyle = 'rgba(253,224,71,0.58)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Bold arcade logo
-    ptext('ROOK: DINO STREETS', W / 2, 74, 6.0, '#fde047', 'center');
-    ptext('CADILLACS & DINOSAURS INSPIRED BEAT-EM-UP', W / 2, 134, 1.9, '#38bdf8', 'center');
-    ptext('3 HEROES · 3 STAGES · TURBO CADILLAC · BOSSES', W / 2, 168, 1.6, '#e2e8f0', 'center');
+    ptext('ROOK: DINO STREETS', W / 2, 66, 6.0, '#fde047', 'center');
+    ptext('DELUXE EDITION · CADILLACS & DINOSAURS INSPIRED', W / 2, 126, 1.85, '#38bdf8', 'center');
+    ptext('5 STAGES · BONUS CAR SMASH · SUBWAY TRAIN · UZI & BAZOOKA', W / 2, 160, 1.45, '#e2e8f0', 'center');
 
     if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-      ptext('PRESS ENTER OR TAP TO START', W / 2, 266, 3.2, '#fbbf24', 'center');
+      ptext('PRESS ENTER OR TAP TO START', W / 2, 248, 3.2, '#fbbf24', 'center');
     }
-    ptext('WASD/ARROWS MOVE · J/Z/X HIT · SPACE JUMP · L/SHIFT SPECIAL', W / 2, 326, 1.5, '#e2e8f0', 'center');
-    if (Wd.hi > 0) ptext('HI SCORE ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W / 2, 496, 2.2, '#f59e0b', 'center');
+    ptext('WASD/ARROWS MOVE · J/Z/X HIT · SPACE JUMP · L/SHIFT SPECIAL', W / 2, 304, 1.45, '#e2e8f0', 'center');
+
+    // Top Champion pill
+    const champ = Wd.leaderboard && Wd.leaderboard[0];
+    if (champ) {
+      ptext('TOP CHAMPION: ' + champ.name + ' · ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ')', W / 2, 496, 1.8, '#f59e0b', 'center');
+    }
   }
 
   function drawCharSelect() {
@@ -921,7 +1223,6 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = sel ? 4 : 2;
       ctx.stroke();
 
-      // Animated fighter preview
       ctx.save();
       ctx.translate(cx + cardW / 2, cy + 162);
       shadow(0, 4, 28, 0.45);
@@ -937,7 +1238,6 @@ window.ROOK = window.ROOK || {};
       ptext(h.title, cx + cardW / 2, cy + 218, 1.5, h.palette.accent, 'center');
       ptext(h.bio, cx + cardW / 2, cy + 240, 1.25, '#cbd5e1', 'center');
 
-      // Stat bars
       const labels = [
         ['SPD', h.stats.speed, '#38bdf8'],
         ['PWR', h.stats.power, '#f97316'],
@@ -952,15 +1252,14 @@ window.ROOK = window.ROOK || {};
       });
     });
 
-    // Starting Stage Selector bar (lets players jump straight to Stage 1, 2 Cadillac, or 3 Citadel)
     const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
-    rr(W / 2 - 270, 456, 540, 34, 8);
+    rr(W / 2 - 295, 456, 590, 34, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.92)';
     ctx.fill();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('< START: ' + st.code + ' · ' + st.title + ' >', W / 2, 467, 1.75, '#7dd3fc', 'center');
+    ptext('< START: ' + st.code + ' · ' + st.title + ' >', W / 2, 467, 1.7, '#7dd3fc', 'center');
     ptext('CLICK STAGE BAR OR PRESS UP/DOWN TO CHANGE STAGE', W / 2, 504, 1.4, '#94a3b8', 'center');
   }
 
@@ -1023,16 +1322,18 @@ window.ROOK = window.ROOK || {};
       drawTitle();
     } else if (Wd.state === 'select') {
       drawCharSelect();
+    } else if (Wd.state === 'nameEntry') {
+      drawNameEntry();
     } else {
       const st = R.STAGES[Wd.stageIdx];
       const camX = st.mode === 'cadillac' ? 0 : Wd.camX;
 
       if (st.theme === 'downtown') drawDowntownBG(camX, Wd.time);
       else if (st.theme === 'highway') drawHighwayBG(Wd.roadDist, Wd.time);
+      else if (st.theme === 'train') drawTrainBG(camX, Wd.trainScroll, Wd.time);
       else drawJungleBG(camX, Wd.time);
 
       if (st.mode === 'cadillac') {
-        // Depth-sort Cadillac, hazards, War Rig
         const list = [];
         if (Wd.car) list.push({ z: Wd.car.z, draw: () => drawCadillac(Wd.car, Wd.player.hero, Wd.time) });
         for (const h of Wd.roadHazards) {
@@ -1046,19 +1347,17 @@ window.ROOK = window.ROOK || {};
                 ctx.scale(-1, 1);
                 drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: h.t * 14, state: 'approach', flash: h.flash });
               } else if (h.type === 'biker') {
-                // Enemy motorbike rider
-                circ(-18, -10, 12, '#0f172a');
-                circ(18, -10, 12, '#0f172a');
-                rect(-22, -26, 44, 14, h.flash > 0 ? '#fff' : '#7f1d1d');
-                circ(2, -40, 10, '#e0a47d');
-                rect(-6, -48, 16, 6, '#ec4899');
+                ocirc(-18, -10, 12, '#0f172a');
+                ocirc(18, -10, 12, '#0f172a');
+                orect(-22, -26, 44, 14, h.flash > 0 ? '#fff' : '#7f1d1d');
+                ocirc(2, -40, 10, '#e0a47d');
+                orect(-6, -48, 16, 6, '#ec4899');
               } else if (h.type === 'barricade') {
-                rect(-22, -36, 44, 36, '#f59e0b');
+                orect(-22, -36, 44, 36, '#f59e0b');
                 rect(-22, -28, 44, 8, '#111827');
                 rect(-22, -12, 44, 8, '#111827');
               } else {
-                // Repair wrench box
-                rect(-18, -30, 36, 28, '#16a34a');
+                orect(-18, -30, 36, 28, '#16a34a');
                 ptext('+', 0, -24, 2.4, '#ffffff', 'center', false);
               }
               ctx.restore();
@@ -1069,10 +1368,9 @@ window.ROOK = window.ROOK || {};
         list.sort((a, b) => a.z - b.z);
         list.forEach((o) => o.draw());
 
-        // Highway projectiles
         for (const pr of Wd.projectiles) {
           if (pr.kind === 'barrelBomb') {
-            circ(pr.x, pr.z - pr.y, 14, '#dc2626');
+            ocirc(pr.x, pr.z - pr.y, 14, '#dc2626');
             circ(pr.x, pr.z - pr.y, 6, '#fde047');
           } else {
             rect(pr.x - 12, pr.z - pr.y - 3, 22, 6, pr.color || '#fde047');
@@ -1080,15 +1378,23 @@ window.ROOK = window.ROOK || {};
         }
         drawParticlesAndPopups(0);
       } else {
-        // World-space brawler rendering (depth-sorted by Z!)
         ctx.save();
         ctx.translate(-camX, 0);
 
         const drawables = [];
-        for (const pr of Wd.props) drawables.push({ z: pr.z, draw: () => drawProp(pr) });
+        for (const pr of Wd.props) drawables.push({ z: pr.z, draw: () => drawProp(pr, Wd.time) });
+        for (const g of Wd.geysers) drawables.push({ z: g.z + 1, draw: () => drawGeyser(g, Wd.time) });
         for (const pk of Wd.pickups) drawables.push({ z: pk.z, draw: () => drawPickup(pk) });
 
-        // Player
+        // Bonus Stage Syndicate Muscle Car!
+        if (Wd.bonusCar) {
+          const bc = Wd.bonusCar;
+          drawables.push({
+            z: bc.z,
+            draw: () => drawSyndicateCar(bc.x, bc.z, bc.hp, bc.maxHp, bc.wobble, bc.flash, Wd.time)
+          });
+        }
+
         const p = Wd.player;
         if (p) {
           drawables.push({
@@ -1114,7 +1420,6 @@ window.ROOK = window.ROOK || {};
           });
         }
 
-        // Enemies & Dinosaurs
         for (const e of Wd.enemies) {
           drawables.push({
             z: e.z,
@@ -1136,7 +1441,8 @@ window.ROOK = window.ROOK || {};
                   scale: e.def.scale || 1,
                   flash: e.flash,
                   isBoss: !!e.def.boss,
-                  isKnife: !!e.def.hasKnife
+                  isKnife: !!e.def.hasKnife,
+                  isFlamer: !!e.def.flamer
                 });
               }
               ctx.restore();
@@ -1148,14 +1454,20 @@ window.ROOK = window.ROOK || {};
         drawables.sort((a, b) => a.z - b.z);
         for (const d of drawables) d.draw();
 
-        // Projectiles in world space
         for (const pr of Wd.projectiles) {
           const py = pr.z - pr.y;
-          if (pr.kind === 'dynamite') {
+          if (pr.kind === 'rocket') {
+            orect(pr.x - 14, py - 5, 28, 10, '#64748b');
+            circ(pr.x + Math.sign(pr.vx) * 15, py, 5.5, '#ef4444');
+            circ(pr.x - Math.sign(pr.vx) * 16, py, 6, '#fde047');
+          } else if (pr.kind === 'fireball') {
+            circ(pr.x, py, 10, '#f97316');
+            circ(pr.x, py, 5, '#fde047');
+          } else if (pr.kind === 'dynamite') {
             ctx.save();
             ctx.translate(pr.x, py);
             ctx.rotate(Wd.time * 14);
-            rect(-10, -4, 20, 8, '#ef4444');
+            orect(-10, -4, 20, 8, '#ef4444');
             circ(12, -4, 4, '#fde047');
             ctx.restore();
           } else if (pr.kind === 'acid') {
@@ -1175,49 +1487,54 @@ window.ROOK = window.ROOK || {};
 
       drawHUD();
 
-      // Overlays
-      if (Wd.state === 'stageIntro') {
+      if (Wd.state === 'bossDialogue') {
+        drawBossDialogue();
+      } else if (Wd.state === 'stageIntro') {
         rect(0, 184, W, 134, 'rgba(4,7,18,0.78)');
         rect(0, 184, W, 4, '#fde047');
         rect(0, 314, W, 4, '#fde047');
         ptext(st.code, W / 2, 202, 3.2, '#38bdf8', 'center');
         ptext(st.title, W / 2, 236, 4.4, '#fde047', 'center');
-        ptext(st.subtitle, W / 2, 282, 2.0, '#e2e8f0', 'center');
+        ptext(st.subtitle, W / 2, 282, 1.85, '#e2e8f0', 'center');
       } else if (Wd.state === 'stageClear') {
-        rect(0, 165, W, 185, 'rgba(4,7,18,0.82)');
-        ptext(st.code + ' CLEAR!', W / 2, 192, 4.6, '#4ade80', 'center');
-        ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 250, 2.8, '#fde047', 'center');
-        ptext('MAX COMBO ' + Wd.maxCombo + '   KOS ' + Wd.kos, W / 2, 294, 2.1, '#cbd5e1', 'center');
+        rect(0, 152, W, 204, 'rgba(4,7,18,0.84)');
+        ptext(st.code + ' CLEAR!', W / 2, 176, 4.4, '#4ade80', 'center');
+        if (Wd.bonusResult) {
+          ptext(Wd.bonusResult.success ? 'PERFECT WRECK! +1 EXTRA LIFE!' : 'TIME UP! ' + Wd.bonusResult.pct + '% WRECKED', W / 2, 226, 2.1, '#38bdf8', 'center');
+          ptext('BONUS +' + Wd.bonusResult.bonus, W / 2, 260, 2.6, '#fde047', 'center');
+        } else {
+          ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 238, 2.8, '#fde047', 'center');
+          ptext('MAX COMBO ' + Wd.maxCombo + '   KOS ' + Wd.kos, W / 2, 282, 2.1, '#cbd5e1', 'center');
+        }
       } else if (Wd.state === 'paused') {
         rect(0, 0, W, H, 'rgba(4,7,18,0.68)');
         ptext('PAUSED', W / 2, 210, 6, '#ffffff', 'center');
         ptext('PRESS P / ESC TO RESUME', W / 2, 286, 2.2, '#cbd5e1', 'center');
       } else if (Wd.state === 'gameover') {
-        rect(0, 0, W, H, 'rgba(4,7,18,0.78)');
-        ptext('GAME OVER', W / 2, 132, 6.5, '#ef4444', 'center');
-        ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 216, 3.2, '#ffffff', 'center');
-        ptext('KOS ' + Wd.kos + '   MAX COMBO ' + Wd.maxCombo, W / 2, 260, 2.1, '#cbd5e1', 'center');
+        rect(0, 0, W, H, 'rgba(4,7,18,0.84)');
+        ptext('GAME OVER', W / 2, 58, 5.5, '#ef4444', 'center');
+        ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0') + '  ·  KOS ' + Wd.kos, W / 2, 122, 2.3, '#ffffff', 'center');
+        drawLeaderboardTable(W / 2, 168);
         if (Wd.continues > 0) {
-          ptext('CONTINUES LEFT: ' + Wd.continues, W / 2, 314, 2.4, '#38bdf8', 'center');
+          ptext('CONTINUES LEFT: ' + Wd.continues, W / 2, 344, 2.2, '#38bdf8', 'center');
           if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-            ptext('PRESS ENTER TO CONTINUE · R TO RESTART', W / 2, 362, 2.2, '#fde047', 'center');
+            ptext('ENTER TO CONTINUE · R TO RESTART', W / 2, 384, 2.1, '#fde047', 'center');
           }
         } else if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 344, 2.4, '#fde047', 'center');
+          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 376, 2.3, '#fde047', 'center');
         }
       } else if (Wd.state === 'victory') {
-        rect(0, 0, W, H, 'rgba(4,7,18,0.8)');
-        ptext('MISSION COMPLETE!', W / 2, 118, 5.2, '#fde047', 'center');
-        ptext('DOWNTOWN & THE SWAMP CITADEL ARE SAVED!', W / 2, 182, 2.0, '#4ade80', 'center');
-        ptext('FINAL SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 240, 3.2, '#ffffff', 'center');
-        ptext('KOS ' + Wd.kos + '   MAX COMBO ' + Wd.maxCombo, W / 2, 286, 2.2, '#38bdf8', 'center');
+        rect(0, 0, W, H, 'rgba(4,7,18,0.86)');
+        ptext('MISSION COMPLETE!', W / 2, 50, 4.8, '#fde047', 'center');
+        ptext('DOWNTOWN, SUBWAY & CITADEL ARE SAVED!', W / 2, 106, 1.85, '#4ade80', 'center');
+        ptext('FINAL SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W / 2, 140, 2.5, '#ffffff', 'center');
+        drawLeaderboardTable(W / 2, 186);
         if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 362, 2.4, '#fbbf24', 'center');
+          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 386, 2.3, '#fbbf24', 'center');
         }
       }
     }
 
-    // Screen flash & cached vignette
     if (Wd.flash > 0) {
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
       ctx.fillRect(0, 0, W, H);

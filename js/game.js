@@ -109,6 +109,7 @@
   document.addEventListener(
     'touchmove',
     (e) => {
+      if (e.target && e.target.tagName === 'INPUT') return;
       e.preventDefault();
     },
     { passive: false }
@@ -165,6 +166,10 @@
     } else if (Wd.state === 'select') {
       R.Audio.confirm();
       R.Engine.startNewGame(Wd.heroIdx, Wd.stageIdx);
+    } else if (Wd.state === 'bossDialogue') {
+      R.Engine.dismissBossDialogue();
+    } else if (Wd.state === 'nameEntry') {
+      if (Wd.stateTimer <= 0) R.Engine.submitInitials();
     } else if (Wd.state === 'paused') {
       togglePause();
     } else if (Wd.state === 'gameover') {
@@ -192,6 +197,51 @@
     R.Audio.init();
 
     const Wd = R.World;
+
+    // 3-Letter Arcade Initials Entry keyboard handling
+    if (Wd.state === 'nameEntry') {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      if (e.code === 'ArrowLeft') {
+        Wd.entryPos = (Wd.entryPos + 2) % 3;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowRight') {
+        Wd.entryPos = (Wd.entryPos + 1) % 3;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowUp') {
+        Wd.entryLetters[Wd.entryPos] = (Wd.entryLetters[Wd.entryPos] + 1) % chars.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowDown') {
+        Wd.entryLetters[Wd.entryPos] = (Wd.entryLetters[Wd.entryPos] + chars.length - 1) % chars.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'Enter') {
+        R.Engine.submitInitials();
+        return;
+      }
+      const keyChar = String(e.key || '').toUpperCase();
+      const idx = chars.indexOf(keyChar);
+      if (keyChar.length === 1 && idx >= 0) {
+        Wd.entryLetters[Wd.entryPos] = idx;
+        Wd.entryPos = Math.min(2, Wd.entryPos + 1);
+        R.Audio.select();
+        return;
+      }
+      return;
+    }
+
+    if (Wd.state === 'bossDialogue') {
+      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') {
+        R.Engine.dismissBossDialogue();
+        return;
+      }
+    }
 
     if (e.code === 'KeyM') {
       toggleMuteUI();
@@ -246,8 +296,15 @@
 
     if (Wd.state === 'gameover') {
       if (e.code === 'KeyR' && Wd.gameOverLock <= 0) {
-        Wd.state = 'select';
-        R.Audio.confirm();
+        if (!Wd.scoreSubmitted && R.Leaderboard.qualifies(Wd.score)) {
+          Wd.pendingOutcome = 'gameover';
+          Wd.state = 'nameEntry';
+          Wd.stateTimer = 0.3;
+          R.Audio.confirm();
+        } else {
+          Wd.state = 'select';
+          R.Audio.confirm();
+        }
         return;
       }
       if (e.code === 'Enter' || e.code === 'Space') {
@@ -287,16 +344,52 @@
     }
   });
 
-  // Canvas pointer click/tap: handles Title start + Character Select card & stage bar taps
+  // Canvas pointer click/tap: handles Title, Character Select, Boss Dialogue & Initials Entry!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
     const Wd = R.World;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    const cy = ((e.clientY - rect.top) / rect.height) * H;
+
+    if (Wd.state === 'bossDialogue') {
+      haptic(10);
+      R.Engine.dismissBossDialogue();
+      return;
+    }
+
+    if (Wd.state === 'nameEntry') {
+      const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      // Tapped SAVE SCORE button?
+      if (cy >= 370 && cy <= 422 && cx >= W / 2 - 118 && cx <= W / 2 + 118) {
+        haptic(14);
+        R.Engine.submitInitials();
+        return;
+      }
+      // Tapped letter slot up/down arrows?
+      const startX = W / 2 - 140;
+      for (let i = 0; i < 3; i++) {
+        const sx = startX + i * 110;
+        if (cx >= sx - 12 && cx <= sx + 74) {
+          Wd.entryPos = i;
+          if (cy >= 195 && cy <= 265) {
+            Wd.entryLetters[i] = (Wd.entryLetters[i] + 1) % chars.length;
+            R.Audio.select();
+            haptic(8);
+          } else if (cy >= 295 && cy <= 360) {
+            Wd.entryLetters[i] = (Wd.entryLetters[i] + chars.length - 1) % chars.length;
+            R.Audio.select();
+            haptic(8);
+          }
+          return;
+        }
+      }
+      return;
+    }
+
     if (Wd.state === 'select') {
-      const rect = canvas.getBoundingClientRect();
-      const cx = ((e.clientX - rect.left) / rect.width) * W;
-      const cy = ((e.clientY - rect.top) / rect.height) * H;
-      if (cy >= 448 && cy <= 500 && cx >= W / 2 - 280 && cx <= W / 2 + 280) {
+      if (cy >= 448 && cy <= 500 && cx >= W / 2 - 300 && cx <= W / 2 + 300) {
         Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
         R.Audio.select();
         haptic(8);
@@ -472,31 +565,70 @@
     }
   );
   bindTouchBtn('tPause', () => togglePause());
-  bindTouchBtn('tMute', () => toggleMuteUI());
+  bindTouchBtn('tVol', () => toggleVolPopover());
   bindTouchBtn('tFull', () => toggleFullscreen(true));
 
   /* ------------------------------------------------------------------------
-     TOOLBAR + LANDSCAPE FULLSCREEN LOCK + PERSISTENT SETTINGS
+     TOOLBAR + AUDIO MIXER (BGM/SFX) + LANDSCAPE FULLSCREEN LOCK
      ------------------------------------------------------------------------ */
   const btnMute = document.getElementById('btnMute');
   const btnCrt = document.getElementById('btnCrt');
   const btnFull = document.getElementById('btnFull');
   const btnTouch = document.getElementById('btnTouch');
   const btnLandscape = document.getElementById('btnLandscape');
-  const tMute = document.getElementById('tMute');
+  const tVol = document.getElementById('tVol');
+  const volPopover = document.getElementById('volPopover');
+  const volBgm = document.getElementById('volBgm');
+  const volSfx = document.getElementById('volSfx');
+  const mVolBgm = document.getElementById('mVolBgm');
+  const mVolSfx = document.getElementById('mVolSfx');
+  const mBtnMute = document.getElementById('mBtnMute');
+  const mBtnClose = document.getElementById('mBtnClose');
   const crtEl = document.getElementById('crt');
+
+  function toggleVolPopover(force) {
+    if (!volPopover) return;
+    const next = typeof force === 'boolean' ? force : !volPopover.classList.contains('open');
+    volPopover.classList.toggle('open', next);
+  }
 
   function syncToolbarUI() {
     if (btnMute) btnMute.textContent = 'SOUND: ' + (R.Audio.muted ? 'OFF' : 'ON');
-    if (tMute) {
-      tMute.textContent = R.Audio.muted ? 'MUTE' : 'SFX';
-      tMute.classList.toggle('muted', R.Audio.muted);
+    if (mBtnMute) mBtnMute.textContent = R.Audio.muted ? 'UNMUTE' : 'MUTE';
+    if (tVol) {
+      tVol.textContent = R.Audio.muted ? 'MUTE' : 'VOL';
+      tVol.classList.toggle('muted', R.Audio.muted);
     }
+    const bgmPct = Math.round(R.Audio.bgmVolume * 100);
+    const sfxPct = Math.round(R.Audio.sfxVolume * 100);
+    if (volBgm) volBgm.value = bgmPct;
+    if (volSfx) volSfx.value = sfxPct;
+    if (mVolBgm) mVolBgm.value = bgmPct;
+    if (mVolSfx) mVolSfx.value = sfxPct;
+
     const crtOff = R.store.get('rook_crt_off', '0') === '1';
     if (crtEl) crtEl.classList.toggle('off', crtOff);
     if (btnCrt) btnCrt.textContent = 'CRT: ' + (crtOff ? 'OFF' : 'ON');
     applyTouchClass();
   }
+
+  function bindVolumeSlider(el, isBgm) {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      R.Audio.init();
+      const val = Number(el.value) / 100;
+      if (isBgm) R.Audio.setBgmVolume(val);
+      else R.Audio.setSfxVolume(val);
+      syncToolbarUI();
+    });
+  }
+  bindVolumeSlider(volBgm, true);
+  bindVolumeSlider(volSfx, false);
+  bindVolumeSlider(mVolBgm, true);
+  bindVolumeSlider(mVolSfx, false);
+
+  if (mBtnMute) mBtnMute.onclick = () => toggleMuteUI();
+  if (mBtnClose) mBtnClose.onclick = () => toggleVolPopover(false);
 
   function toggleMuteUI() {
     R.Audio.init();
@@ -523,7 +655,6 @@
       return;
     }
 
-    // Request fullscreen on root document so mobile touch controls stay visible inside fullscreen!
     const target = isTouchActive() ? document.documentElement : document.getElementById('stage');
     try {
       if (target.requestFullscreen) await target.requestFullscreen();
@@ -535,9 +666,7 @@
         if (screen.orientation && screen.orientation.lock) {
           await screen.orientation.lock('landscape');
         }
-      } catch (_) {
-        // iOS Safari does not allow programmatic orientation lock; user rotates physically
-      }
+      } catch (_) {}
     }
     setTimeout(relayout, 120);
   }
@@ -572,12 +701,13 @@
     if (touch.dx !== 0) dx = touch.dx;
     if (touch.dz !== 0) dz = touch.dz;
 
-    // Hold-to-combo / auto-fire comfort for mobile thumbs on HIT button
+    // Hold-to-combo / auto-fire comfort (faster rate when holding UZI!)
     if (touch.attackHeld && R.World.state === 'playing') {
       touch.attackHoldTimer -= dt;
       if (touch.attackHoldTimer <= 0) {
         queued.attack = true;
-        touch.attackHoldTimer = 0.21;
+        const isUzi = R.World.player && R.World.player.weapon && R.World.player.weapon.id === 'uzi';
+        touch.attackHoldTimer = isUzi ? 0.095 : 0.21;
       }
     }
 
@@ -593,7 +723,6 @@
     queued.dash = false;
     queued.tapDir = 0;
 
-    // Gamepad API support
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = pads && pads[0];
@@ -636,8 +765,12 @@
     dt = Math.min(dt, 1 / 30);
 
     const Wd = R.World;
-    // Automatically hide combat touch overlay on Title & Character Select menus
-    const isMenu = Wd.state === 'title' || Wd.state === 'select';
+    // Automatically hide combat touch overlay on menus, initials entry & boss dialogue
+    const isMenu =
+      Wd.state === 'title' ||
+      Wd.state === 'select' ||
+      Wd.state === 'nameEntry' ||
+      Wd.state === 'bossDialogue';
     document.body.classList.toggle('menu-screen', isMenu);
 
     if (Wd.hitStop > 0) {
