@@ -1,5 +1,16 @@
 # Changelog
 
+## v4.0.0 — 2026-12-22 (Ultimate Arcade Edition)
+
+- **Game Modes & Difficulties**: Added **EASY / ARCADE / MANIAC** difficulties, **BOSS RUSH** timed 3-boss gauntlet, and **ENDLESS SURVIVAL** wave arena on Character Select
+- **4th Secret Unlockable Hero (`CYBER-ROOK`)**: Unlocks automatically upon clearing the game or reaching `15,000` points, with `PLASMA NOVA` special and max stats
+- **RAGE / OVERDRIVE Mode**: Combo hits fill the `RAGE` bar; activate at 100% (`E` or `SPEC`) for 8 seconds of fire aura, 1.75× attack damage, 1.25× speed, and zero-HP-cost specials
+- **Friendly Triceratops Stampede**: Smash locked **Dino Cages** across stages to summon a charging Triceratops that bowls down every enemy on screen
+- **Lift & Throw Props**: Press `E` (or hold `Up + Hit`) beside wooden crates or oil barrels to lift them overhead and hurl them into enemies
+- **Between-Stage Gold Garage Mini-Shop**: Spend Gold earned from enemies and treasures on Full BBQ Heal, +18% Attack Power, Bazooka Pack, or +1 Extra Life
+- **Dynamic Weather**: Stage 1 smoothly transitions from golden sunset to neon midnight with glowing streetlamp cones; Stage 4 features storm lightning bolts and booming thunder
+- **Arcade Attract Mode & Shareable PNG Scorecard**: Idle title screen cycles through Hall of Fame and Wanted Boss Gallery; Game Over & Victory include one-click **Download Scorecard** PNG export + cloud-ready Top-10 leaderboard client
+
 ## v3.0.0 — 2026-12-22 (Arcade Deluxe Edition)
 
 - **Visual & Sprite Upgrade**: Dark pixel outlines, jacket/muscle shading, sneaker highlights, battle/hurt facial expressions, and enhanced dinosaur & boss art

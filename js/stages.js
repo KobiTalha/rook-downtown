@@ -28,7 +28,8 @@ window.ROOK = window.ROOK || {};
         { type: 'flameBarrel', x: 1220, z: 382, drop: { kind: 'weapon', id: 'uzi' } },
         { type: 'parkedCar', x: 1580, z: 368, drop: { kind: 'item', id: 'bbq' } },
         { type: 'hydrant', x: 1960, z: 344, drop: null },
-        { type: 'barrel', x: 2120, z: 438, drop: { kind: 'weapon', id: 'revolver' } },
+        { type: 'dinoCage', x: 2060, z: 455, drop: null },
+        { type: 'barrel', x: 2180, z: 428, drop: { kind: 'weapon', id: 'revolver' } },
         { type: 'flameBarrel', x: 2660, z: 380, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 2980, z: 472, drop: { kind: 'item', id: 'bbq' } }
       ],
@@ -117,7 +118,8 @@ window.ROOK = window.ROOK || {};
         { type: 'crate', x: 460, z: 382, drop: { kind: 'weapon', id: 'uzi' } },
         { type: 'flameBarrel', x: 860, z: 446, drop: { kind: 'item', id: 'burger' } },
         { type: 'crate', x: 1320, z: 375, drop: { kind: 'weapon', id: 'pipe' } },
-        { type: 'flameBarrel', x: 1740, z: 455, drop: { kind: 'weapon', id: 'shotgun' } },
+        { type: 'dinoCage', x: 1860, z: 455, drop: null },
+        { type: 'flameBarrel', x: 1740, z: 392, drop: { kind: 'weapon', id: 'shotgun' } },
         { type: 'crate', x: 2140, z: 392, drop: { kind: 'item', id: 'bbq' } },
         { type: 'flameBarrel', x: 2660, z: 382, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 2940, z: 466, drop: { kind: 'item', id: 'bbq' } }
@@ -175,9 +177,11 @@ window.ROOK = window.ROOK || {};
       props: [
         { type: 'crate', x: 500, z: 375, drop: { kind: 'weapon', id: 'shotgun' } },
         { type: 'flameBarrel', x: 900, z: 455, drop: { kind: 'item', id: 'burger' } },
+        { type: 'dinoCage', x: 1180, z: 448, drop: null },
         { type: 'crate', x: 1320, z: 365, drop: { kind: 'weapon', id: 'uzi' } },
         { type: 'barrel', x: 1740, z: 465, drop: { kind: 'item', id: 'bbq' } },
         { type: 'flameBarrel', x: 2140, z: 380, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'dinoCage', x: 2740, z: 465, drop: null },
         { type: 'barrel', x: 2560, z: 465, drop: { kind: 'weapon', id: 'dynamite' } },
         { type: 'crate', x: 2820, z: 360, drop: { kind: 'item', id: 'bbq' } },
         { type: 'barrel', x: 3060, z: 470, drop: { kind: 'item', id: 'gold' } }

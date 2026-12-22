@@ -1,23 +1,29 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v3.0.0 ARCADE DELUXE)
-   Core Configuration, Heroes, Weapons (incl. UZI & Bazooka), Enemies,
-   Boss Dialogues, Top-5 Arcade Leaderboard & 5x7 Pixel Font
+   ROOK — DOWNTOWN: DINO STREETS (v4.0.0 ULTIMATE ARCADE EDITION)
+   Core Configuration, Difficulty Modes, Game Modes (Arcade / Boss Rush / Endless),
+   4 Heroes (incl. Unlockable CYBER-ROOK), Gold Shop, Global/Local Leaderboard &
+   Shareable Arcade Scorecard PNG Generator
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '3.0.0';
+  R.VERSION = '4.0.0';
   R.W = 960;
   R.H = 540;
 
-  // 2.5D belt-scroller walkable depth band (screen Y = z - yHeight)
   R.Z_MIN = 318;
   R.Z_MAX = 508;
   R.Z_HIT_DEPTH = 30;
   R.GRAVITY = 2100;
 
-  // Safe persistent storage
+  // Optional Firestore REST backend for Global Online Leaderboard (activated when configured)
+  R.CLOUD_CONFIG = {
+    projectId: '',
+    databaseId: '',
+    apiKey: ''
+  };
+
   R.store = {
     get(k, fallback) {
       try {
@@ -34,23 +40,60 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // Classic 3-Letter Arcade Hall of Fame Leaderboard (Top 5)
+  // Difficulty Presets
+  R.DIFFICULTIES = [
+    { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.7, lives: 5, scoreMult: 0.85, color: '#4ade80' },
+    { id: 'arcade', name: 'ARCADE', enemyHp: 1.0, enemyDmg: 1.0, lives: 3, scoreMult: 1.0, color: '#fde047' },
+    { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
+  ];
+
+  // Game Modes
+  R.MODES = [
+    { id: 'arcade', name: 'ARCADE', desc: '5 STAGES + SHOP' },
+    { id: 'bossrush', name: 'BOSS RUSH', desc: '3 BOSS GAUNTLET' },
+    { id: 'endless', name: 'ENDLESS', desc: 'SURVIVAL ARENA' }
+  ];
+
+  // Between-Stage Gold Garage Shop Items
+  R.SHOP_ITEMS = [
+    { id: 'heal', name: 'FULL BBQ FEAST', desc: 'RESTORE 100% HP', cost: 140, color: '#4ade80' },
+    { id: 'power', name: 'TURBO GLOVES', desc: '+18% ATTACK POWER', cost: 220, color: '#f97316' },
+    { id: 'bazooka', name: 'BAZOOKA CRATE', desc: 'START WITH BAZOOKA', cost: 200, color: '#38bdf8' },
+    { id: 'life', name: 'EXTRA LIFE 1UP', desc: '+1 ARCADE LIFE', cost: 340, color: '#fde047' }
+  ];
+
+  // Unlockable 4th Hero Persistence (Clear game OR reach 15,000 score!)
+  R.Unlocks = {
+    isCyberUnlocked() {
+      return R.store.get('rook_unlock_cyber', '0') === '1' || Number(R.store.get('rook_dino_hi', '0')) >= 15000;
+    },
+    unlockCyber() {
+      const already = R.store.get('rook_unlock_cyber', '0') === '1';
+      R.store.set('rook_unlock_cyber', '1');
+      return !already;
+    }
+  };
+
+  // Top-10 Hall of Fame Leaderboard (Local + Global Firestore REST sync when configured)
   const DEFAULT_BOARD = [
-    { name: 'ROK', score: 24000, hero: 'ROOK' },
-    { name: 'JCK', score: 18500, hero: 'JACK' },
-    { name: 'HNA', score: 14000, hero: 'HANNA' },
-    { name: 'REX', score: 9500, hero: 'ROOK' },
-    { name: 'DNO', score: 5000, hero: 'JACK' }
+    { name: 'ROK', score: 24000, hero: 'ROOK', mode: 'ARCADE' },
+    { name: 'JCK', score: 18500, hero: 'JACK', mode: 'ARCADE' },
+    { name: 'HNA', score: 14000, hero: 'HANNA', mode: 'ENDLESS' },
+    { name: 'REX', score: 9500, hero: 'ROOK', mode: 'BOSS RUSH' },
+    { name: 'DNO', score: 5000, hero: 'JACK', mode: 'ARCADE' }
   ];
 
   R.Leaderboard = {
+    isCloudActive() {
+      return !!(R.CLOUD_CONFIG.projectId && R.CLOUD_CONFIG.databaseId);
+    },
     load() {
       try {
         const raw = R.store.get('rook_dino_board', null);
         if (!raw) return DEFAULT_BOARD.map((e) => Object.assign({}, e));
         const arr = JSON.parse(raw);
         if (!Array.isArray(arr) || arr.length === 0) return DEFAULT_BOARD.map((e) => Object.assign({}, e));
-        return arr.slice(0, 5);
+        return arr.slice(0, 10);
       } catch (_) {
         return DEFAULT_BOARD.map((e) => Object.assign({}, e));
       }
@@ -58,16 +101,183 @@ window.ROOK = window.ROOK || {};
     qualifies(score) {
       if (score <= 0) return false;
       const list = this.load();
-      return list.length < 5 || score > list[list.length - 1].score;
+      return list.length < 10 || score > list[list.length - 1].score;
     },
-    add(initials, score, heroName) {
+    add(initials, score, heroName, modeName) {
       const list = this.load();
       const clean = String(initials || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, 'A').slice(0, 3).padEnd(3, 'A');
-      list.push({ name: clean, score: Math.floor(score), hero: heroName || 'ROOK' });
+      const entry = {
+        name: clean,
+        score: Math.floor(score),
+        hero: heroName || 'ROOK',
+        mode: modeName || 'ARCADE'
+      };
+      list.push(entry);
       list.sort((a, b) => b.score - a.score);
-      const top = list.slice(0, 5);
+      const top = list.slice(0, 10);
       R.store.set('rook_dino_board', JSON.stringify(top));
+      if (this.isCloudActive()) this.pushCloud(entry);
       return top;
+    },
+    async fetchCloud() {
+      if (!this.isCloudActive()) return null;
+      try {
+        const c = R.CLOUD_CONFIG;
+        const url =
+          'https://firestore.googleapis.com/v1/projects/' +
+          encodeURIComponent(c.projectId) +
+          '/databases/' +
+          encodeURIComponent(c.databaseId) +
+          '/documents/scores?pageSize=25' +
+          (c.apiKey ? '&key=' + encodeURIComponent(c.apiKey) : '');
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const docs = Array.isArray(data.documents) ? data.documents : [];
+        const rows = docs
+          .map((d) => {
+            const f = d.fields || {};
+            return {
+              name: (f.name && f.name.stringValue) || 'AAA',
+              score: Number((f.score && (f.score.integerValue || f.score.doubleValue)) || 0),
+              hero: (f.hero && f.hero.stringValue) || 'ROOK',
+              mode: (f.mode && f.mode.stringValue) || 'ARCADE'
+            };
+          })
+          .filter((r) => r.score > 0);
+        rows.sort((a, b) => b.score - a.score);
+        if (rows.length > 0 && R.World) {
+          R.World.leaderboard = rows.slice(0, 10);
+          R.World.cloudSynced = true;
+        }
+        return rows.slice(0, 10);
+      } catch (_) {
+        return null;
+      }
+    },
+    async pushCloud(entry) {
+      if (!this.isCloudActive()) return false;
+      try {
+        const c = R.CLOUD_CONFIG;
+        const url =
+          'https://firestore.googleapis.com/v1/projects/' +
+          encodeURIComponent(c.projectId) +
+          '/databases/' +
+          encodeURIComponent(c.databaseId) +
+          '/documents/scores' +
+          (c.apiKey ? '?key=' + encodeURIComponent(c.apiKey) : '');
+        const body = {
+          fields: {
+            name: { stringValue: entry.name },
+            score: { integerValue: String(entry.score) },
+            hero: { stringValue: entry.hero },
+            mode: { stringValue: entry.mode },
+            createdAt: { integerValue: String(Date.now()) }
+          }
+        };
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        if (res.ok) this.fetchCloud();
+        return res.ok;
+      } catch (_) {
+        return false;
+      }
+    }
+  };
+
+  // Shareable Retro Arcade Scorecard PNG Generator
+  R.Scorecard = {
+    download(world) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 800;
+        c.height = 420;
+        const g = c.getContext('2d');
+        const bg = g.createLinearGradient(0, 0, 0, 420);
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(0.55, '#1e1b4b');
+        bg.addColorStop(1, '#451a03');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, 800, 420);
+
+        // Retro border & scanlines
+        g.strokeStyle = '#fde047';
+        g.lineWidth = 6;
+        g.strokeRect(14, 14, 772, 392);
+        g.strokeStyle = '#38bdf8';
+        g.lineWidth = 2;
+        g.strokeRect(24, 24, 752, 372);
+
+        g.fillStyle = '#fde047';
+        g.font = '900 40px "Courier New", monospace';
+        g.textAlign = 'center';
+        g.fillText('ROOK: DINO STREETS', 400, 82);
+
+        g.fillStyle = '#38bdf8';
+        g.font = 'bold 18px "Courier New", monospace';
+        const mode = R.MODES[world.modeIdx] || R.MODES[0];
+        const diff = R.DIFFICULTIES[world.diffIdx] || R.DIFFICULTIES[1];
+        g.fillText('OFFICIAL ARCADE SCORECARD · ' + mode.name + ' (' + diff.name + ')', 400, 114);
+
+        // Big score box
+        g.fillStyle = 'rgba(4,7,18,0.75)';
+        g.fillRect(90, 140, 620, 118);
+        g.strokeStyle = '#f59e0b';
+        g.lineWidth = 2.5;
+        g.strokeRect(90, 140, 620, 118);
+
+        g.fillStyle = '#94a3b8';
+        g.font = 'bold 16px "Courier New", monospace';
+        g.fillText('FINAL SCORE', 400, 170);
+
+        g.fillStyle = '#ffffff';
+        g.font = '900 58px "Courier New", monospace';
+        g.fillText(String(Math.floor(world.score)).padStart(7, '0'), 400, 232);
+
+        // Stats row
+        const hero = world.player ? world.player.hero : R.HEROES[world.heroIdx || 0];
+        g.font = 'bold 20px "Courier New", monospace';
+        g.fillStyle = '#4ade80';
+        g.fillText('HERO: ' + hero.name, 190, 304);
+        g.fillStyle = '#facc15';
+        g.fillText('KOS: ' + world.kos, 400, 304);
+        g.fillStyle = '#38bdf8';
+        g.fillText('MAX COMBO: ' + world.maxCombo, 610, 304);
+
+        g.fillStyle = '#e2e8f0';
+        g.font = 'bold 16px "Courier New", monospace';
+        g.fillText('BEAT MY SCORE AT  kobitalha.github.io/rook-downtown', 400, 368);
+
+        const url = c.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'rook-dino-score-' + Math.floor(world.score) + '.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(
+              'I scored ' +
+                Math.floor(world.score) +
+                ' as ' +
+                hero.name +
+                ' in ROOK: DINO STREETS (' +
+                mode.name +
+                ' / ' +
+                diff.name +
+                ')! Beat my score: https://kobitalha.github.io/rook-downtown/'
+            )
+            .catch(() => {});
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
     }
   };
 
@@ -87,7 +297,7 @@ window.ROOK = window.ROOK || {};
     Math.round(R.lerp(c1[1], c2[1], t)) + ',' +
     Math.round(R.lerp(c1[2], c2[2], t)) + ')';
 
-  // 3 Playable Arcade Heroes
+  // 4 Playable Heroes (4th Hero CYBER-ROOK unlocks on Victory or 15,000+ Score!)
   R.HEROES = [
     {
       id: 'rook',
@@ -121,7 +331,7 @@ window.ROOK = window.ROOK || {};
       id: 'jack',
       name: 'JACK',
       title: 'GARAGE BRAWLER',
-      bio: 'HEAVY KNUCKLES & POWER THROWS',
+      bio: 'HEAVY KNUCKLES & THROWS',
       speed: 234,
       zSpeed: 150,
       power: 1.25,
@@ -149,7 +359,7 @@ window.ROOK = window.ROOK || {};
       id: 'hanna',
       name: 'HANNA',
       title: 'BLADE RUNNER',
-      bio: 'WEAPON MASTER & ACROBATICS',
+      bio: 'WEAPON MASTER & ACROBAT',
       speed: 256,
       zSpeed: 170,
       power: 0.96,
@@ -172,10 +382,39 @@ window.ROOK = window.ROOK || {};
         accent: '#22d3ee',
         cap: null
       }
+    },
+    {
+      id: 'cyber',
+      name: 'CYBER-ROOK',
+      title: 'SECRET CYBORG',
+      bio: 'MAX SPEED & PLASMA NOVA',
+      secret: true,
+      speed: 288,
+      zSpeed: 182,
+      power: 1.32,
+      weaponBonus: 1.35,
+      jumpV: 765,
+      maxHp: 145,
+      specialName: 'PLASMA NOVA',
+      stats: { speed: 5, power: 5, tech: 5 },
+      palette: {
+        skin: '#cbd5e1',
+        skinShade: '#64748b',
+        hair: '#06b6d4',
+        jacket: '#0f172a',
+        jacketDark: '#020617',
+        jacketLight: '#22d3ee',
+        shirt: '#38bdf8',
+        pants: '#1e293b',
+        pantsDark: '#0f172a',
+        boots: '#f59e0b',
+        accent: '#fde047',
+        cap: '#22d3ee'
+      }
     }
   ];
 
-  // Pickable Street Weapons (including new UZI SMG & BAZOOKA!)
+  // Pickable Street Weapons
   R.WEAPONS = {
     pipe: {
       name: 'STEEL PIPE',
@@ -269,17 +508,17 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // Food & Treasure items
+  // Food & Treasure Items (Treasure also awards spendable Gold!)
   R.ITEMS = {
-    bbq: { name: 'ROAST BBQ', kind: 'heal', value: 58, score: 300, color: '#f97316' },
-    burger: { name: 'BURGER', kind: 'heal', value: 34, score: 200, color: '#fbbf24' },
-    soda: { name: 'COLA', kind: 'heal', value: 20, score: 150, color: '#38bdf8' },
-    gold: { name: 'GOLD BAR', kind: 'score', value: 1500, color: '#fde047' },
-    watch: { name: 'GOLD WATCH', kind: 'score', value: 900, color: '#f59e0b' },
-    token: { name: 'ARCADE COIN', kind: 'score', value: 1200, color: '#22d3ee' }
+    bbq: { name: 'ROAST BBQ', kind: 'heal', value: 58, score: 300, gold: 25, color: '#f97316' },
+    burger: { name: 'BURGER', kind: 'heal', value: 34, score: 200, gold: 15, color: '#fbbf24' },
+    soda: { name: 'COLA', kind: 'heal', value: 20, score: 150, gold: 10, color: '#38bdf8' },
+    gold: { name: 'GOLD BAR', kind: 'score', value: 1500, gold: 120, color: '#fde047' },
+    watch: { name: 'GOLD WATCH', kind: 'score', value: 900, gold: 75, color: '#f59e0b' },
+    token: { name: 'ARCADE COIN', kind: 'score', value: 1200, gold: 95, color: '#22d3ee' }
   };
 
-  // Enemy, Dinosaur & Boss Archetypes (with Boss Intro Dialogues!)
+  // Enemy, Dinosaur & Boss Archetypes
   R.ENEMY_TYPES = {
     punk: {
       name: 'FERRIS',
@@ -290,6 +529,7 @@ window.ROOK = window.ROOK || {};
       damage: 9,
       reach: 60,
       score: 450,
+      gold: 25,
       scale: 1.0,
       grabable: true,
       colors: { skin: '#e0a47d', skinShade: '#b87c58', hair: '#ec4899', shirt: '#334155', jacketDark: '#1e293b', pants: '#475569', accent: '#f472b6' }
@@ -303,6 +543,7 @@ window.ROOK = window.ROOK || {};
       damage: 13,
       reach: 74,
       score: 650,
+      gold: 35,
       scale: 1.0,
       grabable: true,
       hasKnife: true,
@@ -317,6 +558,7 @@ window.ROOK = window.ROOK || {};
       damage: 17,
       reach: 72,
       score: 900,
+      gold: 55,
       scale: 1.2,
       armor: 1,
       grabable: true,
@@ -332,6 +574,7 @@ window.ROOK = window.ROOK || {};
       reach: 380,
       ranged: true,
       score: 800,
+      gold: 45,
       scale: 1.02,
       grabable: true,
       colors: { skin: '#d6a07d', skinShade: '#a67554', hair: '#451a03', shirt: '#713f12', jacketDark: '#422006', pants: '#365314', accent: '#facc15' }
@@ -345,6 +588,7 @@ window.ROOK = window.ROOK || {};
       damage: 15,
       reach: 78,
       score: 950,
+      gold: 50,
       scale: 1.12,
       dino: true,
       pounce: true,
@@ -360,6 +604,7 @@ window.ROOK = window.ROOK || {};
       damage: 14,
       reach: 340,
       score: 1100,
+      gold: 60,
       scale: 1.08,
       dino: true,
       ranged: true,
@@ -377,6 +622,7 @@ window.ROOK = window.ROOK || {};
       damage: 20,
       reach: 88,
       score: 5000,
+      gold: 200,
       scale: 1.38,
       boss: true,
       grabable: false,
@@ -392,6 +638,7 @@ window.ROOK = window.ROOK || {};
       damage: 22,
       reach: 96,
       score: 7500,
+      gold: 260,
       scale: 1.42,
       boss: true,
       flamer: true,
@@ -408,6 +655,7 @@ window.ROOK = window.ROOK || {};
       damage: 24,
       reach: 118,
       score: 12000,
+      gold: 400,
       scale: 1.65,
       dino: true,
       boss: true,

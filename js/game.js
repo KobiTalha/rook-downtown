@@ -128,8 +128,11 @@
     jump: false,
     special: false
   };
-  const queued = { attack: false, jump: false, special: false, dash: false, tapDir: 0 };
+  const queued = { attack: false, jump: false, special: false, dash: false, rage: false, lift: false, tapDir: 0 };
   let prevPadButtons = [];
+
+  // Fetch Global Online Leaderboard if cloud backend is configured
+  R.Leaderboard.fetchCloud();
 
   function clearInputs() {
     for (const k in keys) keys[k] = false;
@@ -157,6 +160,11 @@
     }
   }
 
+  function isHeroLocked(idx) {
+    const h = R.HEROES[idx];
+    return !!(h && h.secret && !R.Unlocks.isCyberUnlocked());
+  }
+
   function confirmScreenAction() {
     const Wd = R.World;
     R.Audio.init();
@@ -164,8 +172,14 @@
       Wd.state = 'select';
       R.Audio.confirm();
     } else if (Wd.state === 'select') {
+      if (isHeroLocked(Wd.heroIdx)) {
+        R.Audio.hurt();
+        return;
+      }
       R.Audio.confirm();
       R.Engine.startNewGame(Wd.heroIdx, Wd.stageIdx);
+    } else if (Wd.state === 'shop') {
+      R.Engine.leaveShop();
     } else if (Wd.state === 'bossDialogue') {
       R.Engine.dismissBossDialogue();
     } else if (Wd.state === 'nameEntry') {
@@ -198,7 +212,6 @@
 
     const Wd = R.World;
 
-    // 3-Letter Arcade Initials Entry keyboard handling
     if (Wd.state === 'nameEntry') {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
       if (e.code === 'ArrowLeft') {
@@ -236,6 +249,28 @@
       return;
     }
 
+    if (Wd.state === 'shop') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        Wd.shopSel = (Wd.shopSel + R.SHOP_ITEMS.length - 1) % R.SHOP_ITEMS.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        Wd.shopSel = (Wd.shopSel + 1) % R.SHOP_ITEMS.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') {
+        R.Engine.buyShopItem(Wd.shopSel);
+        return;
+      }
+      if (e.code === 'Enter') {
+        R.Engine.leaveShop();
+        return;
+      }
+      return;
+    }
+
     if (Wd.state === 'bossDialogue') {
       if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') {
         R.Engine.dismissBossDialogue();
@@ -268,6 +303,17 @@
       }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         Wd.heroIdx = (Wd.heroIdx + 1) % R.HEROES.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'KeyQ' || e.code === 'Tab') {
+        e.preventDefault();
+        Wd.modeIdx = (Wd.modeIdx + 1) % R.MODES.length;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'KeyE') {
+        Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
         R.Audio.select();
         return;
       }
@@ -326,13 +372,16 @@
     if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') queued.attack = true;
     if (e.code === 'Space' || e.code === 'KeyK') queued.jump = true;
     if (e.code === 'KeyL' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') queued.special = true;
+    if (e.code === 'KeyE') {
+      if (Wd.player && Wd.player.rage >= 100 && Wd.player.rageT <= 0) queued.rage = true;
+      else queued.lift = true;
+    }
   });
 
   window.addEventListener('keyup', (e) => {
     keys[e.code] = false;
   });
 
-  // Auto-pause and clear stuck inputs when switching tabs or minimizing
   window.addEventListener('blur', () => {
     clearInputs();
     if (R.World.state === 'playing') togglePause();
@@ -344,7 +393,7 @@
     }
   });
 
-  // Canvas pointer click/tap: handles Title, Character Select, Boss Dialogue & Initials Entry!
+  // Canvas pointer click/tap: handles Title, 4-Hero Select, Shop, Boss Dialogue, Initials & Share Card!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -359,15 +408,50 @@
       return;
     }
 
+    if (Wd.state === 'shop') {
+      // Clicked NEXT STAGE button?
+      if (cy >= 408 && cy <= 466 && cx >= W / 2 - 148 && cx <= W / 2 + 148) {
+        haptic(12);
+        R.Engine.leaveShop();
+        return;
+      }
+      // Clicked any of the 4 shop upgrade cards?
+      const cardW = 204;
+      const gap = 18;
+      const startX = (W - (cardW * 4 + gap * 3)) / 2;
+      if (cy >= 122 && cy <= 344) {
+        for (let i = 0; i < R.SHOP_ITEMS.length; i++) {
+          const x0 = startX + i * (cardW + gap);
+          if (cx >= x0 && cx <= x0 + cardW) {
+            Wd.shopSel = i;
+            haptic(12);
+            R.Engine.buyShopItem(i);
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    if (Wd.state === 'gameover' || Wd.state === 'victory') {
+      // Clicked DOWNLOAD SCORECARD button?
+      if (cy >= 304 && cy <= 354 && cx >= W / 2 - 122 && cx <= W / 2 + 122) {
+        haptic(14);
+        R.Scorecard.download(Wd);
+        R.Audio.buy();
+        return;
+      }
+      confirmScreenAction();
+      return;
+    }
+
     if (Wd.state === 'nameEntry') {
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      // Tapped SAVE SCORE button?
       if (cy >= 370 && cy <= 422 && cx >= W / 2 - 118 && cx <= W / 2 + 118) {
         haptic(14);
         R.Engine.submitInitials();
         return;
       }
-      // Tapped letter slot up/down arrows?
       const startX = W / 2 - 140;
       for (let i = 0; i < 3; i++) {
         const sx = startX + i * 110;
@@ -389,19 +473,39 @@
     }
 
     if (Wd.state === 'select') {
-      if (cy >= 448 && cy <= 500 && cx >= W / 2 - 300 && cx <= W / 2 + 300) {
-        Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
-        R.Audio.select();
-        haptic(8);
-        return;
+      // Bottom 3 config pills: MODE | DIFFICULTY | STAGE
+      if (cy >= 418 && cy <= 468) {
+        if (cx >= 30 && cx <= 290) {
+          Wd.modeIdx = (Wd.modeIdx + 1) % R.MODES.length;
+          R.Audio.select();
+          haptic(8);
+          return;
+        }
+        if (cx >= 298 && cx <= 530) {
+          Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+          R.Audio.select();
+          haptic(8);
+          return;
+        }
+        if (cx >= 538 && cx <= 930 && R.MODES[Wd.modeIdx].id === 'arcade') {
+          Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
+          R.Audio.select();
+          haptic(8);
+          return;
+        }
       }
-      if (cy >= 98 && cy <= 445) {
-        const cardW = 264;
-        const gap = 28;
-        const startX = (W - (cardW * 3 + gap * 2)) / 2;
+      // 4 Hero Cards
+      if (cy >= 84 && cy <= 410) {
+        const cardW = 212;
+        const gap = 16;
+        const startX = (W - (cardW * 4 + gap * 3)) / 2;
         for (let i = 0; i < R.HEROES.length; i++) {
           const x0 = startX + i * (cardW + gap);
           if (cx >= x0 && cx <= x0 + cardW) {
+            if (isHeroLocked(i)) {
+              R.Audio.hurt();
+              return;
+            }
             if (Wd.heroIdx === i) {
               haptic(14);
               confirmScreenAction();
@@ -715,12 +819,16 @@
     let jumpPressed = queued.jump;
     let specialPressed = queued.special;
     let dashPressed = queued.dash;
+    let ragePressed = queued.rage;
+    let liftPressed = queued.lift;
     const tapDir = queued.tapDir;
 
     queued.attack = false;
     queued.jump = false;
     queued.special = false;
     queued.dash = false;
+    queued.rage = false;
+    queued.lift = false;
     queued.tapDir = 0;
 
     try {
@@ -737,6 +845,7 @@
         if (just(0)) jumpPressed = true;
         if (just(3) || just(5)) specialPressed = true;
         if (just(4)) dashPressed = true;
+        if (just(6) || just(7)) ragePressed = true;
         if (just(9)) togglePause();
         prevPadButtons = gp.buttons.map((b) => !!b.pressed);
       }
@@ -749,6 +858,8 @@
       jumpPressed,
       specialPressed,
       dashPressed,
+      ragePressed,
+      liftPressed,
       touchSprint: touch.sprint,
       tapDir
     };
@@ -765,10 +876,10 @@
     dt = Math.min(dt, 1 / 30);
 
     const Wd = R.World;
-    // Automatically hide combat touch overlay on menus, initials entry & boss dialogue
     const isMenu =
       Wd.state === 'title' ||
       Wd.state === 'select' ||
+      Wd.state === 'shop' ||
       Wd.state === 'nameEntry' ||
       Wd.state === 'bossDialogue';
     document.body.classList.toggle('menu-screen', isMenu);

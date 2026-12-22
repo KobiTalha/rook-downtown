@@ -1,29 +1,40 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v3.0.0 ARCADE DELUXE)
-   2.5D Combat Engine, UZI & Bazooka Weapons, Interactive Street Props,
-   Boss Intro Dialogues, Bonus "Smash The Car!" Stage, Cadillac Highway,
-   Subway Train Ambush & 3-Letter Arcade Hall of Fame Flow
+   ROOK — DOWNTOWN: DINO STREETS (v4.0.0 ULTIMATE ARCADE EDITION)
+   - Difficulty Modes (EASY / ARCADE / MANIAC)
+   - 3 Game Modes: ARCADE (+ Gold Mini-Shop), BOSS RUSH, ENDLESS SURVIVAL
+   - RAGE / OVERDRIVE Mode (1.75x Power, 1.25x Speed, Free Specials!)
+   - Friendly Triceratops Stampede (smash Dino Cages!)
+   - Lift & Throw Barrels/Crates (E or Up+Attack!)
+   - Dynamic Weather (Stage 1 Dusk->Midnight, Stage 4 Lightning/Thunder)
+   - Secret 4th Hero Unlock (CYBER-ROOK) & Arcade Attract Mode Timer
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
   const { W, H, Z_MIN, Z_MAX, Z_HIT_DEPTH, GRAVITY, clamp, rand, irand, TAU } = R;
 
-  // Shared runtime world state
   R.World = {
-    state: 'title', // title | select | stageIntro | bossDialogue | playing | stageClear | paused | nameEntry | gameover | victory
+    state: 'title', // title | select | stageIntro | bossDialogue | playing | stageClear | shop | paused | nameEntry | gameover | victory
     stateTimer: 0,
     time: 0,
+    titleIdle: 0, // drives Arcade Attract Mode!
     stageIdx: 0,
     heroIdx: 0,
+    modeIdx: 0, // 0=arcade, 1=bossrush, 2=endless
+    diffIdx: 1, // 0=easy, 1=arcade, 2=maniac
     score: 0,
+    gold: 0,
     hi: Number(R.store.get('rook_dino_hi', '0')) || 0,
     leaderboard: R.Leaderboard.load(),
+    cloudSynced: false,
     scoreSubmitted: false,
-    pendingOutcome: 'gameover', // 'gameover' | 'victory'
+    pendingOutcome: 'gameover',
     entryLetters: [0, 0, 0],
     entryPos: 0,
+    shopSel: 0,
+    shopMsg: '',
+    shopMsgT: 0,
 
     lives: 3,
     continues: 2,
@@ -40,7 +51,7 @@ window.ROOK = window.ROOK || {};
     goArrowTimer: 0,
     bossActive: false,
     bossRef: null,
-    bossDialog: null, // { name, role, quote, type, timer }
+    bossDialog: null,
     lastHitEnemy: null,
     lastHitTimer: 0,
     shake: 0,
@@ -50,22 +61,35 @@ window.ROOK = window.ROOK || {};
     gameOverLock: 0,
     trainScroll: 0,
 
+    // Dynamic weather state
+    dayProgress: 0, // 0 sunset -> 1 midnight (Stage 1)
+    lightning: 0,
+    lightningX: 480,
+    lightningT: 5.5,
+
+    // Special Mode sub-state (Boss Rush & Endless Survival)
+    rushIdx: 0,
+    rushTimer: 0,
+    endlessWave: 1,
+    endlessDelay: 0,
+
     // Entities
     player: null,
     enemies: [],
+    allies: [], // Friendly Triceratops Stampede!
     props: [],
-    geysers: [], // active water geysers from smashed fire hydrants
+    geysers: [],
     pickups: [],
     projectiles: [],
     particles: [],
     popups: [],
 
-    // Bonus Stage ("SMASH THE CAR!") sub-state
+    // Bonus Stage ("SMASH THE CAR!")
     bonusCar: null,
     bonusTimer: 30,
     bonusResult: null,
 
-    // Stage 2 Cadillac driving sub-state
+    // Stage 2 Cadillac driving
     car: null,
     roadDist: 0,
     roadHazards: [],
@@ -73,13 +97,36 @@ window.ROOK = window.ROOK || {};
     roadSpawnT: 0
   };
 
+  function getDiff() {
+    return R.DIFFICULTIES[R.World.diffIdx] || R.DIFFICULTIES[1];
+  }
+
+  function getMode() {
+    return R.MODES[R.World.modeIdx] || R.MODES[0];
+  }
+
+  function checkSecretUnlock() {
+    const Wd = R.World;
+    if (Wd.score >= 15000 && R.Unlocks.unlockCyber()) {
+      R.Audio.unlock();
+      popup(W / 2, 130, 'CYBER-ROOK UNLOCKED!', '#22d3ee', 3.0);
+    }
+  }
+
   function addScore(pts) {
     const Wd = R.World;
-    Wd.score += Math.round(pts);
+    Wd.score += Math.round(pts * getDiff().scoreMult);
     if (Wd.score > Wd.hi) {
       Wd.hi = Wd.score;
       R.store.set('rook_dino_hi', Wd.hi);
     }
+    checkSecretUnlock();
+  }
+
+  function addGold(amount, x, y) {
+    if (!amount) return;
+    R.World.gold += amount;
+    if (x != null && y != null) popup(x, y, '+' + amount + 'G', '#facc15', 1.65);
   }
 
   function popup(x, y, text, color, scale) {
@@ -90,7 +137,7 @@ window.ROOK = window.ROOK || {};
       color: color || '#fde047',
       scale: scale || 2,
       t: 0,
-      life: 0.95
+      life: 0.98
     });
   }
 
@@ -186,6 +233,24 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
+     FRIENDLY TRICERATOPS STAMPEDE!
+     ------------------------------------------------------------------------ */
+  function spawnTriceratops(z) {
+    const Wd = R.World;
+    R.Audio.stampede();
+    Wd.shake = Math.max(Wd.shake, 12);
+    popup(Wd.camX + W / 2, 155, 'TRICERATOPS STAMPEDE!!', '#4ade80', 3.1);
+    Wd.allies.push({
+      type: 'triceratops',
+      x: Wd.camX - 110,
+      z: clamp(z || 420, Z_MIN + 24, Z_MAX - 18),
+      vx: 520,
+      anim: 0,
+      hitIds: Object.create(null)
+    });
+  }
+
+  /* ------------------------------------------------------------------------
      ENTITY FACTORIES
      ------------------------------------------------------------------------ */
   function createPlayer(heroIdx) {
@@ -201,6 +266,10 @@ window.ROOK = window.ROOK || {};
       facing: 1,
       hp: hero.maxHp,
       maxHp: hero.maxHp,
+      rage: 0,
+      rageT: 0, // >0 means OVERDRIVE active!
+      powerBonus: 1.0, // upgraded in Garage Shop
+      carrying: null, // { type: 'crate'|'barrel', drop }
       state: 'idle',
       stateT: 0,
       anim: 0,
@@ -220,8 +289,10 @@ window.ROOK = window.ROOK || {};
     };
   }
 
-  function createEnemy(typeId, x, z) {
+  function createEnemy(typeId, x, z, hpScale) {
     const def = R.ENEMY_TYPES[typeId] || R.ENEMY_TYPES.punk;
+    const diff = getDiff();
+    const scaledHp = Math.max(20, Math.round(def.hp * diff.enemyHp * (hpScale || 1)));
     return {
       id: Math.random().toString(36).slice(2, 8),
       type: typeId,
@@ -233,8 +304,8 @@ window.ROOK = window.ROOK || {};
       vz: 0,
       vy: 0,
       facing: -1,
-      hp: def.hp,
-      maxHp: def.hp,
+      hp: scaledHp,
+      maxHp: scaledHp,
       state: 'approach',
       stateT: 0,
       aiT: rand(0.35, 1.0),
@@ -263,18 +334,9 @@ window.ROOK = window.ROOK || {};
     });
   }
 
-  /* ------------------------------------------------------------------------
-     BOSS INTRO DIALOGUE TRIGGER
-     ------------------------------------------------------------------------ */
   function showBossDialogue(name, role, quote, type) {
     const Wd = R.World;
-    Wd.bossDialog = {
-      name,
-      role,
-      quote,
-      type,
-      timer: 2.5
-    };
+    Wd.bossDialog = { name, role, quote, type, timer: 2.5 };
     Wd.state = 'bossDialogue';
     R.Audio.playMusic('boss');
     if (type === 'boss_rex') R.Audio.roar();
@@ -283,15 +345,12 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     STAGE LOADING
+     STAGE & SPECIAL MODE LOADING (Arcade, Boss Rush, Endless Survival)
      ------------------------------------------------------------------------ */
-  function loadStage(idx) {
+  function resetArenaEntities() {
     const Wd = R.World;
-    Wd.stageIdx = idx;
-    const st = R.STAGES[idx];
     Wd.camX = 0;
     Wd.lockMinX = 0;
-    Wd.lockMaxX = st.length;
     Wd.activeZone = null;
     Wd.zoneQueue = [];
     Wd.zonesCleared = 0;
@@ -302,6 +361,7 @@ window.ROOK = window.ROOK || {};
     Wd.lastHitEnemy = null;
     Wd.lastHitTimer = 0;
     Wd.enemies = [];
+    Wd.allies = [];
     Wd.geysers = [];
     Wd.pickups = [];
     Wd.projectiles = [];
@@ -313,6 +373,17 @@ window.ROOK = window.ROOK || {};
     Wd.roadSpawnT = 1.0;
     Wd.bonusCar = null;
     Wd.bonusResult = null;
+    Wd.dayProgress = 0;
+    Wd.lightning = 0;
+    Wd.lightningT = rand(4.5, 8.5);
+  }
+
+  function loadStage(idx) {
+    const Wd = R.World;
+    Wd.stageIdx = idx;
+    const st = R.STAGES[idx];
+    resetArenaEntities();
+    Wd.lockMaxX = st.length;
 
     if (!Wd.player) {
       Wd.player = createPlayer(Wd.heroIdx);
@@ -328,13 +399,13 @@ window.ROOK = window.ROOK || {};
       p.state = 'idle';
       p.stateT = 0;
       p.grabTarget = null;
+      p.carrying = null;
       p.invuln = 1.4;
-      p.hp = clamp(p.hp + Math.round(p.maxHp * 0.4), 1, p.maxHp);
+      p.hp = clamp(p.hp + Math.round(p.maxHp * 0.35), 1, p.maxHp);
     }
 
-    // Clone interactive stage props
     Wd.props = (st.props || []).map((pr) => ({
-      type: pr.type, // barrel | crate | hydrant | flameBarrel | parkedCar
+      type: pr.type,
       x: pr.x,
       z: pr.z,
       hp: pr.type === 'parkedCar' ? 6 : 2,
@@ -352,18 +423,9 @@ window.ROOK = window.ROOK || {};
       spawns: z.spawns.map((s) => Object.assign({}, s))
     }));
 
-    // Bonus Stage ("SMASH THE CAR!") setup
     if (st.mode === 'bonusCar') {
       Wd.bonusTimer = st.timeLimit || 30;
-      Wd.bonusCar = {
-        x: 495,
-        z: 420,
-        hp: 260,
-        maxHp: 260,
-        wobble: 0,
-        flash: 0,
-        wrecked: false
-      };
+      Wd.bonusCar = { x: 495, z: 420, hp: 260, maxHp: 260, wobble: 0, flash: 0, wrecked: false };
       Wd.car = null;
     } else if (st.mode === 'cadillac') {
       Wd.car = {
@@ -384,25 +446,130 @@ window.ROOK = window.ROOK || {};
     }
 
     Wd.state = 'stageIntro';
-    Wd.stateTimer = 2.2;
+    Wd.stateTimer = 2.1;
     R.Audio.playMusic(st.music);
     if (st.mode === 'cadillac') R.Audio.engineRev();
     if (st.theme === 'train') R.Audio.trainHorn();
   }
 
+  // BOSS RUSH GAUNTLET
+  const RUSH_BOSSES = [
+    { type: 'boss_vice', stageIdx: 0 },
+    { type: 'boss_conductor', stageIdx: 3 },
+    { type: 'boss_rex', stageIdx: 4 }
+  ];
+
+  function spawnBossRushRound(idx) {
+    const Wd = R.World;
+    Wd.rushIdx = idx;
+    const entry = RUSH_BOSSES[idx];
+    Wd.stageIdx = entry.stageIdx;
+    resetArenaEntities();
+    Wd.lockMaxX = W;
+    Wd.player.x = 200;
+    Wd.player.z = 420;
+    Wd.player.y = 0;
+    Wd.player.carrying = null;
+    Wd.player.hp = clamp(Wd.player.hp + 45, 1, Wd.player.maxHp);
+    Wd.props = [
+      { type: 'crate', x: 170, z: 365, hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'item', id: 'bbq' } },
+      { type: 'barrel', x: 780, z: 465, hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'weapon', id: idx === 2 ? 'bazooka' : 'uzi' } }
+    ];
+    const boss = createEnemy(entry.type, W - 160, 415);
+    Wd.bossRef = boss;
+    Wd.bossActive = true;
+    Wd.enemies.push(boss);
+    showBossDialogue(boss.def.name, 'BOSS RUSH ' + (idx + 1) + '/3', boss.def.quote, entry.type);
+  }
+
+  // ENDLESS SURVIVAL ARENA
+  function spawnEndlessWave(wave) {
+    const Wd = R.World;
+    Wd.endlessWave = wave;
+    Wd.stageIdx = wave % 2 === 1 ? 0 : 4; // alternates Downtown & Swamp Citadel!
+    Wd.lockMaxX = W;
+    Wd.dayProgress = clamp((wave - 1) * 0.18, 0, 1);
+    popup(W / 2, 155, 'SURVIVAL WAVE ' + wave + '!', '#fde047', 3.4);
+    R.Audio.goArrow();
+
+    // Supply drop + occasional Triceratops Cage
+    const wPool = ['pipe', 'uzi', 'shotgun', 'bazooka', 'dynamite'];
+    Wd.props = [
+      { type: 'crate', x: rand(160, 320), z: rand(355, 470), hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'weapon', id: wPool[wave % wPool.length] } },
+      { type: wave % 2 === 0 ? 'dinoCage' : 'flameBarrel', x: rand(640, 810), z: rand(360, 470), hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'item', id: 'burger' } }
+    ];
+
+    const hpScale = 1 + (wave - 1) * 0.1;
+    if (wave % 4 === 0) {
+      const bTypes = ['boss_vice', 'boss_conductor', 'boss_rex'];
+      const bType = bTypes[(Math.floor(wave / 4) - 1) % bTypes.length];
+      const boss = createEnemy(bType, W - 120, 415, hpScale * 0.85);
+      Wd.bossRef = boss;
+      Wd.bossActive = true;
+      Wd.enemies.push(boss);
+      showBossDialogue(boss.def.name, 'SURVIVAL WAVE ' + wave, boss.def.quote, bType);
+      return;
+    }
+
+    const pool = ['punk', 'knifer', 'raptor', 'brawler', 'gunner', 'spitter'];
+    const count = Math.min(3 + wave, 8);
+    for (let i = 0; i < count; i++) {
+      const t = pool[irand(0, Math.min(pool.length - 1, 1 + wave))];
+      const sx = i % 2 === 0 ? W + 50 + i * 35 : -50 - i * 35;
+      Wd.enemies.push(createEnemy(t, sx, rand(Z_MIN + 20, Z_MAX - 16), hpScale));
+    }
+    R.Audio.playMusic(wave % 2 === 1 ? 'street' : 'jungle');
+  }
+
   function startNewGame(heroIdx, startStageIdx) {
     const Wd = R.World;
+    const diff = getDiff();
+    const mode = getMode();
     Wd.heroIdx = heroIdx;
     Wd.score = 0;
+    Wd.gold = 80;
     Wd.scoreSubmitted = false;
-    Wd.lives = 3;
-    Wd.continues = 2;
+    Wd.lives = diff.lives;
+    Wd.continues = mode.id === 'arcade' ? 2 : 0;
     Wd.combo = 0;
     Wd.comboTimer = 0;
     Wd.maxCombo = 0;
     Wd.kos = 0;
+    Wd.rushTimer = 0;
+    Wd.endlessWave = 1;
     Wd.player = createPlayer(heroIdx);
-    loadStage(clamp(startStageIdx || 0, 0, R.STAGES.length - 1));
+
+    if (mode.id === 'bossrush') {
+      spawnBossRushRound(0);
+    } else if (mode.id === 'endless') {
+      resetArenaEntities();
+      Wd.player.x = 240;
+      Wd.player.z = 420;
+      Wd.state = 'playing';
+      spawnEndlessWave(1);
+    } else {
+      loadStage(clamp(startStageIdx || 0, 0, R.STAGES.length - 1));
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     RAGE / OVERDRIVE ACTIVATION
+     ------------------------------------------------------------------------ */
+  function activateRage(p) {
+    if (!p || p.rage < 100 || p.rageT > 0) return false;
+    p.rage = 0;
+    p.rageT = 8.0;
+    p.invuln = Math.max(p.invuln, 0.9);
+    R.Audio.rage();
+    R.World.shake = Math.max(R.World.shake, 11);
+    R.World.flash = 0.25;
+    popup(p.x, p.z - 122, 'OVERDRIVE!!', '#fde047', 3.1);
+    burst(p.x, p.z - 48, 34, ['#fde047', '#f97316', '#ef4444', '#ffffff'], 340, 0.55, 6, 90);
+    return true;
+  }
+
+  function playerDamageMult(p) {
+    return p.hero.power * p.powerBonus * (p.rageT > 0 ? 1.75 : 1.0);
   }
 
   /* ------------------------------------------------------------------------
@@ -413,6 +580,9 @@ window.ROOK = window.ROOK || {};
     Wd.combo++;
     Wd.comboTimer = 2.6;
     if (Wd.combo > Wd.maxCombo) Wd.maxCombo = Wd.combo;
+    if (Wd.player && Wd.player.rageT <= 0) {
+      Wd.player.rage = clamp(Wd.player.rage + 7, 0, 100);
+    }
   }
 
   function damageBonusCar(dmg, hitX) {
@@ -438,12 +608,9 @@ window.ROOK = window.ROOK || {};
       burst(bc.x, bc.z - 36, 70, ['#ef4444', '#f97316', '#fde047', '#94a3b8', '#1e293b'], 420, 1.0, 7);
       const timeBonus = Math.ceil(Wd.bonusTimer) * 200;
       addScore(5000 + timeBonus);
+      addGold(180, bc.x, bc.z - 80);
       Wd.lives++;
-      Wd.bonusResult = {
-        success: true,
-        bonus: 5000 + timeBonus,
-        extraLife: true
-      };
+      Wd.bonusResult = { success: true, bonus: 5000 + timeBonus, extraLife: true };
       popup(bc.x, bc.z - 120, 'TOTAL WRECK! +1UP!', '#4ade80', 3.4);
       setTimeout(() => {
         if (R.World.state === 'playing' && R.STAGES[R.World.stageIdx].mode === 'bonusCar') {
@@ -476,6 +643,7 @@ window.ROOK = window.ROOK || {};
       e.vy = Math.max(knockUp || 380, 320);
       Wd.kos++;
       addScore(e.def.score);
+      addGold(e.def.gold || 25, e.x, e.z - 68);
       popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS KO!' : 'KO! +' + e.def.score, '#fde047', e.def.boss ? 3.5 : 2);
       R.Audio.ko();
       if (e.def.dino) R.Audio.roar();
@@ -517,20 +685,27 @@ window.ROOK = window.ROOK || {};
     const p = Wd.player;
     if (!p || p.invuln > 0 || p.state === 'special' || Wd.state !== 'playing') return;
 
+    const scaledDmg = Math.max(2, Math.round(dmg * getDiff().enemyDmg));
     if (p.grabTarget) {
       if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
       p.grabTarget = null;
     }
+    if (p.carrying) {
+      // Drop carried prop on hit
+      Wd.props.push({ type: p.carrying.type, x: p.x + p.facing * 28, z: p.z, hp: 1, maxHp: 2, wobble: 0.2, drop: p.carrying.drop });
+      p.carrying = null;
+    }
 
-    p.hp -= dmg;
+    p.hp -= scaledDmg;
     p.flash = 0.25;
+    if (p.rageT <= 0) p.rage = clamp(p.rage + 10, 0, 100);
     Wd.combo = 0;
     Wd.comboTimer = 0;
     Wd.shake = Math.max(Wd.shake, knockdown ? 10 : 6);
     Wd.flash = 0.24;
     R.Audio.hurt();
     hitSpark(p.x, p.z - p.y - 52, knockdown);
-    popup(p.x, p.z - p.y - 102, '-' + dmg, '#f87171', 2.1);
+    popup(p.x, p.z - p.y - 102, '-' + scaledDmg, '#f87171', 2.1);
 
     if (p.hp <= 0) {
       p.hp = 0;
@@ -568,10 +743,17 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     Wd.pendingOutcome = outcome;
     R.Audio.stopMusic();
-    if (outcome === 'gameover') R.Audio.gameOver();
-    else R.Audio.stageClear();
+    if (outcome === 'victory') {
+      if (R.Unlocks.unlockCyber()) {
+        R.Audio.unlock();
+        popup(W / 2, 130, 'CYBER-ROOK UNLOCKED!', '#22d3ee', 3.0);
+      } else {
+        R.Audio.stageClear();
+      }
+    } else {
+      R.Audio.gameOver();
+    }
 
-    // Open 3-Letter Arcade Initials Entry if score qualifies (and no continues left on gameover, or on victory)
     if (!Wd.scoreSubmitted && R.Leaderboard.qualifies(Wd.score) && (outcome === 'victory' || Wd.continues <= 0)) {
       Wd.state = 'nameEntry';
       Wd.entryPos = 0;
@@ -589,14 +771,31 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     INTERACTIVE STREET PROPS (Barrels, Crates, Hydrants, Flame Barrels, Cars)
+     INTERACTIVE STREET PROPS + LIFT & THROW
      ------------------------------------------------------------------------ */
+  function tryLiftProp(p) {
+    const Wd = R.World;
+    if (p.carrying || p.weapon || p.y > 0) return false;
+    for (let i = 0; i < Wd.props.length; i++) {
+      const pr = Wd.props[i];
+      if (pr.type !== 'crate' && pr.type !== 'barrel') continue;
+      if (Math.abs(pr.x - p.x) < 62 && Math.abs(pr.z - p.z) < 38) {
+        p.carrying = { type: pr.type, drop: pr.drop };
+        Wd.props.splice(i, 1);
+        R.Audio.lift();
+        popup(p.x, p.z - 108, 'LIFTED!', '#7dd3fc', 2.0);
+        return true;
+      }
+    }
+    return false;
+  }
+
   function hitPropsInRange(x, z, reach, facing) {
     const Wd = R.World;
     let hitAny = false;
     for (const pr of Wd.props) {
       if (pr.hp <= 0) continue;
-      const halfW = pr.type === 'parkedCar' ? 78 : 22;
+      const halfW = pr.type === 'parkedCar' ? 78 : pr.type === 'dinoCage' ? 42 : 22;
       const dx = pr.x - x;
       const dz = Math.abs(pr.z - z);
       if (dz <= Z_HIT_DEPTH + 14 && ((facing > 0 && dx >= -halfW && dx <= reach + halfW * 0.6) || (facing < 0 && dx <= halfW && dx >= -reach - halfW * 0.6))) {
@@ -606,15 +805,17 @@ window.ROOK = window.ROOK || {};
         hitSpark(pr.x, pr.z - 32, pr.hp <= 0);
         if (pr.hp <= 0) {
           addScore(pr.type === 'parkedCar' ? 800 : 180);
-          if (pr.type === 'hydrant') {
-            // Burst pressurized water geyser!
+          addGold(pr.type === 'parkedCar' ? 80 : 20, pr.x, pr.z - 55);
+          if (pr.type === 'dinoCage') {
+            burst(pr.x, pr.z - 36, 30, ['#94a3b8', '#475569', '#fde047', '#4ade80'], 310, 0.7, 6);
+            spawnTriceratops(pr.z);
+          } else if (pr.type === 'hydrant') {
             R.Audio.waterSpray();
             Wd.shake = Math.max(Wd.shake, 7);
             Wd.geysers.push({ x: pr.x, z: pr.z, t: 0, life: 4.0, hitCd: 0 });
             popup(pr.x, pr.z - 92, 'HYDRO BLAST!', '#38bdf8', 2.4);
             burst(pr.x, pr.z - 22, 26, ['#38bdf8', '#bae6fd', '#ffffff'], 280, 0.55, 5, 420);
           } else if (pr.type === 'flameBarrel') {
-            // Fiery barrel explosion damaging nearby enemies!
             explodeArea(pr.x, pr.z, 155, 48, 'BOOM!');
             spawnPickup(pr.x, pr.z, pr.drop);
           } else if (pr.type === 'parkedCar') {
@@ -644,7 +845,7 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     PLAYER ACTIONS & STATE MACHINE (Brawler + Bonus Car Smash)
+     PLAYER ACTIONS & STATE MACHINE
      ------------------------------------------------------------------------ */
   function tryPickup(p) {
     const Wd = R.World;
@@ -654,6 +855,7 @@ window.ROOK = window.ROOK || {};
       if (Math.abs(pk.x - p.x) < 56 && Math.abs(pk.z - p.z) < 36) {
         if (pk.kind === 'item') {
           const item = R.ITEMS[pk.id];
+          if (item.gold) addGold(item.gold);
           if (item.kind === 'heal') {
             p.hp = clamp(p.hp + item.value, 0, p.maxHp);
             addScore(item.score || 200);
@@ -661,7 +863,7 @@ window.ROOK = window.ROOK || {};
             R.Audio.heal();
           } else {
             addScore(item.value);
-            popup(p.x, p.z - 105, item.name + ' +' + item.value, '#fde047', 2.2);
+            popup(p.x, p.z - 105, item.name + ' +' + item.gold + 'G', '#fde047', 2.2);
             R.Audio.pickup();
           }
         } else if (pk.kind === 'weapon') {
@@ -680,6 +882,35 @@ window.ROOK = window.ROOK || {};
 
   function triggerPlayerAttack(p, input) {
     const Wd = R.World;
+
+    // Carrying a lifted Crate or Barrel? HURL IT AT ENEMIES!
+    if (p.carrying) {
+      const item = p.carrying;
+      p.carrying = null;
+      p.state = 'throw';
+      p.stateT = 0.28;
+      R.Audio.throwMove();
+      popup(p.x, p.z - 108, 'HURL!', '#fbbf24', 2.2);
+      Wd.projectiles.push({
+        from: 'player',
+        kind: 'thrownProp',
+        propType: item.type,
+        drop: item.drop,
+        x: p.x + p.facing * 24,
+        z: p.z,
+        y: 72,
+        vx: p.facing * 520,
+        vz: 0,
+        vy: 240,
+        damage: Math.round(52 * playerDamageMult(p)),
+        life: 1.4
+      });
+      return;
+    }
+
+    // Holding Up + Attack next to a crate/barrel lifts it overhead!
+    if (input.dz < -0.45 && tryLiftProp(p)) return;
+
     if (p.state === 'grab' && p.grabTarget) {
       const target = p.grabTarget;
       const throwDir = input.dx !== 0 ? Math.sign(input.dx) : 0;
@@ -696,12 +927,12 @@ window.ROOK = window.ROOK || {};
         target.facing = -dir;
         R.Audio.throwMove();
         popup(p.x, p.z - 105, 'THROW!', '#38bdf8', 2.3);
-        damageEnemy(target, Math.round(28 * p.hero.power), dir * 470, 330, true, target.x, target.z - 55);
+        damageEnemy(target, Math.round(28 * playerDamageMult(p)), dir * 470, 330, true, target.x, target.z - 55);
       } else {
         p.grabHits++;
         p.grabTimer = 1.6;
         R.Audio.punch(false);
-        damageEnemy(target, Math.round(14 * p.hero.power), 0, 0, false, target.x, target.z - 48);
+        damageEnemy(target, Math.round(14 * playerDamageMult(p)), 0, 0, false, target.x, target.z - 48);
         if (target.hp <= 0) p.grabTarget = null;
       }
       return;
@@ -733,7 +964,6 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    // Gun, UZI, Bazooka Rocket, or Dynamite weapon fire
     if (p.weapon) {
       const wp = R.WEAPONS[p.weapon.id];
       if (wp.kind === 'gun') {
@@ -758,7 +988,7 @@ window.ROOK = window.ROOK || {};
             vx: p.facing * wp.bulletSpeed,
             vz: vzSpread,
             vy: 0,
-            damage: Math.round(wp.damage * p.hero.weaponBonus),
+            damage: Math.round(wp.damage * p.hero.weaponBonus * (p.rageT > 0 ? 1.4 : 1)),
             pierce: !!wp.pierce,
             knockdown: !!wp.knockdown,
             color: wp.accent,
@@ -780,7 +1010,7 @@ window.ROOK = window.ROOK || {};
         p.stateT = wp.fireCd || 0.44;
         p.comboStep = 1;
         p.hitDealt = true;
-        p.vx = -p.facing * 95; // meaty bazooka recoil!
+        p.vx = -p.facing * 95;
         R.Audio.rocket();
         Wd.shake = Math.max(Wd.shake, 8);
         Wd.projectiles.push({
@@ -792,7 +1022,7 @@ window.ROOK = window.ROOK || {};
           vx: p.facing * wp.bulletSpeed,
           vz: 0,
           vy: 0,
-          damage: Math.round(wp.damage * p.hero.weaponBonus),
+          damage: Math.round(wp.damage * p.hero.weaponBonus * (p.rageT > 0 ? 1.4 : 1)),
           life: 1.0
         });
         burst(p.x - p.facing * 18, p.z - 56, 12, ['#94a3b8', '#f97316', '#fde047'], 160, 0.35, 5, -40);
@@ -828,7 +1058,6 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Standard 4-hit arcade melee combo
     if (p.state === 'attack' && p.stateT > 0.08) return;
     if (p.comboWindow > 0 && p.comboStep < 4) p.comboStep++;
     else p.comboStep = 1;
@@ -844,6 +1073,10 @@ window.ROOK = window.ROOK || {};
 
   function triggerPlayerSpecial(p) {
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special') return;
+    // If RAGE bar is 100%, pressing Special unleashes OVERDRIVE first (super friendly on mobile!)
+    if (p.rage >= 100 && p.rageT <= 0) {
+      activateRage(p);
+    }
     if (p.grabTarget) {
       if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
       p.grabTarget = null;
@@ -851,9 +1084,10 @@ window.ROOK = window.ROOK || {};
     p.state = 'special';
     p.stateT = 0.52;
     p.hitDealt = false;
-    p.invuln = 0.65;
+    p.invuln = 0.68;
     p.vy = 260;
-    if (p.hp > 10) p.hp = Math.max(1, p.hp - 10);
+    // Free special during OVERDRIVE!
+    if (p.rageT <= 0 && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     R.Audio.special();
     R.World.shake = Math.max(R.World.shake, 9);
     R.World.flash = 0.18;
@@ -867,6 +1101,16 @@ window.ROOK = window.ROOK || {};
     p.invuln = Math.max(0, p.invuln - dt);
     p.flash = Math.max(0, p.flash - dt);
     p.comboWindow = Math.max(0, p.comboWindow - dt);
+
+    if (p.rageT > 0) {
+      p.rageT = Math.max(0, p.rageT - dt);
+      if (Math.random() < 0.45) {
+        burst(p.x + rand(-16, 16), p.z - rand(14, 72), 1, ['#fde047', '#f97316', '#ef4444'], 70, 0.28, 4, -90);
+      }
+    }
+
+    if (input.ragePressed) activateRage(p);
+    if (input.liftPressed) tryLiftProp(p);
 
     if (input.tapDir !== 0) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
@@ -885,7 +1129,7 @@ window.ROOK = window.ROOK || {};
       p.dashing = false;
     }
 
-    if (input.dashPressed && p.y <= 0 && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'dashAttack' && p.state !== 'throw') {
+    if (input.dashPressed && !p.carrying && p.y <= 0 && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'dashAttack' && p.state !== 'throw') {
       if (p.grabTarget) {
         if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
         p.grabTarget = null;
@@ -927,6 +1171,7 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
+    const mult = playerDamageMult(p);
     if (p.state === 'attack') {
       p.stateT -= dt;
       p.x += p.vx * dt;
@@ -936,13 +1181,12 @@ window.ROOK = window.ROOK || {};
         const wp = p.weapon ? R.WEAPONS[p.weapon.id] : null;
         const reach = wp && wp.kind === 'melee' ? wp.reach : p.comboStep === 4 ? 86 : 74;
         const baseDmg = wp && wp.kind === 'melee'
-          ? Math.round(wp.damage * p.hero.weaponBonus)
-          : Math.round((p.comboStep === 4 ? 25 : p.comboStep === 3 ? 17 : 13) * p.hero.power);
+          ? Math.round(wp.damage * p.hero.weaponBonus * (p.rageT > 0 ? 1.5 : 1))
+          : Math.round((p.comboStep === 4 ? 25 : p.comboStep === 3 ? 17 : 13) * mult);
         const isKD = p.comboStep === 4 || (wp && wp.knockdown);
 
         hitPropsInRange(p.x, p.z, reach, p.facing);
 
-        // Bonus Car melee hit check
         if (Wd.bonusCar && !Wd.bonusCar.wrecked) {
           const bc = Wd.bonusCar;
           if (Math.abs(bc.x - p.x) < 118 + reach * 0.45 && Math.abs(bc.z - p.z) < 56) {
@@ -986,13 +1230,13 @@ window.ROOK = window.ROOK || {};
       if (!p.hitDealt) {
         hitPropsInRange(p.x, p.z, 86, p.facing);
         if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(Wd.bonusCar.x - p.x) < 130 && Math.abs(Wd.bonusCar.z - p.z) < 56) {
-          damageBonusCar(Math.round(32 * p.hero.power), p.x + p.facing * 45);
+          damageBonusCar(Math.round(32 * mult), p.x + p.facing * 45);
           p.hitDealt = true;
         }
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
           if (Math.abs(e.x - p.x) < 74 && Math.abs(e.z - p.z) < Z_HIT_DEPTH + 4) {
-            damageEnemy(e, Math.round(28 * p.hero.power), p.facing * 350, 340, true, e.x, e.z - 54);
+            damageEnemy(e, Math.round(28 * mult), p.facing * 350, 340, true, e.x, e.z - 54);
             R.Audio.punch(true);
             p.hitDealt = true;
           }
@@ -1005,13 +1249,13 @@ window.ROOK = window.ROOK || {};
       p.z += p.vz * dt;
       if (!p.hitDealt) {
         if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(Wd.bonusCar.x - p.x) < 126 && Math.abs(Wd.bonusCar.z - p.z) < 56) {
-          damageBonusCar(Math.round(26 * p.hero.power), p.x + p.facing * 40);
+          damageBonusCar(Math.round(26 * mult), p.x + p.facing * 40);
           p.hitDealt = true;
         }
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
           if (Math.abs(e.x - p.x) < 76 && Math.abs(e.z - p.z) < Z_HIT_DEPTH + 4 && Math.abs(p.y - e.y) < 75) {
-            damageEnemy(e, Math.round(24 * p.hero.power), p.facing * 290, 290, true, e.x, e.z - p.y - 45);
+            damageEnemy(e, Math.round(24 * mult), p.facing * 290, 290, true, e.x, e.z - p.y - 45);
             R.Audio.punch(true);
             p.hitDealt = true;
           }
@@ -1024,13 +1268,13 @@ window.ROOK = window.ROOK || {};
         p.hitDealt = true;
         hitPropsInRange(p.x - 100, p.z, 200, 1);
         if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(Wd.bonusCar.x - p.x) < 168 && Math.abs(Wd.bonusCar.z - p.z) < 72) {
-          damageBonusCar(Math.round(42 * p.hero.power), Wd.bonusCar.x);
+          damageBonusCar(Math.round(42 * mult), Wd.bonusCar.x);
         }
         for (const e of Wd.enemies) {
           if (e.state === 'dead') continue;
-          if (Math.abs(e.x - p.x) < 145 && Math.abs(e.z - p.z) < 62) {
+          if (Math.abs(e.x - p.x) < 150 && Math.abs(e.z - p.z) < 64) {
             const dir = e.x >= p.x ? 1 : -1;
-            damageEnemy(e, Math.round(38 * p.hero.power), dir * 340, 360, true, e.x, e.z - 54);
+            damageEnemy(e, Math.round(38 * mult), dir * 340, 360, true, e.x, e.z - 54);
           }
         }
       }
@@ -1041,10 +1285,11 @@ window.ROOK = window.ROOK || {};
       p.vx *= Math.pow(0.04, dt);
       if (p.stateT <= 0 && p.y <= 0) p.state = 'idle';
     } else {
-      const spd = p.hero.speed * (p.dashing ? 1.55 : 1.0);
+      const spdBoost = (p.rageT > 0 ? 1.25 : 1.0) * (p.carrying ? 0.8 : 1.0);
+      const spd = p.hero.speed * (p.dashing && !p.carrying ? 1.55 : 1.0) * spdBoost;
       if (p.y <= 0) {
         p.vx = input.dx * spd;
-        p.vz = input.dz * p.hero.zSpeed;
+        p.vz = input.dz * p.hero.zSpeed * spdBoost;
         if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
         if (input.dx !== 0 || input.dz !== 0) {
           p.state = p.dashing ? 'dash' : 'walk';
@@ -1061,7 +1306,7 @@ window.ROOK = window.ROOK || {};
       p.x += p.vx * dt;
       p.z += p.vz * dt;
 
-      if (p.y <= 0 && !p.weapon && (p.state === 'walk' || p.state === 'dash')) {
+      if (p.y <= 0 && !p.weapon && !p.carrying && (p.state === 'walk' || p.state === 'dash')) {
         for (const e of Wd.enemies) {
           if (!e.def.grabable) continue;
           if (e.state !== 'approach' && e.state !== 'hurt') continue;
@@ -1107,8 +1352,26 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     ENEMY & DINOSAUR AI (incl. Iron Conductor Flamethrower & Rex-Mech)
+     ENEMY AI & FRIENDLY TRICERATOPS STAMPEDE UPDATE
      ------------------------------------------------------------------------ */
+  function updateAllies(dt) {
+    const Wd = R.World;
+    for (const a of Wd.allies) {
+      a.x += a.vx * dt;
+      a.anim += dt * 15;
+      if (Math.random() < 0.65) dust(a.x - 36, a.z, 1);
+      for (const e of Wd.enemies) {
+        if (e.state === 'dead' || a.hitIds[e.id]) continue;
+        if (Math.abs(e.x - a.x) < 92 && Math.abs(e.z - a.z) < 62) {
+          a.hitIds[e.id] = true;
+          damageEnemy(e, 72, 420, 420, true, e.x, e.z - 50);
+          R.Audio.smash();
+        }
+      }
+    }
+    Wd.allies = Wd.allies.filter((a) => a.x < Wd.camX + W + 180);
+  }
+
   function updateEnemies(dt) {
     const Wd = R.World;
     const p = Wd.player;
@@ -1184,7 +1447,6 @@ window.ROOK = window.ROOK || {};
           e.state = 'attack';
           e.hitDealt = false;
           if (e.def.flamer && Math.random() < 0.5) {
-            // Iron Conductor shoots fiery railway flare/flame bursts!
             e.stateT = 0.44;
             R.Audio.rocket();
             for (let k = -1; k <= 1; k++) {
@@ -1304,7 +1566,7 @@ window.ROOK = window.ROOK || {};
       e.facing = p.x >= e.x ? 1 : -1;
       e.anim += dt * (moveX !== 0 || moveZ !== 0 ? 9.5 : 3.5);
 
-      if (Wd.activeZone) e.x = clamp(e.x, Wd.camX - 30, Wd.camX + W + 30);
+      if (Wd.activeZone || getMode().id !== 'arcade') e.x = clamp(e.x, Wd.camX - 24, Wd.camX + W + 24);
 
       const distX = Math.abs(p.x - e.x);
       const distZ = Math.abs(p.z - e.z);
@@ -1339,9 +1601,7 @@ window.ROOK = window.ROOK || {};
 
     if (c.boostT > 0) {
       c.boostT -= dt;
-      if (Math.random() < 0.85) {
-        burst(c.x - 68, c.z - c.y - 16, 2, ['#38bdf8', '#f97316', '#fde047'], 160, 0.22, 5, 0);
-      }
+      if (Math.random() < 0.85) burst(c.x - 68, c.z - c.y - 16, 2, ['#38bdf8', '#f97316', '#fde047'], 160, 0.22, 5, 0);
     } else {
       c.nitro = clamp(c.nitro + 16 * dt, 0, 100);
     }
@@ -1410,17 +1670,8 @@ window.ROOK = window.ROOK || {};
 
     if (!Wd.roadBoss && Wd.roadDist >= st.bossAt) {
       Wd.bossActive = true;
-      Wd.roadBoss = {
-        name: 'WAR RIG MK-IV',
-        x: W + 190,
-        z: 410,
-        hp: 420,
-        maxHp: 420,
-        flash: 0,
-        t: 0,
-        shootT: 1.4,
-        entered: false
-      };
+      const bHp = Math.round(420 * getDiff().enemyHp);
+      Wd.roadBoss = { name: 'WAR RIG MK-IV', x: W + 190, z: 410, hp: bHp, maxHp: bHp, flash: 0, t: 0, shootT: 1.4, entered: false };
       showBossDialogue('WAR RIG MK-IV', 'HIGHWAY BOSS', 'TIME TO FLATTEN THAT CADILLAC!', 'war_rig');
     }
 
@@ -1446,6 +1697,7 @@ window.ROOK = window.ROOK || {};
             Wd.shake = Math.max(Wd.shake, 9);
             Wd.hitStop = 0.04;
             addScore(h.score);
+            addGold(25);
             Wd.kos++;
             popup(h.x, h.z - 64, 'ROADKILL! +' + h.score, '#fde047', 2.2);
             burst(h.x, h.z - 28, 22, ['#f97316', '#fde047', '#ef4444', '#94a3b8'], 320, 0.55, 5);
@@ -1497,6 +1749,7 @@ window.ROOK = window.ROOK || {};
         Wd.shake = 18;
         burst(b.x, b.z - 42, 70, ['#f97316', '#fde047', '#ef4444', '#fff', '#475569'], 420, 1.1, 7);
         addScore(6500);
+        addGold(220);
         popup(W / 2, 180, 'WAR RIG DESTROYED!', '#fde047', 3.4);
         Wd.roadBoss = null;
         Wd.player.hp = clamp(c.hp, 1, Wd.player.maxHp);
@@ -1519,6 +1772,7 @@ window.ROOK = window.ROOK || {};
             if (h.hp <= 0) {
               R.Audio.boom();
               addScore(h.score);
+              addGold(20);
               Wd.kos++;
               burst(h.x, h.z - 24, 18, ['#f97316', '#fde047', '#ef4444'], 260, 0.5, 5);
             }
@@ -1554,13 +1808,14 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const c = Wd.car;
     if (c.invuln > 0) return;
-    c.hp -= dmg;
+    const scaled = Math.max(4, Math.round(dmg * getDiff().enemyDmg));
+    c.hp -= scaled;
     c.invuln = 1.05;
     c.hurtT = 0.35;
     Wd.shake = Math.max(Wd.shake, 10);
     Wd.flash = 0.25;
     R.Audio.hurt();
-    popup(c.x, c.z - 84, '-' + dmg, '#f87171', 2.2);
+    popup(c.x, c.z - 84, '-' + scaled, '#f87171', 2.2);
     if (c.hp <= 0) {
       Wd.lives--;
       if (Wd.lives <= 0) {
@@ -1575,19 +1830,16 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     PROJECTILES, GEYSERS, PICKUPS, WAVES & CAMERA PROGRESSION
+     PROJECTILES, THROWN PROPS, GEYSERS, PICKUPS, WAVES & CAMERA
      ------------------------------------------------------------------------ */
   function updateProjectilesAndPickups(dt) {
     const Wd = R.World;
     const p = Wd.player;
 
-    // Active fire hydrant water geysers knock back enemies!
     for (const g of Wd.geysers) {
       g.t += dt;
       g.hitCd = Math.max(0, g.hitCd - dt);
-      if (Math.random() < 0.7) {
-        burst(g.x + rand(-8, 8), g.z - rand(20, 120), 2, ['#38bdf8', '#bae6fd', '#ffffff'], 140, 0.3, 4, 340);
-      }
+      if (Math.random() < 0.7) burst(g.x + rand(-8, 8), g.z - rand(20, 120), 2, ['#38bdf8', '#bae6fd', '#ffffff'], 140, 0.3, 4, 340);
       if (g.hitCd <= 0) {
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
@@ -1621,15 +1873,35 @@ window.ROOK = window.ROOK || {};
       pr.x += pr.vx * dt;
       pr.z += (pr.vz || 0) * dt;
 
+      if (pr.kind === 'thrownProp') {
+        pr.y += pr.vy * dt;
+        pr.vy -= GRAVITY * 0.78 * dt;
+        let smashed = pr.y <= 0;
+        for (const e of Wd.enemies) {
+          if (e.state === 'dead') continue;
+          if (Math.abs(pr.x - e.x) < 52 && Math.abs(pr.z - e.z) < 42) {
+            damageEnemy(e, pr.damage, Math.sign(pr.vx) * 340, 340, true, e.x, e.z - 52);
+            smashed = true;
+          }
+        }
+        if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(pr.x - Wd.bonusCar.x) < 92 && Math.abs(pr.z - Wd.bonusCar.z) < 56) {
+          damageBonusCar(pr.damage, pr.x);
+          smashed = true;
+        }
+        if (smashed) {
+          pr.life = 0;
+          R.Audio.smash();
+          Wd.shake = Math.max(Wd.shake, 9);
+          burst(pr.x, pr.z - 22, 26, pr.propType === 'crate' ? ['#92400e', '#d97706', '#fef3c7'] : ['#b91c1c', '#f97316', '#cbd5e1'], 300, 0.65, 6);
+          spawnPickup(pr.x, pr.z, pr.drop);
+        }
+        continue;
+      }
+
       if (pr.kind === 'rocket') {
-        // Smoke trail behind bazooka rocket!
-        if (Math.random() < 0.85) {
-          burst(pr.x - Math.sign(pr.vx) * 14, pr.z - pr.y, 2, ['#cbd5e1', '#f97316', '#fde047'], 80, 0.25, 5, -20);
-        }
+        if (Math.random() < 0.85) burst(pr.x - Math.sign(pr.vx) * 14, pr.z - pr.y, 2, ['#cbd5e1', '#f97316', '#fde047'], 80, 0.25, 5, -20);
         let hit = pr.life <= 0;
-        if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(pr.x - Wd.bonusCar.x) < 88 && Math.abs(pr.z - Wd.bonusCar.z) < 52) {
-          hit = true;
-        }
+        if (Wd.bonusCar && !Wd.bonusCar.wrecked && Math.abs(pr.x - Wd.bonusCar.x) < 88 && Math.abs(pr.z - Wd.bonusCar.z) < 52) hit = true;
         for (const e of Wd.enemies) {
           if (e.state === 'dead') continue;
           if (Math.abs(pr.x - e.x) < 48 && Math.abs(pr.z - e.z) < Z_HIT_DEPTH + 10) {
@@ -1686,6 +1958,10 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const st = R.STAGES[Wd.stageIdx];
     const p = Wd.player;
+
+    if (st.theme === 'downtown') {
+      Wd.dayProgress = clamp(Wd.camX / Math.max(1, st.length - W), 0, 1);
+    }
 
     if (!Wd.activeZone) {
       for (const z of Wd.stageZones) {
@@ -1749,13 +2025,47 @@ window.ROOK = window.ROOK || {};
     R.Audio.stageClear();
     if (st.mode !== 'bonusCar') {
       addScore(2500 + (Wd.player ? Wd.player.hp * 20 : 0));
+      addGold(120);
     }
     if (Wd.stageIdx >= R.STAGES.length - 1) {
       enterEndFlow('victory');
     } else {
       Wd.state = 'stageClear';
-      Wd.stageClearTimer = 3.2;
+      Wd.stageClearTimer = 2.8;
     }
+  }
+
+  /* ------------------------------------------------------------------------
+     GARAGE MINI-SHOP ACTIONS
+     ------------------------------------------------------------------------ */
+  function buyShopItem(idx) {
+    const Wd = R.World;
+    const item = R.SHOP_ITEMS[idx];
+    const p = Wd.player;
+    if (!item || !p) return false;
+    if (Wd.gold < item.cost) {
+      Wd.shopMsg = 'NOT ENOUGH GOLD!';
+      Wd.shopMsgT = 1.4;
+      R.Audio.hurt();
+      return false;
+    }
+    Wd.gold -= item.cost;
+    R.Audio.buy();
+    if (item.id === 'heal') {
+      p.hp = p.maxHp;
+      Wd.shopMsg = 'HP RESTORED TO 100%!';
+    } else if (item.id === 'power') {
+      p.powerBonus += 0.18;
+      Wd.shopMsg = 'ATTACK POWER BOOSTED!';
+    } else if (item.id === 'bazooka') {
+      p.weapon = { id: 'bazooka', uses: R.WEAPONS.bazooka.uses };
+      Wd.shopMsg = 'BAZOOKA EQUIPPED!';
+    } else if (item.id === 'life') {
+      Wd.lives++;
+      Wd.shopMsg = '+1 EXTRA LIFE!';
+    }
+    Wd.shopMsgT = 1.8;
+    return true;
   }
 
   /* ------------------------------------------------------------------------
@@ -1770,14 +2080,33 @@ window.ROOK = window.ROOK || {};
     Wd.goArrowTimer = Math.max(0, Wd.goArrowTimer - dt);
     Wd.lastHitTimer = Math.max(0, Wd.lastHitTimer - dt);
     if (Wd.lastHitTimer <= 0) Wd.lastHitEnemy = null;
+    if (Wd.shopMsgT > 0) Wd.shopMsgT = Math.max(0, Wd.shopMsgT - dt);
     if (Wd.comboTimer > 0) {
       Wd.comboTimer -= dt;
       if (Wd.comboTimer <= 0) Wd.combo = 0;
     }
 
+    if (Wd.state === 'title') {
+      Wd.titleIdle += dt;
+    } else {
+      Wd.titleIdle = 0;
+    }
+
     const st = R.STAGES[Wd.stageIdx];
     if (st && st.theme === 'train' && (Wd.state === 'playing' || Wd.state === 'stageIntro' || Wd.state === 'bossDialogue')) {
       Wd.trainScroll += 540 * dt;
+    }
+
+    // Dynamic Jungle Lightning & Thunder in Stage 4!
+    if (st && st.theme === 'jungle' && Wd.state === 'playing') {
+      Wd.lightning = Math.max(0, Wd.lightning - dt * 2.6);
+      Wd.lightningT -= dt;
+      if (Wd.lightningT <= 0) {
+        Wd.lightning = 1.0;
+        Wd.lightningX = rand(140, W - 140);
+        Wd.lightningT = rand(5.5, 11.0);
+        R.Audio.thunder();
+      }
     }
 
     for (const pt of Wd.particles) {
@@ -1799,9 +2128,7 @@ window.ROOK = window.ROOK || {};
     }
     Wd.popups = Wd.popups.filter((pp) => pp.t < pp.life);
 
-    for (const pr of Wd.props) {
-      if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
-    }
+    for (const pr of Wd.props) if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
     if (Wd.bonusCar) {
       if (Wd.bonusCar.wobble > 0) Wd.bonusCar.wobble = Math.max(0, Wd.bonusCar.wobble - dt);
       if (Wd.bonusCar.flash > 0) Wd.bonusCar.flash = Math.max(0, Wd.bonusCar.flash - dt);
@@ -1828,11 +2155,21 @@ window.ROOK = window.ROOK || {};
 
     if (Wd.state === 'stageClear') {
       Wd.stageClearTimer -= dt;
-      if (Wd.stageClearTimer <= 0) loadStage(Wd.stageIdx + 1);
+      if (Wd.stageClearTimer <= 0) {
+        // Open Between-Stage Gold Garage Shop in Arcade Mode!
+        if (getMode().id === 'arcade' && Wd.stageIdx < R.STAGES.length - 1) {
+          Wd.state = 'shop';
+          Wd.shopSel = 0;
+          Wd.shopMsg = '';
+          R.Audio.playMusic('bonus');
+        } else {
+          loadStage(Wd.stageIdx + 1);
+        }
+      }
       return;
     }
 
-    if (Wd.state === 'nameEntry') {
+    if (Wd.state === 'shop' || Wd.state === 'nameEntry') {
       Wd.stateTimer = Math.max(0, Wd.stateTimer - dt);
       return;
     }
@@ -1849,6 +2186,41 @@ window.ROOK = window.ROOK || {};
 
     if (Wd.state !== 'playing') return;
 
+    const modeId = getMode().id;
+    if (modeId === 'bossrush') {
+      Wd.rushTimer += dt;
+      updatePlayerBrawler(dt, input);
+      updateAllies(dt);
+      updateEnemies(dt);
+      updateProjectilesAndPickups(dt);
+      if (Wd.enemies.length === 0) {
+        if (Wd.rushIdx < RUSH_BOSSES.length - 1) {
+          spawnBossRushRound(Wd.rushIdx + 1);
+        } else {
+          const speedBonus = Math.max(0, Math.round((180 - Wd.rushTimer) * 40));
+          addScore(5000 + speedBonus);
+          enterEndFlow('victory');
+        }
+      }
+      return;
+    }
+
+    if (modeId === 'endless') {
+      updatePlayerBrawler(dt, input);
+      updateAllies(dt);
+      updateEnemies(dt);
+      updateProjectilesAndPickups(dt);
+      if (Wd.enemies.length === 0) {
+        Wd.endlessDelay += dt;
+        if (Wd.endlessDelay >= 1.3) {
+          Wd.endlessDelay = 0;
+          spawnEndlessWave(Wd.endlessWave + 1);
+        }
+      }
+      return;
+    }
+
+    // Standard Arcade Campaign Mode
     if (st.mode === 'cadillac') {
       updateCadillacStage(dt, input);
     } else if (st.mode === 'bonusCar') {
@@ -1867,6 +2239,7 @@ window.ROOK = window.ROOK || {};
       }
     } else {
       updatePlayerBrawler(dt, input);
+      updateAllies(dt);
       updateEnemies(dt);
       updateProjectilesAndPickups(dt);
       updateWavesAndCamera(dt);
@@ -1877,6 +2250,13 @@ window.ROOK = window.ROOK || {};
     startNewGame,
     loadStage,
     updateWorld,
+    buyShopItem,
+    leaveShop() {
+      if (R.World.state === 'shop') {
+        R.Audio.confirm();
+        loadStage(R.World.stageIdx + 1);
+      }
+    },
     dismissBossDialogue() {
       if (R.World.state === 'bossDialogue') {
         R.World.bossDialog = null;
@@ -1888,7 +2268,8 @@ window.ROOK = window.ROOK || {};
       const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
       const initials = Wd.entryLetters.map((i) => chars[i % chars.length]).join('');
       const heroName = Wd.player ? Wd.player.hero.name : 'ROOK';
-      Wd.leaderboard = R.Leaderboard.add(initials, Wd.score, heroName);
+      const modeName = getMode().name;
+      Wd.leaderboard = R.Leaderboard.add(initials, Wd.score, heroName, modeName);
       Wd.scoreSubmitted = true;
       Wd.state = Wd.pendingOutcome || 'gameover';
       Wd.gameOverLock = 0.45;
@@ -1899,7 +2280,7 @@ window.ROOK = window.ROOK || {};
       const Wd = R.World;
       if (Wd.continues <= 0) return false;
       Wd.continues--;
-      Wd.lives = 3;
+      Wd.lives = getDiff().lives;
       Wd.score = Math.floor(Wd.score / 10) * 10;
       if (Wd.player) {
         Wd.player.hp = Wd.player.maxHp;

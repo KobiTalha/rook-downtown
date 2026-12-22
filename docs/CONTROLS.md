@@ -18,22 +18,25 @@
 
 ### Character Select Screen
 
-- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, and **HANNA**
-- `↑` / `↓` (or `W` / `S`) or click the bottom stage bar: Choose starting stage (**Stage 1: City in the Sea**, **Stage 2: Jurassic Highway**, or **Stage 3: Swamp Citadel**)
-- `Enter` / `Space` / Click selected card: Start game
+- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, and unlockable **CYBER-ROOK** (unlocks on Victory or `15,000+` score)
+- `Q` / `Tab` or click `MODE` pill: Switch between **ARCADE**, **BOSS RUSH**, and **ENDLESS**
+- `E` or click `DIFF` pill: Switch between **EASY**, **ARCADE**, and **MANIAC**
+- `↑` / `↓` (or `W` / `S`) or click the stage pill: Choose starting stage in Arcade Mode
+- `Enter` / `Space` / Double-tap selected card: Start game
 
 ---
 
-## Combat Move List (Stages 1 & 3)
+## Combat Move List (Stages 1, 3, 4, Boss Rush & Endless)
 
 - **4-Hit Combo:** Tap `J`/`Z`/`X` four times rapidly — the 4th hit is a heavy knockdown finisher.
-- **Blitz Dash Attack:** Double-tap `←`/`→` (or `A`/`D`) to dash, then press Attack to launch a lunging flying kick that knocks enemies across the screen.
+- **Blitz Dash Attack:** Double-tap `←`/`→` (or `A`/`D`) to dash, then press Attack — or tap `DASH` on mobile.
 - **Jump Kick:** Press `Space`/`K` to jump, then press Attack in midair for a diving kick.
-- **Grab, Knee Bash & Bowling Throw:** Walk directly into a standing human enemy (while unarmed) to clinch-grab them.
-  - Press Attack with no direction for quick knee strikes.
-  - Hold `←` or `→` + Attack to **throw them into other enemies**, bowling down everyone in their path!
-- **Desperation Special (`L` / `Shift`):** Unleashes an invincible 360° crowd-clearing special (*Cyclone Kick*, *Tiger Uppercut*, or *Tempest Spin*). Costs 10 HP (never reduces you below 1 HP).
-- **Weapons & Interactive Props:** Smash oil barrels, crates, flaming TNT barrels, parked cars, and fire hydrants (pressurized water geyser blasts enemies!):
+- **Grab, Knee Bash & Bowling Throw:** Walk directly into a standing human enemy (while unarmed) to clinch-grab them. Press Attack for knee strikes, or hold `←`/`→` + Attack to bowl them into other enemies!
+- **Lift & Throw Crates/Barrels:** Press `E` (or hold `Up + Hit` on keyboard or mobile thumbstick) next to a crate or barrel to lift it overhead, then press Hit to hurl it into enemies!
+- **RAGE / OVERDRIVE:** Land combos to fill the `RAGE` bar to 100%, then press `E` (or `SPEC` on mobile/keyboard) for 8 seconds of fire aura, **1.75× power**, **1.25× speed**, and **0-HP-cost specials**!
+- **Friendly Triceratops Stampede:** Smash locked **DINO Cages** to unleash a charging Triceratops across the entire screen!
+- **Desperation Special (`L` / `Shift`):** Invincible 360° crowd-clearing special (*Cyclone Kick*, *Tiger Uppercut*, *Tempest Spin*, or *Plasma Nova*).
+- **Weapons & Interactive Props:** Smash oil barrels, crates, flaming TNT barrels, parked cars, dino cages, and fire hydrants (pressurized water geyser blasts enemies!):
   - **Steel Pipe:** Long reach, heavy knockback (8 hits)
   - **Combat Knife:** Fast close-range slashes (8 hits)
   - **Magnum .44:** High-power handgun across the lane (6 shots)
@@ -44,13 +47,13 @@
 
 ---
 
-## Special Stages & Hall of Fame
+## Special Modes, Gold Shop & Shareable Scorecard
 
-- **Bonus Stage — Smash The Car!:** Wreck the Syndicate muscle car within 30 seconds for massive bonus points and **+1 Extra Life**.
-- **Stage 2 — 1953 Turbo Cadillac:** Steer with `WASD`/Arrows or Thumbstick, shoot with `HIT`, hop obstacles with `JUMP`, and unleash **Turbo Ram** with `SPEC`/`DASH`.
-- **Stage 3 — Subway Express:** Battle across the roof of a speeding midnight train and face the flamethrower-wielding **Iron Conductor**.
-- **Boss Intro Dialogues:** Tap the screen or press `Enter`/`Space`/`HIT` to skip straight into the boss battle.
-- **3-Letter Hall of Fame:** Qualifying scores open the classic `AAA` initials screen — use Arrow keys/typing on desktop or tap the `^`/`V` arrows and `SAVE SCORE` on mobile.
+- **Gold Garage Mini-Shop:** Between Arcade stages, spend Gold earned from enemies and treasures on **Full BBQ Feast**, **Turbo Gloves (+18% Power)**, **Bazooka Crate**, or **Extra Life (+1UP)**.
+- **Bonus Stage — Smash The Car!:** Wreck the Syndicate muscle car within 30 seconds for massive bonus points, Gold, and **+1 Extra Life**.
+- **Boss Rush:** Timed 3-boss gauntlet (*Vice The Butcher → Iron Conductor → Rex-Mech Alpha*) with speedrun bonus.
+- **Endless Survival:** Unlimited escalating waves with supply drops, Triceratops cages, and a Boss every 4th wave.
+- **Shareable Arcade Scorecard:** Click **DOWNLOAD SCORECARD** on Game Over or Victory to save an 800×420 PNG arcade card and copy your score challenge!
 
 ---
 

@@ -524,6 +524,36 @@ window.ROOK = window.ROOK || {};
       const t = now();
       tone(233, t, 0.45, 'sawtooth', 0.16);
       tone(294, t, 0.45, 'sawtooth', 0.14);
+    },
+    thunder() {
+      const t = now();
+      noise(t, 0.9, 0.34, 420, 'lowpass');
+      tone(75, t, 0.65, 'sawtooth', 0.22, null, null, 28);
+    },
+    rage() {
+      const t = now();
+      [330, 440, 554, 659, 880].forEach((f, i) => tone(f, t + i * 0.045, 0.24, 'sawtooth', 0.15, null, null, f * 1.15));
+      noise(t, 0.32, 0.24, 1800, 'bandpass');
+    },
+    stampede() {
+      const t = now();
+      [0, 0.14, 0.28, 0.42].forEach((o) => {
+        tone(110, t + o, 0.11, 'sine', 0.3, null, null, 42);
+        noise(t + o, 0.08, 0.2, 550, 'lowpass');
+      });
+      tone(145, t + 0.05, 0.45, 'sawtooth', 0.2, null, null, 72);
+    },
+    lift() {
+      tone(180, now(), 0.12, 'triangle', 0.14, null, null, 340);
+    },
+    buy() {
+      const t = now();
+      tone(988, t, 0.08, 'square', 0.12);
+      tone(1318, t + 0.08, 0.16, 'square', 0.12);
+    },
+    unlock() {
+      const t = now();
+      [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(mf(n), t + i * 0.07, 0.22, 'square', 0.14));
     }
   };
 })(window.ROOK);
