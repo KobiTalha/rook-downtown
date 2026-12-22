@@ -703,7 +703,7 @@ window.ROOK = window.ROOK || {};
     p.flash = Math.max(0, p.flash - dt);
     p.comboWindow = Math.max(0, p.comboWindow - dt);
 
-    // Double-tap left/right dash detector
+    // Double-tap left/right dash detector + mobile thumbstick outer-rim sprint
     if (input.tapDir !== 0) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
         p.dashing = true;
@@ -714,7 +714,30 @@ window.ROOK = window.ROOK || {};
       p.lastTapDir = input.tapDir;
       p.lastTapTime = Wd.time;
     }
-    if (input.dx === 0 || Math.sign(input.dx) !== p.dashDir) p.dashing = false;
+    if (input.touchSprint && Math.abs(input.dx) > 0.7) {
+      p.dashing = true;
+      p.dashDir = Math.sign(input.dx);
+    } else if (input.dx === 0 || Math.sign(input.dx) !== p.dashDir) {
+      p.dashing = false;
+    }
+
+    // One-tap mobile DASH / BLITZ KICK button
+    if (input.dashPressed && p.y <= 0 && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'dashAttack' && p.state !== 'throw') {
+      if (p.grabTarget) {
+        if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
+        p.grabTarget = null;
+      }
+      if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
+      p.state = 'dashAttack';
+      p.stateT = 0.38;
+      p.vx = p.facing * (p.hero.speed * 1.85);
+      p.vy = 220;
+      p.hitDealt = false;
+      p.dashing = false;
+      dust(p.x, p.z, 8);
+      R.Audio.dash();
+      popup(p.x, p.z - 105, 'BLITZ KICK!', '#fbbf24', 2);
+    }
 
     // Special move trigger
     if (input.specialPressed) triggerPlayerSpecial(p);
@@ -1165,8 +1188,8 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Nitro ram boost (Special or Attack)
-    if (input.specialPressed && c.nitro >= 35 && c.boostT <= 0) {
+    // Nitro ram boost (Special or mobile DASH)
+    if ((input.specialPressed || input.dashPressed) && c.nitro >= 35 && c.boostT <= 0) {
       c.boostT = 1.45;
       c.nitro -= 35;
       c.invuln = Math.max(c.invuln, 1.5);

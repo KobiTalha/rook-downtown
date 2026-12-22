@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.1.0 — 2026-12-22
+
+- Full mobile landscape & multi-touch arcade controller upgrade:
+  - `100dvh` + `visualViewport` + notch safe-area (`env(safe-area-inset-*)`) layout with pull-to-refresh prevention
+  - Portrait **GO LANDSCAPE** launcher (fullscreen + `screen.orientation.lock('landscape')` where supported) and a dedicated docked portrait **Arcade Gamepad Deck** below the 16:9 screen
+  - True multi-touch `pointerId` capture on every control with subtle haptic feedback
+  - 8-way analog virtual thumbstick with outer-rim sprint glow + 4-button Capcom action cluster (**`HIT`** with hold-to-combo, **`JUMP`**, one-tap **`DASH`** Blitz Kick / Turbo Ram, **`SPEC`**)
+  - Menu-aware overlay (auto-hides combat buttons on Title & Character Select screens)
+  - Compact top-right mobile utility pills (`SFX`, `FULL`, `II`) stacked in the landscape margin plus a manual `TOUCH: AUTO/ON/OFF` toggle
+
 ## v2.0.0 — 2026-12-21
 
 - Rebuilt into **ROOK: DINO STREETS**, a 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*

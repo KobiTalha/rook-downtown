@@ -3,16 +3,27 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0f1c">
 <title>ROOK: DINO STREETS — 16-Bit Arcade Beat-'Em-Up</title>
 <meta name="description" content="A Cadillacs and Dinosaurs inspired 2.5D retro arcade beat-'em-up in pure HTML5 Canvas and WebAudio. 3 heroes, 3 stages, 1953 Turbo Cadillac rampage, weapons, dinosaurs, and bosses.">
 <meta property="og:title" content="ROOK: DINO STREETS — 16-Bit Arcade Beat-'Em-Up">
-<meta property="og:description" content="Play a 2.5D Cadillacs & Dinosaurs inspired retro arcade brawler directly in your browser — zero install, zero dependencies.">
+<meta property="og:description" content="Play a 2.5D Cadillacs & Dinosaurs inspired retro arcade brawler directly in your browser — desktop, mobile landscape, and touch controls.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='34' fill='%23fde047'%3ER%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div class="shell">
-  <div class="stage">
+<div class="shell" id="shell">
+  <!-- Portrait rotate banner (shown on touch devices in portrait) -->
+  <div class="rotate-banner" id="rotateBanner">
+    <div class="rotate-text">↻ ROTATE PHONE TO LANDSCAPE FOR FULL ARCADE VIEW</div>
+    <button id="btnLandscape" type="button" class="btn-landscape">GO LANDSCAPE</button>
+  </div>
+
+  <!-- Game Stage -->
+  <div class="stage" id="stage">
     <div class="screen">
       <canvas id="game" aria-label="ROOK: DINO STREETS 2.5D arcade beat-'em-up game"></canvas>
       <div id="fallback">
@@ -20,27 +31,55 @@
         <p id="fallbackMsg">LOADING ARCADE ROM…</p>
       </div>
       <div class="crt" id="crt"></div>
-      <div class="touch" id="touch">
-        <div class="tpad" id="tPad"><div class="tknob" id="tKnob"></div></div>
-        <div class="tbtn" id="tJump">JUMP</div>
-        <div class="tbtn" id="tSpec">SPEC</div>
-        <div class="tbtn" id="tAtk">HIT</div>
-        <div class="tbtn" id="tPause">II</div>
-      </div>
     </div>
   </div>
-  <div id="rotate">↻ ROTATE YOUR PHONE TO LANDSCAPE FOR THE FULL ARCADE VIEW</div>
-  <div class="bar">
+
+  <!-- Desktop keyboard bar -->
+  <div class="bar" id="desktopBar">
     <div>
       <b>WASD/ARROWS</b> move (2× dash) · <b>J/Z/X</b> hit/grab/pickup · <b>SPACE/K</b> jump · <b>L/SHIFT</b> special · <b>P</b> pause · <b>M</b> mute · <b>C</b> CRT · <b>F</b> full
     </div>
     <div class="btns">
+      <button id="btnTouch" type="button">TOUCH: AUTO</button>
       <button id="btnMute" type="button">SOUND: ON</button>
       <button id="btnCrt" type="button">CRT: ON</button>
       <button id="btnFull" type="button">FULLSCREEN</button>
     </div>
   </div>
+
+  <!-- Mobile / Touch Controller Overlay (full-viewport in landscape, docked deck in portrait) -->
+  <div class="touch-layer" id="touchLayer" aria-label="Touch arcade controls">
+    <!-- Top-right quick utility pills (always accessible in mobile landscape/portrait) -->
+    <div class="touch-top-bar">
+      <button class="tmini" id="tMute" type="button" aria-label="Toggle Sound">SFX</button>
+      <button class="tmini" id="tFull" type="button" aria-label="Toggle Fullscreen Landscape">FULL</button>
+      <button class="tmini" id="tPause" type="button" aria-label="Pause Game">II</button>
+    </div>
+
+    <!-- Left thumbstick zone -->
+    <div class="touch-left">
+      <div class="tpad" id="tPad" role="application" aria-label="8-way movement thumbstick">
+        <div class="tpad-ring"></div>
+        <span class="tdir tdir-u">▲</span>
+        <span class="tdir tdir-d">▼</span>
+        <span class="tdir tdir-l">◀</span>
+        <span class="tdir tdir-r">▶</span>
+        <div class="tknob" id="tKnob"></div>
+      </div>
+    </div>
+
+    <!-- Right 4-button Capcom-style arcade action cluster -->
+    <div class="touch-right">
+      <div class="tcluster">
+        <button class="tbtn tbtn-spec" id="tSpec" type="button">SPEC</button>
+        <button class="tbtn tbtn-dash" id="tDash" type="button">DASH</button>
+        <button class="tbtn tbtn-jump" id="tJump" type="button">JUMP</button>
+        <button class="tbtn tbtn-atk" id="tAtk" type="button">HIT</button>
+      </div>
+    </div>
+  </div>
 </div>
+
 <script defer src="js/config.js"></script>
 <script defer src="js/audio.js"></script>
 <script defer src="js/stages.js"></script>

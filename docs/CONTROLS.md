@@ -51,7 +51,16 @@
 
 ---
 
-## Mobile Touch & Gamepad
+## Mobile Landscape, Touch & Gamepad
 
-- **Touch devices** automatically display a virtual 8-way thumbstick on the bottom-left and `HIT`, `JUMP`, `SPEC`, and Pause (`II`) buttons on the right.
-- **Gamepads** (Xbox / PlayStation / USB arcade sticks) work automatically via the browser Gamepad API: Left Stick / D-Pad to move, `X`/`B` to hit, `A` to jump, `Y`/`RB` for special, `Start` to pause.
+- **Landscape Mode (Recommended):** Rotate your phone horizontally — or tap **GO LANDSCAPE** from portrait mode (requests fullscreen + locks landscape on supported Android browsers) — for a full-height 16:9 arcade view with notch/safe-area awareness (`100dvh`).
+- **Portrait Mode:** Playable immediately with a dedicated **Arcade Gamepad Deck** docked cleanly below the 16:9 screen (zero overlap over gameplay).
+- **Multi-Touch Virtual Controller:**
+  - **Left Thumbstick:** 8-way analog movement; push to the outer rim to **sprint** (cyan ring glow).
+  - **`HIT` (Gold):** Tap for 4-hit combos / pick up weapons / shoot, or **hold** for automatic rapid combos & Cadillac fire.
+  - **`JUMP` (Green):** Jump / Jump Kick / Cadillac hydraulic hop.
+  - **`DASH` (Orange):** Instant one-tap **Blitz Kick** (or **Turbo Ram** in Stage 2 Cadillac mode).
+  - **`SPEC` (Cyan):** Invincible 360° **Desperation Special** (or **Turbo Ram**).
+  - **Quick Pills (`SFX`, `FULL`, `II`):** Always accessible for Mute, Fullscreen Landscape, and Pause.
+  - Combat controls auto-hide on Title and Character Select menus so tapping hero cards and the stage selector is unobstructed. You can also toggle touch controls manually with the desktop **`TOUCH: AUTO`** button.
+- **Gamepads** (Xbox / PlayStation / USB arcade sticks) work automatically via the browser Gamepad API: Left Stick / D-Pad to move, `X`/`B` to hit, `A` to jump, `Y`/`RB` for special, `LB` for dash, `Start` to pause.

@@ -1,8 +1,8 @@
 'use strict';
 /* ==========================================================================
    ROOK — DOWNTOWN: DINO STREETS
-   Main Loop, Unified Input (Keyboard + Gamepad + Mobile Touch),
-   Responsive Canvas Scaling, Visibility Auto-Pause & UI Controls
+   Main Loop, Unified Input (Keyboard + Gamepad + Multi-Touch Mobile),
+   Landscape Fullscreen Lock, VisualViewport Responsive Scaling & Auto-Pause
    ========================================================================== */
 (function (R) {
   const { W, H } = R;
@@ -20,6 +20,31 @@
   const ctx = canvas.getContext('2d', { alpha: false });
   R.Renderer.init(ctx);
 
+  // Touch capability detection + optional user override ('auto' | 'on' | 'off')
+  let touchMode = R.store.get('rook_touch_mode', 'auto');
+  let detectedTouch =
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0 ||
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+  function isTouchActive() {
+    if (touchMode === 'on') return true;
+    if (touchMode === 'off') return false;
+    return detectedTouch;
+  }
+
+  function applyTouchClass() {
+    document.body.classList.toggle('touch', isTouchActive());
+    const btnTouch = document.getElementById('btnTouch');
+    if (btnTouch) btnTouch.textContent = 'TOUCH: ' + touchMode.toUpperCase();
+  }
+
+  function haptic(ms) {
+    try {
+      if (navigator.vibrate) navigator.vibrate(ms || 10);
+    } catch (_) {}
+  }
+
   function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
@@ -28,48 +53,94 @@
   }
 
   function layout() {
-    const stage = document.querySelector('.stage');
-    const bar = document.querySelector('.bar');
-    const rot = document.getElementById('rotate');
+    const stage = document.getElementById('stage');
+    const bar = document.getElementById('desktopBar');
+    const rot = document.getElementById('rotateBanner');
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    const isPortrait = vh > vw;
+    const touchOn = isTouchActive();
+
     const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight + 10 : 0;
-    const rotH = rot && getComputedStyle(rot).display !== 'none' ? 28 : 0;
-    const availW = Math.max(280, window.innerWidth - 16);
-    const availH = Math.max(180, window.innerHeight - 16 - barH - rotH);
+    const rotH = rot && getComputedStyle(rot).display !== 'none' ? rot.offsetHeight + 10 : 0;
+    // In portrait touch mode, reserve comfortable vertical height for the docked controller deck below
+    const deckReserve = touchOn && isPortrait ? Math.max(195, Math.min(270, vh * 0.34)) : 0;
+    const padX = touchOn && !isPortrait && vh <= 540 ? 4 : 14;
+    const padY = touchOn && !isPortrait && vh <= 540 ? 4 : 14;
+
+    const availW = Math.max(260, vw - padX);
+    const availH = Math.max(150, vh - padY - barH - rotH - deckReserve);
     const w = Math.min(availW, (availH * 16) / 9, 1180);
-    stage.style.width = w + 'px';
-    stage.style.height = (w * 9) / 16 + 'px';
+
+    stage.style.width = Math.floor(w) + 'px';
+    stage.style.height = Math.floor((w * 9) / 16) + 'px';
     stage.style.maxWidth = 'none';
     stage.style.maxHeight = 'none';
   }
 
+  applyTouchClass();
   fitCanvas();
   layout();
-  window.addEventListener('resize', () => {
+
+  const relayout = () => {
     fitCanvas();
     layout();
-  });
-  window.addEventListener('orientationchange', () =>
-    setTimeout(() => {
-      fitCanvas();
-      layout();
-    }, 80)
+  };
+  window.addEventListener('resize', relayout);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);
+  window.addEventListener('orientationchange', () => setTimeout(relayout, 100));
+  document.addEventListener('fullscreenchange', () => setTimeout(relayout, 80));
+
+  // Auto-enable touch controls immediately if any touch pointer interacts with the page
+  window.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.pointerType === 'touch' && !detectedTouch) {
+        detectedTouch = true;
+        applyTouchClass();
+        relayout();
+      }
+    },
+    { passive: true }
   );
-  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
-    document.body.classList.add('touch');
-  }
+
+  // Prevent browser pull-to-refresh / accidental page bounce during mobile play
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      e.preventDefault();
+    },
+    { passive: false }
+  );
 
   /* ------------------------------------------------------------------------
-     INPUT MANAGER (Keyboard + Virtual Touch + Gamepad)
+     INPUT MANAGER (Keyboard + Multi-Touch Virtual Gamepad + Gamepad API)
      ------------------------------------------------------------------------ */
   const keys = Object.create(null);
-  const touch = { dx: 0, dz: 0, attack: false, jump: false, special: false };
-  const queued = { attack: false, jump: false, special: false, tapDir: 0 };
+  const touch = {
+    dx: 0,
+    dz: 0,
+    sprint: false,
+    attackHeld: false,
+    attackHoldTimer: 0,
+    jump: false,
+    special: false
+  };
+  const queued = { attack: false, jump: false, special: false, dash: false, tapDir: 0 };
   let prevPadButtons = [];
 
-  function clearKeys() {
+  function clearInputs() {
     for (const k in keys) keys[k] = false;
     touch.dx = 0;
     touch.dz = 0;
+    touch.sprint = false;
+    touch.attackHeld = false;
+    touch.attackHoldTimer = 0;
+    const knobEl = document.getElementById('tKnob');
+    const padEl = document.getElementById('tPad');
+    if (knobEl) knobEl.style.transform = 'translate(0px,0px)';
+    if (padEl) padEl.classList.remove('active', 'dashing');
   }
 
   function togglePause() {
@@ -122,7 +193,6 @@
 
     const Wd = R.World;
 
-    // Global utility hotkeys
     if (e.code === 'KeyM') {
       toggleMuteUI();
       return;
@@ -132,7 +202,7 @@
       return;
     }
     if (e.code === 'KeyF') {
-      toggleFullscreen();
+      toggleFullscreen(false);
       return;
     }
     if (e.code === 'KeyP' || e.code === 'Escape') {
@@ -140,7 +210,6 @@
       return;
     }
 
-    // Menu navigation
     if (Wd.state === 'select') {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         Wd.heroIdx = (Wd.heroIdx + R.HEROES.length - 1) % R.HEROES.length;
@@ -206,19 +275,19 @@
     keys[e.code] = false;
   });
 
-  // Auto-pause and release stuck keys when switching tabs or losing focus
+  // Auto-pause and clear stuck inputs when switching tabs or minimizing
   window.addEventListener('blur', () => {
-    clearKeys();
+    clearInputs();
     if (R.World.state === 'playing') togglePause();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      clearKeys();
+      clearInputs();
       if (R.World.state === 'playing') togglePause();
     }
   });
 
-  // Canvas pointer click/tap: handles Title start + Character Select card & stage bar clicks
+  // Canvas pointer click/tap: handles Title start + Character Select card & stage bar taps
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -227,13 +296,13 @@
       const rect = canvas.getBoundingClientRect();
       const cx = ((e.clientX - rect.left) / rect.width) * W;
       const cy = ((e.clientY - rect.top) / rect.height) * H;
-      // Clicked Starting Stage Selector bar?
-      if (cy >= 450 && cy <= 496 && cx >= W / 2 - 275 && cx <= W / 2 + 275) {
+      if (cy >= 448 && cy <= 500 && cx >= W / 2 - 280 && cx <= W / 2 + 280) {
         Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
         R.Audio.select();
+        haptic(8);
         return;
       }
-      if (cy >= 100 && cy <= 445) {
+      if (cy >= 98 && cy <= 445) {
         const cardW = 264;
         const gap = 28;
         const startX = (W - (cardW * 3 + gap * 2)) / 2;
@@ -241,10 +310,12 @@
           const x0 = startX + i * (cardW + gap);
           if (cx >= x0 && cx <= x0 + cardW) {
             if (Wd.heroIdx === i) {
+              haptic(14);
               confirmScreenAction();
             } else {
               Wd.heroIdx = i;
               R.Audio.select();
+              haptic(8);
             }
             return;
           }
@@ -252,42 +323,63 @@
       }
       confirmScreenAction();
     } else if (Wd.state !== 'playing') {
+      haptic(10);
       confirmScreenAction();
     }
   });
 
-  // Mobile Virtual Touch Controls (8-way D-Pad + Attack / Jump / Special / Pause)
+  /* ------------------------------------------------------------------------
+     TRUE MULTI-TOUCH VIRTUAL CONTROLLER (Independent pointerId per control)
+     ------------------------------------------------------------------------ */
   function bindTouchBtn(id, onDown, onUp) {
     const el = document.getElementById(id);
     if (!el) return;
-    const start = (e) => {
+    let activeId = null;
+
+    el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (activeId !== null) return;
+      activeId = e.pointerId;
+      try {
+        if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+      } catch (_) {}
       el.classList.add('on');
       R.Audio.init();
+      haptic(10);
       onDown();
-    };
-    const end = (e) => {
+    });
+
+    const release = (e) => {
+      if (e.pointerId !== activeId) return;
       e.preventDefault();
+      activeId = null;
       el.classList.remove('on');
       if (onUp) onUp();
     };
-    el.addEventListener('pointerdown', start);
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('pointerleave', end);
+
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', () => {
+      if (activeId !== null) {
+        activeId = null;
+        el.classList.remove('on');
+        if (onUp) onUp();
+      }
+    });
   }
 
-  // Virtual thumbstick pad
+  // 8-Way Virtual Analog Thumbstick (with outer-rim sprint + multi-touch pointer capture)
   const padEl = document.getElementById('tPad');
   const knobEl = document.getElementById('tKnob');
   if (padEl && knobEl) {
     let padPointer = null;
+
     const updatePad = (clientX, clientY) => {
       const r = padEl.getBoundingClientRect();
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
-      const maxR = r.width * 0.42;
+      const maxR = r.width * 0.4;
       let dx = clientX - cx;
       let dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
@@ -296,42 +388,61 @@
         dy = (dy / dist) * maxR;
       }
       knobEl.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
-      touch.dx = Math.abs(dx) > 10 ? dx / maxR : 0;
-      touch.dz = Math.abs(dy) > 10 ? dy / maxR : 0;
+      const dead = maxR * 0.16;
+      const nx = Math.abs(dx) > dead ? dx / maxR : 0;
+      const ny = Math.abs(dy) > dead ? dy / maxR : 0;
+      touch.dx = nx;
+      touch.dz = ny;
+      touch.sprint = Math.abs(nx) >= 0.86;
+      padEl.classList.toggle('dashing', touch.sprint);
     };
+
     padEl.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      if (padPointer !== null) return;
       R.Audio.init();
       padPointer = e.pointerId;
-      if (padEl.setPointerCapture) padEl.setPointerCapture(e.pointerId);
+      padEl.classList.add('active');
+      try {
+        if (padEl.setPointerCapture) padEl.setPointerCapture(e.pointerId);
+      } catch (_) {}
       updatePad(e.clientX, e.clientY);
     });
+
     padEl.addEventListener('pointermove', (e) => {
       if (e.pointerId !== padPointer) return;
       e.preventDefault();
       updatePad(e.clientX, e.clientY);
     });
+
     const resetPad = (e) => {
-      if (e.pointerId !== padPointer) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== padPointer) return;
       padPointer = null;
       touch.dx = 0;
       touch.dz = 0;
+      touch.sprint = false;
+      padEl.classList.remove('active', 'dashing');
       knobEl.style.transform = 'translate(0px,0px)';
     };
+
     padEl.addEventListener('pointerup', resetPad);
     padEl.addEventListener('pointercancel', resetPad);
+    padEl.addEventListener('lostpointercapture', () => resetPad(null));
   }
 
+  // 4-Button Capcom Action Cluster + Top Utility Buttons
   bindTouchBtn(
     'tAtk',
     () => {
-      touch.attack = true;
+      touch.attackHeld = true;
+      touch.attackHoldTimer = 0.22;
       queued.attack = true;
       if (R.World.state !== 'playing') confirmScreenAction();
     },
     () => {
-      touch.attack = false;
+      touch.attackHeld = false;
+      touch.attackHoldTimer = 0;
     }
   );
   bindTouchBtn(
@@ -345,6 +456,12 @@
     }
   );
   bindTouchBtn(
+    'tDash',
+    () => {
+      queued.dash = true;
+    }
+  );
+  bindTouchBtn(
     'tSpec',
     () => {
       touch.special = true;
@@ -355,20 +472,30 @@
     }
   );
   bindTouchBtn('tPause', () => togglePause());
+  bindTouchBtn('tMute', () => toggleMuteUI());
+  bindTouchBtn('tFull', () => toggleFullscreen(true));
 
   /* ------------------------------------------------------------------------
-     TOOLBAR BUTTONS + PERSISTENT CRT & AUDIO PREFERENCES
+     TOOLBAR + LANDSCAPE FULLSCREEN LOCK + PERSISTENT SETTINGS
      ------------------------------------------------------------------------ */
   const btnMute = document.getElementById('btnMute');
   const btnCrt = document.getElementById('btnCrt');
   const btnFull = document.getElementById('btnFull');
+  const btnTouch = document.getElementById('btnTouch');
+  const btnLandscape = document.getElementById('btnLandscape');
+  const tMute = document.getElementById('tMute');
   const crtEl = document.getElementById('crt');
 
   function syncToolbarUI() {
     if (btnMute) btnMute.textContent = 'SOUND: ' + (R.Audio.muted ? 'OFF' : 'ON');
+    if (tMute) {
+      tMute.textContent = R.Audio.muted ? 'MUTE' : 'SFX';
+      tMute.classList.toggle('muted', R.Audio.muted);
+    }
     const crtOff = R.store.get('rook_crt_off', '0') === '1';
     if (crtEl) crtEl.classList.toggle('off', crtOff);
     if (btnCrt) btnCrt.textContent = 'CRT: ' + (crtOff ? 'OFF' : 'ON');
+    applyTouchClass();
   }
 
   function toggleMuteUI() {
@@ -383,37 +510,90 @@
     syncToolbarUI();
   }
 
-  function toggleFullscreen() {
-    const el = document.querySelector('.stage');
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (el && el.requestFullscreen) el.requestFullscreen();
+  async function toggleFullscreen(lockLandscape) {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (_) {}
+      try {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      } catch (_) {}
+      return;
+    }
+
+    // Request fullscreen on root document so mobile touch controls stay visible inside fullscreen!
+    const target = isTouchActive() ? document.documentElement : document.getElementById('stage');
+    try {
+      if (target.requestFullscreen) await target.requestFullscreen();
+      else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+    } catch (_) {}
+
+    if (lockLandscape || isTouchActive()) {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {
+        // iOS Safari does not allow programmatic orientation lock; user rotates physically
+      }
+    }
+    setTimeout(relayout, 120);
   }
 
   if (btnMute) btnMute.onclick = toggleMuteUI;
   if (btnCrt) btnCrt.onclick = toggleCrtUI;
-  if (btnFull) btnFull.onclick = toggleFullscreen;
+  if (btnFull) btnFull.onclick = () => toggleFullscreen(false);
+  if (btnLandscape) {
+    btnLandscape.onclick = () => {
+      R.Audio.init();
+      haptic(12);
+      toggleFullscreen(true);
+    };
+  }
+  if (btnTouch) {
+    btnTouch.onclick = () => {
+      const order = ['auto', 'on', 'off'];
+      touchMode = order[(order.indexOf(touchMode) + 1) % order.length];
+      R.store.set('rook_touch_mode', touchMode);
+      syncToolbarUI();
+      relayout();
+    };
+  }
   syncToolbarUI();
 
   /* ------------------------------------------------------------------------
      POLL GAMEPAD + MERGE INPUTS EACH FRAME
      ------------------------------------------------------------------------ */
-  function readInput() {
+  function readInput(dt) {
     let dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let dz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
     if (touch.dx !== 0) dx = touch.dx;
     if (touch.dz !== 0) dz = touch.dz;
 
+    // Hold-to-combo / auto-fire comfort for mobile thumbs on HIT button
+    if (touch.attackHeld && R.World.state === 'playing') {
+      touch.attackHoldTimer -= dt;
+      if (touch.attackHoldTimer <= 0) {
+        queued.attack = true;
+        touch.attackHoldTimer = 0.21;
+      }
+    }
+
     let attackPressed = queued.attack;
     let jumpPressed = queued.jump;
     let specialPressed = queued.special;
+    let dashPressed = queued.dash;
     const tapDir = queued.tapDir;
 
     queued.attack = false;
     queued.jump = false;
     queued.special = false;
+    queued.dash = false;
     queued.tapDir = 0;
 
-    // Optional Gamepad API support (Xbox / PlayStation / USB arcade stick)
+    // Gamepad API support
     try {
       const pads = navigator.getGamepads ? navigator.getGamepads() : [];
       const gp = pads && pads[0];
@@ -427,12 +607,22 @@
         if (just(2) || just(1)) attackPressed = true;
         if (just(0)) jumpPressed = true;
         if (just(3) || just(5)) specialPressed = true;
+        if (just(4)) dashPressed = true;
         if (just(9)) togglePause();
         prevPadButtons = gp.buttons.map((b) => !!b.pressed);
       }
     } catch (_) {}
 
-    return { dx, dz, attackPressed, jumpPressed, specialPressed, tapDir };
+    return {
+      dx,
+      dz,
+      attackPressed,
+      jumpPressed,
+      specialPressed,
+      dashPressed,
+      touchSprint: touch.sprint,
+      tapDir
+    };
   }
 
   /* ------------------------------------------------------------------------
@@ -446,12 +636,16 @@
     dt = Math.min(dt, 1 / 30);
 
     const Wd = R.World;
+    // Automatically hide combat touch overlay on Title & Character Select menus
+    const isMenu = Wd.state === 'title' || Wd.state === 'select';
+    document.body.classList.toggle('menu-screen', isMenu);
+
     if (Wd.hitStop > 0) {
       Wd.hitStop -= dt;
       dt *= 0.12;
     }
 
-    const input = readInput();
+    const input = readInput(dt);
     R.Engine.updateWorld(dt, input);
     R.Renderer.render();
 

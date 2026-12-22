@@ -11,8 +11,11 @@
 html,
 body {
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: radial-gradient(circle at 50% 18%, #1e2948 0%, #0a0f1c 64%, #03050a 100%);
   color: #e2e8f0;
   font-family: 'Courier New', Courier, monospace;
@@ -23,25 +26,64 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 8px;
-  gap: 8px;
+  padding:
+    max(6px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-left));
 }
 
 .shell {
+  position: relative;
   width: 100%;
+  height: 100%;
   max-width: 1180px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+}
+
+/* Rotate prompt banner (portrait mobile only) */
+.rotate-banner {
+  display: none;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 10px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: #bae6fd;
+  z-index: 12;
+}
+
+.btn-landscape {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  color: #0b1020;
+  border: none;
+  border-radius: 7px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+
+.btn-landscape:active {
+  transform: scale(0.96);
 }
 
 .stage {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: calc(100vh - 96px);
-  max-width: calc((100vh - 96px) * 16 / 9);
   border-radius: 14px;
   padding: 4px;
   background: linear-gradient(145deg, #3b5a8a, #10192b 45%, #7c2d12);
@@ -50,6 +92,7 @@ body {
     0 0 46px rgba(245, 130, 48, 0.2),
     inset 0 1px 1px rgba(255, 255, 255, 0.18);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .screen {
@@ -73,7 +116,7 @@ canvas {
   pointer-events: none;
   position: absolute;
   inset: 0;
-  opacity: 0.58;
+  opacity: 0.56;
   transition: opacity 0.2s;
   background: repeating-linear-gradient(
     to bottom,
@@ -101,6 +144,7 @@ canvas {
   border-radius: 10px;
   font-size: 12px;
   letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .bar b {
@@ -109,6 +153,7 @@ canvas {
 
 .btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -117,7 +162,7 @@ canvas {
   color: #dbeafe;
   border: 1px solid rgba(125, 211, 252, 0.42);
   border-radius: 8px;
-  padding: 5px 12px;
+  padding: 5px 11px;
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -132,55 +177,60 @@ canvas {
   background: #25456e;
 }
 
-/* Mobile Touch Overlay */
-.touch {
-  position: absolute;
+/* ==========================================================================
+   MOBILE & TOUCH CONTROLLER LAYER
+   - Landscape: full-viewport floating overlay in ergonomic thumb zones
+   - Portrait: dedicated gamepad deck docked below the 16:9 game screen
+   ========================================================================== */
+.touch-layer {
+  display: none;
+  position: fixed;
   inset: 0;
   pointer-events: none;
-  display: none;
+  z-index: 20;
 }
 
-body.touch .touch {
+body.touch .touch-layer {
   display: block;
 }
 
-.tpad {
-  position: absolute;
-  left: 18px;
-  bottom: 18px;
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.38);
-  background: rgba(10, 16, 30, 0.42);
-  pointer-events: auto;
-  touch-action: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.tknob {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgba(250, 204, 21, 0.72);
-  border: 2px solid rgba(255, 255, 255, 0.75);
+/* Hide combat stick/buttons during Title & Character Select so menu taps are 100% unobstructed */
+body.menu-screen .touch-left,
+body.menu-screen .touch-right {
+  opacity: 0;
   pointer-events: none;
+  transform: scale(0.92);
 }
 
-.tbtn {
-  position: absolute;
+.touch-left,
+.touch-right {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* Top-right compact utility pills (Sound / Fullscreen / Pause) */
+.touch-top-bar {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  display: flex;
+  gap: 7px;
   pointer-events: auto;
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.48);
-  background: rgba(10, 16, 30, 0.48);
-  color: #fff;
+  z-index: 25;
+}
+
+.tmini {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(148, 163, 184, 0.55);
+  background: rgba(8, 14, 28, 0.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: #e2e8f0;
   font-family: inherit;
   font-size: 11px;
-  font-weight: bold;
+  font-weight: 700;
   letter-spacing: 0.05em;
   display: flex;
   align-items: center;
@@ -188,40 +238,185 @@ body.touch .touch {
   touch-action: none;
 }
 
+.tmini.on,
+.tmini:active {
+  background: rgba(56, 189, 248, 0.62);
+  border-color: #7dd3fc;
+  color: #fff;
+}
+
+.tmini.muted {
+  border-color: rgba(248, 113, 113, 0.7);
+  color: #fca5a5;
+}
+
+/* Landscape floating thumb zones (respects notch & rounded-corner safe areas) */
+.touch-left {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+
+.touch-right {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+}
+
+/* 8-Way Virtual Analog Thumbstick */
+.tpad {
+  position: relative;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.52) 0%, rgba(7, 11, 22, 0.34) 100%);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+.tpad.active {
+  border-color: rgba(250, 204, 21, 0.78);
+}
+
+.tpad.dashing {
+  border-color: #38bdf8;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.55), inset 0 0 18px rgba(56, 189, 248, 0.25);
+}
+
+.tpad-ring {
+  position: absolute;
+  inset: 14px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.tdir {
+  position: absolute;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.32);
+  pointer-events: none;
+}
+
+.tdir-u { top: 6px; left: 50%; transform: translateX(-50%); }
+.tdir-d { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.tdir-l { left: 7px; top: 50%; transform: translateY(-50%); }
+.tdir-r { right: 7px; top: 50%; transform: translateY(-50%); }
+
+.tknob {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* 4-Button Capcom Arcade Action Cluster */
+.tcluster {
+  position: relative;
+  width: 176px;
+  height: 148px;
+}
+
+.tbtn {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.52);
+  background: rgba(10, 16, 30, 0.52);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  transition: transform 0.06s ease, background 0.08s ease;
+}
+
 .tbtn.on {
-  background: rgba(37, 99, 235, 0.72);
+  transform: scale(0.92);
 }
 
-#tAtk {
-  right: 18px;
-  bottom: 24px;
-  width: 74px;
-  height: 74px;
-  border-color: rgba(251, 191, 36, 0.78);
+/* Primary HIT button (bottom-right) */
+.tbtn-atk {
+  right: 0;
+  bottom: 6px;
+  width: 76px;
+  height: 76px;
+  font-size: 14px;
+  border-color: rgba(250, 204, 21, 0.88);
+  background: rgba(161, 98, 7, 0.45);
 }
 
-#tJump {
-  right: 102px;
-  bottom: 20px;
-  border-color: rgba(74, 222, 128, 0.75);
+.tbtn-atk.on {
+  background: rgba(234, 179, 8, 0.86);
+  color: #0b1020;
 }
 
-#tSpec {
-  right: 92px;
-  bottom: 94px;
+/* JUMP button (bottom-left of cluster) */
+.tbtn-jump {
+  left: 16px;
+  bottom: 0;
+  width: 64px;
+  height: 64px;
+  border-color: rgba(74, 222, 128, 0.85);
+  background: rgba(21, 128, 61, 0.42);
+}
+
+.tbtn-jump.on {
+  background: rgba(34, 197, 94, 0.84);
+  color: #052e16;
+}
+
+/* DASH / BLITZ button (top-right above HIT) */
+.tbtn-dash {
+  right: 6px;
+  top: 0;
   width: 56px;
   height: 56px;
-  border-color: rgba(34, 211, 238, 0.78);
+  font-size: 11px;
+  border-color: rgba(251, 146, 60, 0.85);
+  background: rgba(154, 52, 18, 0.45);
 }
 
-#tPause {
-  right: 14px;
-  top: 14px;
-  width: 42px;
-  height: 42px;
-  font-size: 13px;
+.tbtn-dash.on {
+  background: rgba(249, 115, 22, 0.86);
 }
 
+/* SPECIAL / TURBO button (top-left of cluster) */
+.tbtn-spec {
+  left: 28px;
+  top: 12px;
+  width: 58px;
+  height: 58px;
+  font-size: 11px;
+  border-color: rgba(34, 211, 238, 0.88);
+  background: rgba(8, 145, 178, 0.44);
+}
+
+.tbtn-spec.on {
+  background: rgba(34, 211, 238, 0.86);
+  color: #082f49;
+}
+
+/* Loading & Error fallback */
 #fallback {
   position: absolute;
   inset: 0;
@@ -248,33 +443,169 @@ body.touch .touch {
   letter-spacing: 0.08em;
 }
 
-#rotate {
-  display: none;
-  color: #94a3b8;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-align: center;
-}
+/* ==========================================================================
+   MOBILE LANDSCAPE OPTIMIZATION (short screens like 844x390, 667x375, etc.)
+   ========================================================================== */
+@media (max-height: 540px) and (orientation: landscape) {
+  body {
+    padding:
+      max(2px, env(safe-area-inset-top))
+      max(2px, env(safe-area-inset-right))
+      max(2px, env(safe-area-inset-bottom))
+      max(2px, env(safe-area-inset-left));
+  }
 
-@media (max-height: 500px) {
   .bar {
     display: none;
   }
+
   .stage {
-    max-height: calc(100vh - 16px);
-    max-width: calc((100vh - 16px) * 16 / 9);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .screen {
+    border-radius: 6px;
+  }
+
+  /* Stack utility pills vertically in the right margin so SCORE/HI HUD stays 100% clear */
+  .touch-top-bar {
+    flex-direction: column;
+    gap: 5px;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(6px, env(safe-area-inset-right));
+  }
+
+  .tmini {
+    min-width: 44px;
+    height: 28px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .tpad {
+    width: 112px;
+    height: 112px;
+  }
+
+  .tknob {
+    width: 44px;
+    height: 44px;
+  }
+
+  .tcluster {
+    width: 162px;
+    height: 136px;
+  }
+
+  .tbtn-atk {
+    width: 68px;
+    height: 68px;
+  }
+
+  .tbtn-jump {
+    width: 58px;
+    height: 58px;
+  }
+
+  .tbtn-spec,
+  .tbtn-dash {
+    width: 52px;
+    height: 52px;
+    font-size: 10px;
   }
 }
 
+/* ==========================================================================
+   MOBILE PORTRAIT MODE — Dedicated Arcade Controller Deck Below the Screen
+   (No buttons covering the 16:9 game screen!)
+   ========================================================================== */
 @media (orientation: portrait) {
-  body {
+  body.touch {
     justify-content: flex-start;
-    padding-top: 14px;
   }
-  body.touch #rotate {
-    display: block;
+
+  body.touch .shell {
+    justify-content: flex-start;
+    gap: 10px;
   }
-  .bar {
-    font-size: 11px;
+
+  body.touch .rotate-banner {
+    display: flex;
+  }
+
+  body.touch .bar {
+    display: none;
+  }
+
+  /* Turn touch-layer into a clean docked gamepad deck below the canvas */
+  body.touch .touch-layer {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 185px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px 8px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(12, 19, 36, 0.92), rgba(6, 10, 20, 0.98));
+    border: 1px solid rgba(94, 136, 178, 0.32);
+    border-radius: 14px;
+    pointer-events: auto;
+  }
+
+  body.touch.menu-screen .touch-left,
+  body.touch.menu-screen .touch-right {
+    opacity: 0.35;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  body.touch .touch-top-bar {
+    position: relative;
+    top: auto;
+    right: auto;
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  body.touch .touch-left {
+    position: absolute;
+    left: 14px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+  }
+
+  body.touch .touch-right {
+    position: absolute;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+
+  .tpad {
+    width: 118px;
+    height: 118px;
+  }
+
+  .tcluster {
+    width: 164px;
+    height: 142px;
+  }
+
+  .tbtn-atk {
+    width: 70px;
+    height: 70px;
+  }
+
+  .tbtn-jump {
+    width: 58px;
+    height: 58px;
+  }
+
+  .tbtn-spec,
+  .tbtn-dash {
+    width: 52px;
+    height: 52px;
+    font-size: 10px;
   }
 }
