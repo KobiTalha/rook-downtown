@@ -1,99 +1,93 @@
 <div align="center">
 
-![ROOK — DOWNTOWN](assets/banner.svg)
+![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK — DOWNTOWN
+# ROOK: DINO STREETS
 
-**A retro 16-bit side-scrolling action game in a single HTML file.**
-No build step. No dependencies. No install. Open it and play.
+**A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
+Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — open it or host it statically and play.
 
-![Single file](https://img.shields.io/badge/single--file-HTML-orange)
-![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![Platform](https://img.shields.io/badge/platform-browser-blue)
-![Controls](https://img.shields.io/badge/controls-keyboard%20%2B%20touch-purple)
+![Zero dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Architecture](https://img.shields.io/badge/engine-2.5D%20Canvas%20%2B%20WebAudio-orange)
+![Platform](https://img.shields.io/badge/platform-browser%20%28desktop%20%2B%20mobile%29-blue)
+![Controls](https://img.shields.io/badge/controls-keyboard%20%2B%20touch%20%2B%20gamepad-purple)
 
 </div>
 
 ---
 
-## ▶️ Play
+## Play
 
-Open `index.html` in any modern browser — that's it.
-
-Or serve it locally:
+Open `index.html` directly in any modern browser — or serve it locally / host on GitHub Pages:
 
 ```bash
 git clone https://github.com/KobiTalha/rook-downtown.git
 cd rook-downtown
 python3 -m http.server 8000
-# visit http://localhost:8000
+# open http://localhost:8000
 ```
 
-> **Tip:** hi-score saving uses `localStorage`, which needs a hosted origin
-> (http/https). Opening the file directly still plays fine — the score just
-> won't persist between sessions.
+> High scores and CRT/Sound preferences are persisted via `localStorage` when served over `http://` or `https://` (and degrade safely on `file://`).
 
-## 🎮 What is it?
+---
 
-You are **Rook**, running rooftops across a neon dusk city that slowly
-grades into night. Drones, crows, ground robots and helicopters hunt you
-sector by sector — survive, chain combos, grab pickups, and face the
-**boss gunship** every ~5,000 points.
+## Features
 
-## ✨ Features
-
-| Area | Details |
+| Area | Highlights |
 |---|---|
-| 🌆 World | 4-layer parallax neon city, dusk-to-night grading, fog, wet-road reflections |
-| 💥 Feel | Particles, screen shake, hit-stop, CRT toggle, vignette |
-| 👾 Enemies | 5 types — drone, crow, ground robot, turret, helicopter — plus an enraging boss gunship |
-| 🔥 Systems | Combo multiplier up to **×8**, adrenaline slow-mo, sector progression with heals |
-| 🎁 Pickups | Spread shot, rapid fire, shield, +30 HP |
-| 🎵 Audio | WebAudio 150 BPM NES-style chiptune + SFX, mute toggle |
-| 📱 Controls | Keyboard **and** mobile touch, fullscreen, pause |
-| 🏆 Score | Persistent local hi-score |
-| 🛡️ Robust | DPR-aware scaling, portrait letterbox with rotate hint, guarded storage/audio so it never blank-screens on phones |
+| **3 Playable Heroes** | **ROOK** (Blitz Speed / Cyclone Kick), **JACK** (Power Brawler / Tiger Uppercut), **HANNA** (Weapon Master / Tempest Spin) — each with distinct stats, palettes, and specials |
+| **True 2.5D Combat** | 8-direction movement (`X + Z` depth sorting), 4-hit melee combo, double-tap **Dash Attack**, **Jump Kick**, **Auto-Grab + Knee Bash / Bowling Throw**, and HP-cost **Desperation Special** |
+| **3 Full Arcade Stages** | **Stage 1:** *City in the Sea* (Downtown Neon Streets + Boss *Vice The Butcher*), **Stage 2:** *Jurassic Highway* (**1953 Turbo Cadillac Rampage** + Boss *War Rig Mk-IV*), **Stage 3:** *Swamp Citadel* (Prehistoric Ruins & Bio-Lab + Final Boss *Rex-Mech Alpha*) |
+| **Weapons & Pickups** | Smash oil barrels and crates for **Steel Pipe**, **Combat Knife**, **Magnum .44**, **Riot Shotgun**, **Dynamite**, **Roast BBQ / Burger / Cola** heals, and gold treasure |
+| **Enemies & Dinosaurs** | Street Punks, Knife Thugs, Armored Heavy Brawlers, Rifle Poachers, leaping **Velociraptors**, acid-spitting **Dilophosaurs**, plus 3 multi-phase bosses |
+| **Authentic Arcade HUD** | Hero portrait, segmented HP bar, **3 Lives + 2 Continues**, live enemy HP bar on hit, combo counter, flashing **`GO →`** wave indicator, and Starting Stage selector |
+| **WebAudio Synth** | 3 original 16-bit chiptune/FM arcade tracks (*Street*, *Highway*, *Boss*) + synthesized punches, clangs, gunshots, explosions, and dino roars |
+| **Controls & Polish** | Keyboard, **Gamepad API**, and Mobile Virtual Thumbstick + Touch Buttons, CRT scanlines toggle, fullscreen, auto-pause on tab switch |
 
-## 🕹️ Controls
+---
 
-| Action | Keyboard | Touch |
-|---|---|---|
-| Move | Arrow keys / A, D | On-screen buttons |
-| Jump | Space / W | On-screen button |
-| Shoot | J / X | On-screen button |
-| Adrenaline (slow-mo) | K / Shift | On-screen button |
-| Pause | P / Esc | HUD button |
-| Fullscreen | F | HUD button |
+## Controls
 
-Full details in [docs/CONTROLS.md](docs/CONTROLS.md).
+| Action | Keyboard | Touch | Gamepad |
+|---|---|---|---|
+| Move (8-way) / Steer Cadillac | `WASD` or Arrow Keys | Virtual Thumbstick | Left Stick / D-Pad |
+| Dash / Blitz Attack | Double-tap `←`/`→` or `A`/`D`, then Hit | — | — |
+| Attack / Pick Up / Throw / Shoot | `J`, `Z`, or `X` | `HIT` button | `X` / `B` |
+| Jump / Cadillac Hop | `Space` or `K` | `JUMP` button | `A` |
+| Desperation Special / Turbo Ram | `L` or `Shift` | `SPEC` button | `Y` / `RB` |
+| Pause / Resume | `P` or `Esc` | `II` button | `Start` |
+| Mute / CRT / Fullscreen | `M` / `C` / `F` | Toolbar buttons | — |
 
-## 🗂️ Project structure
+Full combat move list & boss tips in [docs/CONTROLS.md](docs/CONTROLS.md).
 
-```
+---
+
+## Project Structure
+
+```text
 rook-downtown/
-├── index.html          # the entire game — engine, art, audio, UI
+├── index.html          # Responsive arcade cabinet shell & script loader
+├── css/
+│   └── style.css       # Retro cabinet UI, CRT scanlines, mobile thumbstick
+├── js/
+│   ├── config.js       # Heroes, weapons, items, enemy/dino specs, 5x7 pixel font
+│   ├── audio.js        # Multi-track WebAudio arcade music & SFX synthesizer
+│   ├── stages.js       # Stage 1–3 layouts, props, camera-lock wave zones
+│   ├── entities.js     # 2.5D combat state machine, grab/throw, AI, Cadillac mode
+│   ├── renderer.js     # 3 parallax worlds, procedural sprites, HUD & screens
+│   └── game.js         # Main loop, keyboard/gamepad/touch input, auto-pause
 ├── assets/
-│   └── banner.svg      # title banner used in this README
+│   └── banner.svg      # Title banner artwork
 ├── docs/
-│   └── CONTROLS.md     # full control reference
+│   └── CONTROLS.md     # Complete move list and strategy guide
 ├── CHANGELOG.md
 └── LICENSE
 ```
 
-Everything — rendering, physics, enemy AI, procedural audio — lives in
-`index.html` on purpose: the whole game is one file you can send to a
-friend and it just runs.
+Classic deferred scripts (`window.ROOK` namespace) are used intentionally so the game works **both** over `file://` and on any static web host with zero build step.
 
-## 🛠️ Tech
+---
 
-- **Canvas 2D** rendering with device-pixel-ratio aware scaling
-- **WebAudio** procedural chiptune (no audio files)
-- Vanilla JavaScript, zero libraries, zero build tools
-
-## 📜 Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
-
-## 📄 License
+## License
 
 [MIT](LICENSE) — play it, fork it, remix it.
