@@ -297,6 +297,7 @@ body.menu-screen .touch-right {
 
 .touch-left,
 .touch-right {
+  opacity: var(--touch-opacity, 0.9);
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
@@ -348,6 +349,8 @@ body.menu-screen .touch-right {
   position: fixed;
   left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
+  transform-origin: bottom left;
+  transform: scale(var(--touch-scale, 1));
   pointer-events: auto;
 }
 
@@ -355,6 +358,8 @@ body.menu-screen .touch-right {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
   bottom: max(14px, env(safe-area-inset-bottom));
+  transform-origin: bottom right;
+  transform: scale(var(--touch-scale, 1));
   pointer-events: auto;
 }
 

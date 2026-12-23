@@ -1,10 +1,11 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v5.0.0 LEGENDARY ARCADE EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v6.0.0 HYPER CPS-1 DEFINITIVE EDITION)
    Dedicated 16-Bit Pixel-Art Sprite Engine & Combat VFX Renderer
-   - Offscreen-cached chunky 16-bit pixel-art head/helmet/dino-skull bitmaps
-   - Detailed multi-frame Fighters, Mounted Raptor Rider, Riot Shield Enforcer
-   - Chasing Highway T-Rex, Jump Ramps, Gold Rings, Slash Arcs & Ground Cracks
+   - Offscreen-cached chunky 16-bit pixel-art heads AND full-body torso grids
+   - New v6.0.0 Sprites: Pterodactyl, Ankylosaurus, Dr. Fessenden (Phase 1 & 2
+     Mutant T-Rex), Target Drones, Katana, Taser, Flamethrower, Stun Bolts
+   - Cinematic Hero Super FX, Wall Bounce Rings & Offscreen Danger Arrows
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
@@ -38,7 +39,7 @@ window.ROOK = window.ROOK || {};
     return c;
   }
 
-  // Hand-crafted 12x12 pixel-art Fighter Head Grids
+  // Hand-crafted 12x10 pixel-art Fighter Head Grids
   const HEAD_CAP = [
     '..oooooooo..',
     '.oCCCCCCCCo.',
@@ -89,7 +90,53 @@ window.ROOK = window.ROOK || {};
     '..oooooooo..'
   ];
 
-  // Hand-crafted 14x10 pixel-art Dinosaur Head Grid
+  // Full-Body 16-Bit Pixel-Art Torso Grids (12x12)
+  const TORSO_JACKET = [
+    '.oooooooooo.',
+    'oDDJSSSSJJLo',
+    'oDDJSSSSJJLo',
+    'oDDJJSSJJJLo',
+    'oDDJJSSJJJLo',
+    'oDDJJSSJJJLo',
+    'oDDJJSSJJJLo',
+    'oDDJJSSJJJLo',
+    'oDDJJJJJJJLo',
+    'oBBBBAAABBB.',
+    'oBBBBAAABBBo',
+    '.oooooooooo.'
+  ];
+
+  const TORSO_ARMOR = [
+    '.oooooooooo.',
+    'oLLJJAAJJLLo',
+    'oDDJJJJJJDDo',
+    'oDDJLLLLJDDo',
+    'oDDJJAAJJDDo',
+    'oDDJJJJJJDDo',
+    'oDDJLLLLJDDo',
+    'oDDJJJJJJDDo',
+    'oDDJJJJJJDDo',
+    'oBBBBAAABBBo',
+    'oBBBBAAABBBo',
+    '.oooooooooo.'
+  ];
+
+  const TORSO_LABCOAT = [
+    '.oooooooooo.',
+    'oWWWSAAAWWWo',
+    'oWWWSSSSWWWo',
+    'oWWWSAAAWWWo',
+    'oWWWSSSSWWWo',
+    'oWWWSSSSWWWo',
+    'oWWWSAAAWWWo',
+    'oWWWWWWWWWWo',
+    'oWWWWWWWWWWo',
+    'oBBBBAAABBBo',
+    'oWWWDWWWDWWo',
+    '.oooooooooo.'
+  ];
+
+  // Hand-crafted 14x9 pixel-art Dinosaur Head Grid
   const DINO_HEAD = [
     '...ooooooooo..',
     '..oBBBBBBBBBo.',
@@ -145,8 +192,28 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
   }
 
+  // Electric stun spark overlay for Taser hits!
+  function drawStunOverlay(ctx, yCenter) {
+    const t = R.World ? R.World.time : 0;
+    ctx.save();
+    ctx.strokeStyle = (Math.floor(t * 24) & 1) ? '#38bdf8' : '#fde047';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 3; i++) {
+      const ang = t * 14 + i * 2.1;
+      const sx = Math.cos(ang) * 18;
+      const sy = yCenter + Math.sin(ang * 1.4) * 20;
+      ctx.beginPath();
+      ctx.moveTo(sx - 8, sy - 6);
+      ctx.lineTo(sx, sy + 2);
+      ctx.lineTo(sx - 3, sy + 4);
+      ctx.lineTo(sx + 8, sy + 12);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* ------------------------------------------------------------------------
-     16-BIT PIXEL-ART FIGHTER SPRITE
+     16-BIT FULL-BODY PIXEL-ART FIGHTER SPRITE
      ------------------------------------------------------------------------ */
   function drawFighter(ctx, pal, opts) {
     const {
@@ -160,6 +227,8 @@ window.ROOK = window.ROOK || {};
       isKnife,
       isFlamer,
       isShield,
+      isLabcoat,
+      stunned,
       rageOn,
       carrying,
       ptext
@@ -172,9 +241,11 @@ window.ROOK = window.ROOK || {};
     const jacket = f || pal.jacket || pal.shirt;
     const jacketDark = f || pal.jacketDark || '#0f172a';
     const jacketLight = f || pal.jacketLight || jacket;
+    const shirt = f || pal.shirt || '#f8fafc';
     const pants = f || pal.pants;
     const boots = f || pal.boots || '#111827';
     const hair = f || pal.hair;
+    const accent = f || pal.accent || '#fbbf24';
 
     // Blazing RAGE / OVERDRIVE aura
     if (rageOn) {
@@ -205,7 +276,7 @@ window.ROOK = window.ROOK || {};
     const bob = state === 'walk' || state === 'dash' ? Math.abs(Math.sin(anim)) * 4 : Math.sin(anim * 0.5) * 1.6;
     const hipY = -36 - bob;
     const shY = -66 - bob;
-    const attacking = state === 'attack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge';
+    const attacking = state === 'attack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge' || state === 'uppercut';
 
     if (state === 'special') {
       ctx.save();
@@ -243,14 +314,25 @@ window.ROOK = window.ROOK || {};
     // Back arm
     limb(ctx, -8, shY + 6, carrying ? -10 : -14 - walk * 8, carrying ? shY - 22 : shY + 21, 8.5, jacketDark);
 
-    // Multi-layered shaded pixel-art torso (lapels, collar, muscle crease, belt)
-    orect(ctx, -16, shY - 2, 32, 33, jacket);
-    rect(ctx, -14, shY, 7, 28, jacketDark);
-    rect(ctx, 9, shY, 5, 16, jacketLight);
-    rect(ctx, -5, shY, 12, 29, f || pal.shirt || '#f8fafc');
-    rect(ctx, -5, shY, 3, 10, jacketDark); // collar shade
-    orect(ctx, -16, hipY - 7, 32, 8, '#0f172a');
-    rect(ctx, 0, hipY - 6, 8, 6, pal.accent || '#fbbf24');
+    // Full-Body Cached 16-Bit Pixel-Art Torso!
+    const torsoGrid = isLabcoat ? TORSO_LABCOAT : (isShield || isBoss || isFlamer ? TORSO_ARMOR : TORSO_JACKET);
+    const torsoKey = isLabcoat ? 'lab' : (isShield || isBoss || isFlamer ? 'armor' : 'jacket');
+    const torsoBmp = getPixelSprite(
+      torsoKey,
+      torsoGrid,
+      {
+        o: '#090d16',
+        J: jacket,
+        D: jacketDark,
+        L: jacketLight,
+        S: shirt,
+        A: accent,
+        B: '#0f172a',
+        W: f || '#f1f5f9'
+      },
+      2.8
+    );
+    ctx.drawImage(torsoBmp, -17, shY - 2);
 
     // Crisp Offscreen-Cached 16-Bit Pixel-Art Head!
     const mouthCol = attacking || state === 'hurt' ? '#7f1d1d' : skinShade;
@@ -276,7 +358,7 @@ window.ROOK = window.ROOK || {};
         d: skinShade,
         C: f || pal.cap || jacket,
         H: hair,
-        A: f || pal.accent || '#facc15',
+        A: accent,
         E: eyeCol,
         M: mouthCol,
         L: '#94a3b8'
@@ -299,8 +381,10 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    const punchReach = attacking && !kicking ? (comboStep === 4 ? 44 : 36) : 14;
-    const armY = attacking ? shY + 8 : shY + 18 - walk * 5;
+    // Launcher Uppercut pose!
+    const isUpper = state === 'uppercut';
+    const punchReach = isUpper ? 18 : attacking && !kicking ? (comboStep === 4 ? 44 : 36) : 14;
+    const armY = isUpper ? shY - 24 : attacking ? shY + 8 : shY + 18 - walk * 5;
     limb(ctx, 5, shY + 6, punchReach, armY, 9.5, jacket);
     ocirc(ctx, punchReach + 3, armY, 6.5, skin);
 
@@ -308,8 +392,8 @@ window.ROOK = window.ROOK || {};
     if (isShield) {
       orect(ctx, 14, shY - 4, 15, 56, f || '#1e40af');
       rect(ctx, 16, shY - 2, 4, 52, '#38bdf8');
-      orect(ctx, 15, shY + 6, 13, 10, '#bae6fd'); // viewport slit
-      rect(ctx, 16, shY + 26, 11, 5, '#facc15'); // warning stripe
+      orect(ctx, 15, shY + 6, 13, 10, '#bae6fd');
+      rect(ctx, 16, shY + 26, 11, 5, '#facc15');
     } else if (weaponId === 'pipe') {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
@@ -317,6 +401,37 @@ window.ROOK = window.ROOK || {};
       orect(ctx, 0, -3.5, 48, 7, '#cbd5e1');
       rect(ctx, 36, -4, 10, 8, '#38bdf8');
       ctx.restore();
+    } else if (weaponId === 'katana') {
+      ctx.save();
+      ctx.translate(punchReach + 2, armY);
+      ctx.rotate(attacking ? 0.28 : -0.78);
+      orect(ctx, -6, -3, 12, 6, '#1e293b');
+      orect(ctx, 5, -7, 4, 14, '#facc15'); // gold tsuba guard
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(9, -3.5);
+      ctx.quadraticCurveTo(36, -5.5, 58, -1);
+      ctx.lineTo(52, 3);
+      ctx.lineTo(9, 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (weaponId === 'taser') {
+      ctx.save();
+      ctx.translate(punchReach + 2, armY);
+      ctx.rotate(attacking ? 0.1 : -0.5);
+      orect(ctx, 0, -4, 34, 8, '#1e3a8a');
+      rect(ctx, 22, -4, 14, 8, '#38bdf8');
+      circ(ctx, 38, 0, 5 + Math.sin((R.World ? R.World.time : 0) * 30) * 2, '#fde047');
+      ctx.restore();
+    } else if (weaponId === 'flamethrower') {
+      orect(ctx, punchReach - 10, armY - 9, 44, 11, '#ea580c');
+      orect(ctx, punchReach + 2, armY + 2, 18, 9, '#991b1b');
+      orect(ctx, punchReach + 32, armY - 10, 9, 13, '#334155');
+      circ(ctx, punchReach + 44, armY - 4, 4.5, '#fde047');
     } else if (weaponId === 'knife' || isKnife) {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
@@ -359,11 +474,12 @@ window.ROOK = window.ROOK || {};
       ctx.restore();
     }
 
+    if (stunned) drawStunOverlay(ctx, -48);
     if (state === 'telegraph' && ptext) ptext('!', 0, shY - 46, 3, '#ef4444', 'center');
   }
 
   /* ------------------------------------------------------------------------
-     16-BIT PIXEL-ART DINOSAUR + MOUNTABLE RAPTOR + CHASING HIGHWAY T-REX
+     16-BIT PIXEL-ART DINOSAUR + NEW PTERODACTYL, ANKYLOSAURUS, DR. FESSENDEN
      ------------------------------------------------------------------------ */
   function drawDinosaur(ctx, e, ptext) {
     const f = e.flash > 0 ? '#ffffff' : null;
@@ -430,7 +546,6 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
     }
 
-    // Crisp pixel-art Dinosaur Skull!
     const dinoBmp = getPixelSprite(
       'dinoHead',
       DINO_HEAD,
@@ -452,7 +567,190 @@ window.ROOK = window.ROOK || {};
       orect(ctx, 14, -67, 28, 9, '#334155');
     }
 
+    if (e.stunT > 0) drawStunOverlay(ctx, -56);
     if (e.state === 'telegraph' && ptext) ptext('!', 36, -116, 2.8, '#ef4444', 'center');
+    ctx.restore();
+  }
+
+  // Flying Swooper: PTERODACTYL!
+  function drawPterodactyl(ctx, e, ptext) {
+    const f = e.flash > 0 ? '#ffffff' : null;
+    const c = e.def.colors;
+    const flap = Math.sin(e.anim * 1.4);
+    ctx.save();
+    ctx.scale(e.def.scale || 1.05, e.def.scale || 1.05);
+    if (e.state === 'down' || e.state === 'dead') {
+      ctx.translate(0, -14);
+      ctx.rotate(-Math.PI * 0.48);
+    }
+
+    // Back wing
+    ctx.fillStyle = f || c.wing;
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-4, -36);
+    ctx.lineTo(-42, -56 - flap * 22);
+    ctx.lineTo(-24, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Torso
+    ctx.fillStyle = f || c.body;
+    ctx.beginPath();
+    ctx.ellipse(0, -34, 20, 12, -0.15, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sharp crested head & beak
+    ctx.fillStyle = f || c.body;
+    ctx.beginPath();
+    ctx.moveTo(10, -40);
+    ctx.lineTo(-14, -58); // rear crest
+    ctx.lineTo(18, -46);
+    ctx.lineTo(44, -32); // sharp beak tip
+    ctx.lineTo(14, -28);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    circ(ctx, 20, -38, 3.2, c.eye || '#fde047');
+
+    // Front wing
+    ctx.fillStyle = f || c.body;
+    ctx.beginPath();
+    ctx.moveTo(4, -34);
+    ctx.lineTo(-22, -62 + flap * 28);
+    ctx.lineTo(14, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Talons
+    limb(ctx, -8, -24, -14, -10, 4, '#fde047');
+    limb(ctx, 4, -24, 10, -10, 4, '#fde047');
+
+    if (e.stunT > 0) drawStunOverlay(ctx, -36);
+    if (e.state === 'telegraph' && ptext) ptext('!', 22, -74, 2.5, '#ef4444', 'center');
+    ctx.restore();
+  }
+
+  // Spiked Tank: ANKYLOSAURUS (blocks Jump Kicks!)
+  function drawAnkylo(ctx, e, ptext) {
+    const f = e.flash > 0 ? '#ffffff' : null;
+    const c = e.def.colors;
+    const walk = Math.sin(e.anim);
+    ctx.save();
+    ctx.scale(e.def.scale || 1.24, e.def.scale || 1.24);
+    if (e.state === 'down' || e.state === 'dead') {
+      ctx.translate(0, -14);
+      ctx.rotate(-Math.PI * 0.95);
+    }
+
+    // Heavy armored tail + bony mace club!
+    limb(ctx, -26, -24, -64, -26 + walk * 6, 10, f || c.body);
+    ocirc(ctx, -68, -26 + walk * 6, 11, f || c.spike);
+
+    // Thick legs
+    limb(ctx, -18, -20, -20 - walk * 10, -4, 12, f || c.belly);
+    limb(ctx, 18, -20, 20 + walk * 10, -4, 12, f || c.belly);
+
+    // Armored dome shell
+    ctx.fillStyle = f || c.body;
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -28, 36, 20, 0, Math.PI, 0);
+    ctx.lineTo(36, -18);
+    ctx.lineTo(-36, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Sharp dorsal spikes (visual cue: DON'T JUMP KICK!)
+    ctx.fillStyle = f || c.spike;
+    for (let sx = -24; sx <= 24; sx += 12) {
+      ctx.beginPath();
+      ctx.moveTo(sx - 5, -43);
+      ctx.lineTo(sx, -57);
+      ctx.lineTo(sx + 5, -43);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Horned head
+    orect(ctx, 26, -34, 24, 16, f || c.body);
+    circ(ctx, 42, -28, 3.2, c.eye || '#ef4444');
+    rect(ctx, 46, -24, 5, 4, '#ffffff');
+
+    if (e.stunT > 0) drawStunOverlay(ctx, -34);
+    if (e.state === 'telegraph' && ptext) ptext('!', 34, -66, 2.6, '#ef4444', 'center');
+    ctx.restore();
+  }
+
+  // Stage 5 Final Boss: DR. FESSENDEN (Phase 1 Mecha-Scientist -> Phase 2 Mutant Dino-Fessenden!)
+  function drawFessenden(ctx, e, ptext) {
+    const f = e.flash > 0 ? '#ffffff' : null;
+    if (!e.mutated) {
+      // Phase 1: Mecha-Labcoat Dr. Fessenden with shoulder plasma cannons!
+      ctx.save();
+      drawFighter(ctx, e.def.palette, {
+        anim: e.anim,
+        state: e.state,
+        comboStep: 1,
+        scale: e.def.scale || 1.24,
+        flash: e.flash,
+        isBoss: true,
+        isLabcoat: true,
+        stunned: e.stunT > 0,
+        ptext
+      });
+      // Glowing green Mutagen Tank + Twin Shoulder Plasma Cannons
+      orect(ctx, -26, -98, 12, 26, f || '#22c55e');
+      orect(ctx, 14, -92, 24, 10, f || '#475569');
+      circ(ctx, 38, -87, 5, '#38bdf8');
+      ctx.restore();
+      return;
+    }
+
+    // Phase 2: GIANT MUTANT T-REX FESSENDEN!
+    ctx.save();
+    const mutDef = {
+      scale: 1.65,
+      colors: {
+        body: '#7e22ce',
+        bodyDark: '#4c1d95',
+        belly: '#f43f5e',
+        stripe: '#22c55e',
+        metal: '#cbd5e1',
+        eye: '#fde047'
+      }
+    };
+    drawDinosaur(ctx, { type: 'boss_rex', def: mutDef, anim: e.anim * 1.25, state: e.state, flash: e.flash, stunT: e.stunT }, ptext);
+    // Glowing neon mutagen spine crystals + crimson aura
+    ctx.strokeStyle = 'rgba(244,63,94,0.5)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, -82, 68, 86, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Bonus Stage 2 Target Drone
+  function drawTargetDrone(ctx, d, t) {
+    const bob = Math.sin(t * 7 + d.id) * 5;
+    ctx.save();
+    ctx.translate(d.x, d.z - d.y + bob);
+    // Thruster flame
+    circ(ctx, 0, 19, 6 + Math.sin(t * 25) * 2, '#f97316');
+    // Outer ring
+    ocirc(ctx, 0, 0, d.gold ? 22 : 18, d.gold ? '#facc15' : '#ef4444');
+    ocirc(ctx, 0, 0, d.gold ? 14 : 11, '#f8fafc');
+    ocirc(ctx, 0, 0, 6, d.gold ? '#dc2626' : '#ef4444');
+    // Side stabilizer wings
+    orect(ctx, -28, -4, 9, 8, '#334155');
+    orect(ctx, 19, -4, 9, 8, '#334155');
     ctx.restore();
   }
 
@@ -463,12 +761,11 @@ window.ROOK = window.ROOK || {};
       colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
     };
     drawDinosaur(ctx, { type: 'mount', def: raptorDef, anim: p.anim, state: p.state, flash: p.flash }, null);
-    // Leather saddle on raptor's back
     orect(ctx, -14, -68, 28, 12, '#92400e');
-    // Hero seated firmly in the saddle!
     ctx.save();
     ctx.translate(-2, -32);
-    drawFighter(ctx, p.hero.palette, Object.assign({}, opts, { scale: 0.92, state: p.state === 'attack' ? 'attack' : 'idle' }));
+    const pal = R.getHeroPalette ? R.getHeroPalette(p.hero, R.World.skinIdx) : p.hero.palette;
+    drawFighter(ctx, pal, Object.assign({}, opts, { scale: 0.92, state: p.state === 'attack' ? 'attack' : 'idle' }));
     ctx.restore();
   }
 
@@ -495,6 +792,106 @@ window.ROOK = window.ROOK || {};
       colors: { body: '#b91c1c', bodyDark: '#7f1d1d', belly: '#fca5a5', stripe: '#450a0a', eye: '#fde047' }
     };
     drawDinosaur(ctx, { type: 'chase_rex', def: rexDef, anim: t * 14, state: 'charge', flash: 0 }, null);
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------------
+     CINEMATIC HERO SUPER MOVE FX, WALL BOUNCE & OFFSCREEN INDICATORS
+     ------------------------------------------------------------------------ */
+  function drawSuperFX(ctx, fx, camX) {
+    const p = clamp(fx.t / fx.life, 0, 1);
+    const a = 1 - p;
+    ctx.save();
+    if (fx.kind === 'meteor') {
+      // Rook's METEOR DINO BREAKER!
+      const sx = fx.x - camX;
+      ctx.globalAlpha = a * 0.9;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 10 * a + 2;
+      ctx.beginPath();
+      ctx.ellipse(sx, fx.z, 40 + p * 340, 14 + p * 120, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 6 * a + 2;
+      ctx.beginPath();
+      ctx.ellipse(sx, fx.z, 20 + p * 260, 8 + p * 90, 0, 0, TAU);
+      ctx.stroke();
+      // Blazing sky pillar
+      ctx.fillStyle = 'rgba(251,146,60,' + (a * 0.5) + ')';
+      ctx.fillRect(sx - 44 * a, 0, 88 * a, fx.z);
+    } else if (fx.kind === 'cadillac') {
+      // Jack's CADILLAC STRIKE!
+      const sx = fx.x - camX;
+      ctx.translate(sx, fx.z);
+      ctx.fillStyle = 'rgba(249,115,22,0.75)';
+      ctx.beginPath();
+      ctx.moveTo(-88, -12);
+      ctx.lineTo(-148 - Math.sin(fx.t * 40) * 18, -22);
+      ctx.lineTo(-128, -4);
+      ctx.closePath();
+      ctx.fill();
+      orect(ctx, -84, -46, 168, 32, '#ef4444');
+      orect(ctx, -40, -68, 76, 24, '#bae6fd');
+      rect(ctx, -84, -26, 168, 6, '#fde047');
+      ocirc(ctx, -48, -10, 16, '#111827');
+      ocirc(ctx, 50, -10, 16, '#111827');
+      circ(ctx, 84, -34, 8, '#fef08a');
+    } else if (fx.kind === 'bladeStorm') {
+      // Hanna's BLADE STORM!
+      const sx = fx.x - camX;
+      ctx.translate(sx, fx.z - 42);
+      ctx.globalAlpha = a;
+      for (let i = 0; i < 6; i++) {
+        ctx.save();
+        ctx.rotate(fx.t * 14 + (i / 6) * TAU);
+        ctx.strokeStyle = i % 2 === 0 ? '#38bdf8' : '#fde047';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 48 + p * 180, -0.5, 0.5);
+        ctx.stroke();
+        ctx.restore();
+      }
+    } else if (fx.kind === 'orbitalBeam') {
+      // Cyber-Rook's ORBITAL PLASMA BEAM!
+      const sx = fx.x - camX;
+      const w = (1 - Math.abs(p - 0.5) * 1.4) * 120;
+      ctx.fillStyle = 'rgba(14,165,233,' + (a * 0.45) + ')';
+      ctx.fillRect(sx - w * 0.7, 0, w * 1.4, R.H);
+      ctx.fillStyle = 'rgba(224,242,254,' + (a * 0.9) + ')';
+      ctx.fillRect(sx - w * 0.3, 0, w * 0.6, R.H);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(sx, fx.z, w * 0.9, w * 0.3, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawWallBounce(ctx, wb) {
+    const p = clamp(wb.t / wb.life, 0, 1);
+    const a = 1 - p;
+    ctx.save();
+    ctx.translate(wb.x, wb.y);
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 5 * a + 1;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10 + p * 26, 22 + p * 44, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawOffscreenAlert(ctx, side, y, t, ptext) {
+    const blink = (Math.floor(t * 10) & 1) === 0;
+    const x = side === 'left' ? 28 : R.W - 28;
+    ctx.save();
+    orect(ctx, x - 20, y - 14, 40, 28, blink ? '#dc2626' : '#7f1d1d', '#fde047');
+    if (ptext) {
+      ptext(side === 'left' ? '< !' : '! >', x, y - 6, 1.8, blink ? '#fde047' : '#ffffff', 'center');
+    }
     ctx.restore();
   }
 
@@ -575,7 +972,6 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
   }
 
-  // Stage 2 Highway Jump Ramp & Floating Gold Nitro Ring
   function drawRamp(ctx, x, z) {
     ctx.save();
     ctx.translate(x, z);
@@ -589,7 +985,6 @@ window.ROOK = window.ROOK || {};
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Chevron boost stripes
     ctx.strokeStyle = '#111827';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -617,9 +1012,16 @@ window.ROOK = window.ROOK || {};
   R.Sprites = {
     drawFighter,
     drawDinosaur,
+    drawPterodactyl,
+    drawAnkylo,
+    drawFessenden,
+    drawTargetDrone,
     drawMountedHero,
     drawWildMount,
     drawChaseRex,
+    drawSuperFX,
+    drawWallBounce,
+    drawOffscreenAlert,
     drawSlash,
     drawCrack,
     drawShockwave,

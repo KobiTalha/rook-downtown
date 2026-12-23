@@ -23,16 +23,18 @@ window.ROOK = window.ROOK || {};
   let nextTime = 0;
   let timer = null;
   let currentTrack = null;
+  let tempoMult = 1.0;
   let waveLead = null;
   let waveSynth = null;
   let waveBrass = null;
 
   const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-  // 6 distinct 64-step CPS-1 arcade music tracks with counter-melodies & stage percussion
+  // 7 distinct 64-step CPS-1 arcade music tracks with counter-melodies & stage percussion
   const TRACKS = {
     // Stage 1: Funky Neon Street Beat (Downtown)
     street: {
+      title: 'CITY IN THE SEA',
       bpm: 138,
       style: 'funk',
       lead: [
@@ -62,6 +64,7 @@ window.ROOK = window.ROOK || {};
     },
     // Bonus Stage: Smash The Car! Upbeat Arcade Sprint
     bonus: {
+      title: 'BONUS SPRINT',
       bpm: 162,
       style: 'arcade',
       lead: [
@@ -91,6 +94,7 @@ window.ROOK = window.ROOK || {};
     },
     // Stage 2: Jurassic Highway Turbo Rock
     highway: {
+      title: 'JURASSIC HIGHWAY',
       bpm: 160,
       style: 'rock',
       lead: [
@@ -120,6 +124,7 @@ window.ROOK = window.ROOK || {};
     },
     // Stage 3: Subway Express — High-Tempo Driving Night Rail Synth-Rock!
     train: {
+      title: 'SUBWAY EXPRESS',
       bpm: 154,
       style: 'train',
       lead: [
@@ -149,6 +154,7 @@ window.ROOK = window.ROOK || {};
     },
     // Stage 4: Swamp Citadel — Prehistoric Tribal Jungle Suspense Theme!
     jungle: {
+      title: 'SWAMP CITADEL',
       bpm: 132,
       style: 'tribal',
       lead: [
@@ -176,8 +182,39 @@ window.ROOK = window.ROOK || {};
         52, 56, 59, 56, 51, 54, 59, 54, 49, 52, 56, 61, 56, -1, 49, -1
       ]
     },
+    // Stage 5: Volcano Core Lab Finale — Molten Industrial Synth-Metal!
+    volcano: {
+      title: 'VOLCANO CORE LAB',
+      bpm: 162,
+      style: 'boss',
+      lead: [
+        62, -1, 65, 68, 69, -1, 68, 65, 62, -1, 60, -1, 62, -1, -1, -1,
+        69, -1, 72, 74, 77, -1, 74, 72, 69, -1, 68, -1, 69, -1, -1, -1,
+        74, -1, 77, -1, 80, -1, 77, -1, 74, 72, 69, 68, 69, -1, 65, -1,
+        62, 65, 68, 69, 72, 74, 77, 80, 81, -1, 77, -1, 74, -1, -1, -1
+      ],
+      harmony: [
+        57, -1, 62, -1, 65, -1, 62, -1, 57, -1, 55, -1, 57, -1, -1, -1,
+        62, -1, 65, -1, 69, -1, 68, -1, 65, -1, 62, -1, 64, -1, -1, -1,
+        69, -1, 72, -1, 74, -1, 72, -1, 69, -1, 65, -1, 64, -1, 62, -1,
+        57, 60, 62, 65, 68, 69, 72, 74, 74, -1, 72, -1, 69, -1, -1, -1
+      ],
+      bass: [
+        38, 38, 38, 41, 38, 38, 44, 41, 38, 38, 36, 36, 38, 38, 41, 44,
+        45, 45, 45, 48, 45, 45, 44, 41, 45, 45, 44, 44, 45, 45, 41, 38,
+        38, 38, 41, 41, 44, 44, 45, 45, 46, 46, 45, 45, 43, 43, 41, 41,
+        38, 38, 41, 44, 45, 48, 50, 53, 50, -1, 45, -1, 38, -1, 38, -1
+      ],
+      arp: [
+        50, 53, 57, 62, 50, 53, 57, 62, 50, 53, 56, 62, 50, 53, 57, 62,
+        57, 60, 64, 69, 57, 60, 64, 69, 56, 60, 62, 68, 57, 60, 64, 69,
+        50, 53, 57, 62, 56, 59, 62, 68, 53, 57, 60, 65, 52, 55, 59, 64,
+        50, 53, 57, 62, 57, 62, 65, 69, 62, -1, 57, -1, 50, -1, -1, -1
+      ]
+    },
     // Boss Theme: Relentless Heavy Arcade Metal
     boss: {
+      title: 'BOSS SHOWDOWN',
       bpm: 168,
       style: 'boss',
       lead: [
@@ -344,11 +381,11 @@ window.ROOK = window.ROOK || {};
     currentTrack = trackName;
     if (!ac) return;
     const tr = TRACKS[trackName];
-    const stepDur = 60 / tr.bpm / 4;
     step = 0;
     nextTime = ac.currentTime + 0.05;
     timer = setInterval(() => {
       if (!ac || currentTrack !== trackName) return;
+      const stepDur = 60 / (tr.bpm * tempoMult) / 4;
       while (nextTime < ac.currentTime + 0.14) {
         scheduleStep(tr, step, nextTime, stepDur);
         step++;
@@ -371,6 +408,27 @@ window.ROOK = window.ROOK || {};
     init,
     playMusic,
     stopMusic,
+    setTempoMult(m) {
+      tempoMult = R.clamp(Number(m) || 1.0, 0.75, 1.45);
+    },
+    get currentTrack() {
+      return currentTrack;
+    },
+    TRACK_LIST: Object.keys(TRACKS).map((id) => ({ id, title: TRACKS[id].title || id.toUpperCase() })),
+    SFX_LIST: [
+      { id: 'roar', label: 'T-REX ROAR' },
+      { id: 'superMove', label: 'HERO SUPER' },
+      { id: 'koSlowMo', label: 'BOSS K.O.!' },
+      { id: 'parry', label: 'PERFECT DODGE' },
+      { id: 'rocket', label: 'BAZOOKA BLAST' },
+      { id: 'flamethrower', label: 'FLAMETHROWER' },
+      { id: 'taserShock', label: 'SHOCK BATON' },
+      { id: 'wallBounce', label: 'WALL BOUNCE' },
+      { id: 'stampede', label: 'TRICERATOPS' },
+      { id: 'trainHorn', label: 'TRAIN HORN' },
+      { id: 'medal', label: 'MEDAL UNLOCK' },
+      { id: 'gradeStamp', label: 'RANK STAMP' }
+    ],
     get muted() {
       return muted;
     },
@@ -584,6 +642,41 @@ window.ROOK = window.ROOK || {};
       const t = now();
       tone(640, t, 0.12, 'square', 0.16, null, null, 380);
       tone(1480, t, 0.09, 'triangle', 0.12);
+    },
+    flamethrower() {
+      const t = now();
+      noise(t, 0.16, 0.26, 980, 'bandpass');
+      tone(160, t, 0.12, 'sawtooth', 0.09, null, null, 90);
+    },
+    taserShock() {
+      const t = now();
+      [1400, 920, 1720, 840].forEach((f, i) => tone(f, t + i * 0.03, 0.045, 'square', 0.13));
+      noise(t, 0.16, 0.18, 5200, 'highpass');
+    },
+    wallBounce() {
+      const t = now();
+      tone(145, t, 0.18, 'square', 0.24, null, null, 48);
+      noise(t, 0.14, 0.26, 900, 'lowpass');
+    },
+    superMove() {
+      const t = now();
+      [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.038, 0.28, 'sawtooth', 0.16, null, null, f * 1.12));
+      noise(t, 0.45, 0.32, 1600, 'bandpass');
+    },
+    juggleHit() {
+      const t = now();
+      tone(420, t, 0.1, 'triangle', 0.15, null, null, 880);
+      noise(t, 0.07, 0.14, 2400, 'bandpass');
+    },
+    tunnelWhoosh() {
+      const t = now();
+      noise(t, 0.36, 0.28, 1200, 'bandpass');
+      tone(480, t, 0.32, 'sawtooth', 0.14, null, null, 110);
+    },
+    gradeStamp() {
+      const t = now();
+      tone(180, t, 0.16, 'square', 0.24, null, null, 58);
+      tone(784, t + 0.04, 0.24, 'triangle', 0.18, null, null, 1046);
     }
   };
 })(window.ROOK);

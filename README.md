@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Legendary Arcade Edition (v5.0.0)
+# ROOK: DINO STREETS — Hyper CPS-1 Definitive Edition (v6.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -29,32 +29,33 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v5.0.0 Legendary Arcade Edition)
+## Features (v6.0.0 Hyper CPS-1 Definitive Edition)
 
 | Area | Highlights |
 |---|---|
-| **16-Bit Pixel-Art Sprite Engine** | Dedicated offscreen-cached pixel-art sprite & VFX renderer (`js/sprites.js`), **Comic Melee Slash Arcs**, **Ground Impact Cracks**, and dramatic **Boss K.O. Slow-Motion Finishers (`K.O.!!`)** |
-| **4 Playable Heroes & 3 Modes** | **ROOK**, **JACK**, **HANNA**, plus unlockable secret hero **CYBER-ROOK** (`15,000+` score or clear) across **ARCADE** (5 stages + Gold Shop), **BOSS RUSH**, and **ENDLESS SURVIVAL** on **EASY / ARCADE / MANIAC** |
-| **Deep 2.5D Combat & Mounts** | 4-hit combos, **Perfect Dodge Slow-Mo Counter** (`E` or dash), **Mountable Friendly Raptor** (bite, tail whip & 3-hit shield!), **Friendly Triceratops Stampede**, **Lift & Hurl Crates/Barrels**, and **RAGE / OVERDRIVE** |
-| **New Enemies & Boss Moves** | **Riot Shield Enforcer (`AEGIS`)** blocking frontal melee/bullets (flank, jump-kick, grab/throw, or explode!), plus signature boss patterns: *Vice* **Shockwave Slam**, *Iron Conductor* **Rooftop Leap Ambush**, and *Rex-Mech Alpha* **Missile Barrage** with ground reticles |
-| **Upgraded Jurassic Highway** | 1953 Turbo Cadillac stage upgraded with **Highway Jump Ramps**, floating aerial **Golden Nitro Rings (`+1000`)**, and a giant **Chasing Highway T-Rex** snapping behind your bumper! |
-| **Pause, Move List & 8 Medals** | Interactive **Pause Menu** (`RESUME / RESTART / MOVE LIST / MEDALS / MAIN MENU`), in-game **Move List Modal**, **8 Unlockable Arcade Medals** with live unlock toasts, and **Serverless Friend Challenge Links (`?challenge=NAME-SCORE`)** + PNG Scorecard export |
-| **6-Track Audio + Mixer** | 6 rich stage-specific WebAudio chiptune/FM tracks, punchy combat/dino SFX, and independent persistent **BGM & SFX Volume Sliders** on desktop and mobile |
-| **Mobile Landscape & Touch** | Full-height `100dvh` safe-area landscape mode with **GO LANDSCAPE**, docked portrait **Gamepad Deck**, true multi-touch 8-way thumbstick, and 4-button action cluster |
+| **Hyper CPS-1 Combat Depth** | **Air Juggle & Launcher Uppercut** (`Up + Hit` launches foes; midair hits trigger `AIR COMBO!` guaranteed crits), **Weapon Throw** (`E` or `Down + Hit`) + HUD Durability Bar, **Wall Bounce** combos off screen locks, **Enemy Friendly Fire**, and **Combo Style Rank (`D → C → B → A → S → SSS`, up to `2.0x` score)** |
+| **Hero Cinematic Super Moves** | At 100% Rage, unleash signature screen-wide Supers: Rook **METEOR DINO BREAKER**, Jack **CADILLAC STRIKE**, Hanna **BLADE STORM**, and Cyber-Rook **ORBITAL PLASMA BEAM** |
+| **7 Stages & 2-Phase Final Boss** | 5 main stages + 2 Bonus Stages (**Car Smash** & **Drone Shooting Gallery**), capped by **Stage 5: VOLCANO CORE LAB** with erupting lava vents and 2-phase final boss **Dr. Fessenden → Mutant T-Rex Fessenden** |
+| **5 Modes & Unlockable Skins** | **ARCADE**, **BOSS RUSH** (4-boss gauntlet), **ENDLESS SURVIVAL**, **DAILY RUN** (deterministic UTC daily hero + modifier: *Turbo Speed*, *Weapons Rain*, *Glass Cannon*, *Dino Chaos*), and **TRAINING DOJO** (infinite HP, live Combo Damage tracker, instant spawn hotkeys `1`/`2`/`3`), plus unlockable hero skins (**CLASSIC**, **CYBER NEON**, **GOLD LEGEND**) |
+| **10 Weapons, 3 New Foes & Traps** | Added **Katana**, **Shock Taser** (2.2s electro-stun), and **Flamethrower** (piercing fire cone); new enemies **Ptero Swooper**, **Grenadier** (kickable grenades!), and **Ankylosaurus Tank**; stage traps (**Subway Low Tunnel**, **Swamp Quicksand**, **Volcano Lava Vents**) + Mid-Boss Ambushes |
+| **Story Cutscene, Map & Grades** | 3-panel comic **Story Intro**, 7-node **Operation Route Map**, **Boss Enraged Cut-In Banners** + dynamic tempo boost, offscreen `< ! / ! >` danger indicators, **Stage Clear Grade Report (`S/A/B/C`)**, and **Lifetime Career Stats** |
+| **Jukebox, Settings & 16-Bit Art** | Full-body cached 16-bit pixel-art sprites, **Arcade Jukebox / Sound Test** (7 tracks + 12 SFX), and **Settings Menu** (Touch Size/Opacity, Screen Shake, Reduced Flash, Auto-Combo Hold, Desktop Key Remapping) |
+| **Mobile Landscape & Touch** | Full-height `100dvh` safe-area landscape mode with **GO LANDSCAPE**, docked portrait **Gamepad Deck**, customizable Touch Size/Opacity, multi-touch 8-way thumbstick, and 4-button action cluster |
 
 ---
 
 ## Controls
 
-| Action | Keyboard | Mobile Touch | Gamepad |
+| Action | Keyboard (Remappable in Settings) | Mobile Touch | Gamepad |
 |---|---|---|---|
 | Move (8-way) / Steer Cadillac | `WASD` or Arrow Keys | 8-Way Thumbstick (rim = sprint) | Left Stick / D-Pad |
-| Dash / Blitz Kick | Double-tap `←`/`→` or `A`/`D`, then Hit | `DASH` button | `LB` |
-| Attack / Pick Up / Throw / Shoot | `J`, `Z`, or `X` | `HIT` button (tap or hold!) | `X` / `B` |
+| Attack / Pick Up / Shoot | `J`, `Z`, or `X` | `HIT` button (tap or hold!) | `X` / `B` |
+| Air Launcher Uppercut | Hold `Up` + `Attack` | Stick Up + `HIT` | Up + `X` |
+| Weapon Throw / Lift / Dodge | `E` (or `Down + Attack` to throw weapon) | `Up + HIT` / `SPEC` | `LT` |
 | Jump / Cadillac Hop | `Space` or `K` | `JUMP` button | `A` |
 | Desperation Special / Turbo Ram | `L` or `Shift` | `SPEC` button | `Y` / `RB` |
-| Lift Prop / Perfect Dodge / Rage | `E` (or `R` for Rage Overdrive) | `Up + HIT` / `SPEC` | `LT` / `RT` |
-| Pause Menu / Move List / Medals | `P` (`Esc`) / `H` / `B` (on Title) | `II` pill / Title buttons | `Start` |
+| Cinematic Super / Overdrive | `R` (at 100% Rage) | `SPEC` (at 100% Rage) | `RT` |
+| Title Shortcuts & Pause | `P`/`Esc` Pause · `H` Moves · `B` Medals · `U` Jukebox · `I` Stats · `O` Settings | `II` pill / Title buttons | `Start` |
 
 Full combat move list, weapons guide & boss details in [docs/CONTROLS.md](docs/CONTROLS.md).
 

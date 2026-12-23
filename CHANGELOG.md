@@ -1,5 +1,21 @@
 # Changelog
 
+## v6.0.0 — 2026-12-23 (Hyper CPS-1 Definitive Edition)
+
+- **Air Juggle & Launcher Uppercut**: Hold `Up + Attack` to launch enemies skyward; midair follow-ups extend airtime with guaranteed-crit `AIR COMBO!` hits
+- **Weapon Throw & Durability Bar**: Press `E` or `Down + Attack` while holding any weapon to hurl it for heavy piercing damage, tracked by a live HUD Weapon Durability Bar
+- **Hero-Specific Cinematic Super Moves**: At 100% Rage, unleash signature screen-wide Supers: Rook *Meteor Dino Breaker*, Jack *Cadillac Strike*, Hanna *Blade Storm*, and Cyber-Rook *Orbital Plasma Beam*
+- **Wall Bounce & Enemy Friendly Fire**: Knocking or throwing enemies into locked screen borders bounces them back for combo extensions; enemy explosions/missiles damage nearby foes
+- **Combo Style Rank System (`D → SSS`)**: Live dynamic style meter (`D`, `C`, `B`, `A`, `S`, `SSS`) scaling score up to `2.0x` for varied moves
+- **Stage 5 — Volcano Core Lab & 2-Phase Final Boss**: New magma bridge & bio-lab finale with erupting Lava Vents, dedicated 7th `volcano` chiptune track, and 2-phase final boss **Dr. Fessenden** mutating into **Mutant T-Rex Fessenden** at `<45%` HP
+- **2nd Bonus Stage — Drone Shooting Gallery**: 20-second infinite-UZI target gallery after Stage 3 (15+ drones destroyed earns `+1UP`)
+- **3 New Enemies & 3 New Weapons**: Added **Ptero Swooper**, **Grenadier** (kickable grenades!), and **Ankylosaurus Tank** (blocks Jump Kicks), plus **Katana**, **Shock Taser** (2.2s electro-stun), and **Flamethrower** (piercing flame cone)
+- **Environmental Traps & Mid-Boss Ambushes**: Stage 3 **Subway Low Tunnel** overhead warning, Stage 4 **Quicksand Mud** slow pools, Stage 5 **Lava Geyser Vents**, and mid-stage mini-boss ambushes
+- **Full-Body 16-Bit Pixel-Art Sprites**: Cached offscreen pixel-art torso grids (`TORSO_JACKET`, `TORSO_ARMOR`, `TORSO_LABCOAT`) plus custom sprites for all new enemies, weapons, and cinematic Super VFX
+- **Story Intro Cutscene, World Route Map & Boss Enrage**: 3-panel comic Story Intro, 7-node Operation Route Map, offscreen `< ! / ! >` danger indicators, `CRIT!` popups, and Boss Enraged Cut-In banners with dynamic `1.16x` music tempo boost
+- **Arcade Jukebox (`U`), Unlockable Skins (`V`), Daily Run & Training Dojo**: 7-track + 12-SFX Sound Test room, unlockable hero palettes (`CLASSIC`, `CYBER NEON`, `GOLD LEGEND`), deterministic UTC Daily Challenge mode, and Training Dojo with infinite HP, live Combo Damage tracker, and `1`/`2`/`3` spawn hotkeys
+- **Stage Grade Report (`S/A/B/C`), Career Stats (`I`) & Settings (`O`)**: End-of-stage Grade Seals, persistent Lifetime Career Stats screen, and Settings Menu (Touch Size 80–130%, Touch Opacity 45–100%, Screen Shake, Reduced Flash, Auto-Combo Hold, Desktop Key Remapping)
+
 ## v5.0.0 — 2026-12-23 (Legendary Arcade Edition)
 
 - **16-Bit Pixel-Art Sprite & VFX Engine (`js/sprites.js`)**: Dedicated offscreen-cached pixel-art sprite rasterizer for fighters, helmets, caps, mohawks, and dinosaur skulls, plus **Comic Melee Slash Arcs**, **Ground Impact Cracks**, **Boss Shockwaves**, and **Missile Reticles**

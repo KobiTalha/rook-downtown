@@ -1,66 +1,65 @@
-# Controls & Move List — ROOK: DINO STREETS
+# Controls & Move List — ROOK: DINO STREETS (v6.0.0)
 
-## Keyboard Controls
+## Keyboard Controls (Remappable in `SETTINGS`)
 
-| Action | Keys |
+| Action | Default Keys |
 |---|---|
 | Move (8-way X/Z) / Steer Cadillac | `W A S D` or Arrow Keys (`↑ ↓ ← →`) |
 | Dash / Sprint | Double-tap `←`/`→` or `A`/`D` |
-| Attack / Pick Up Weapon / Shoot | `J`, `Z`, or `X` |
+| Attack / Pick Up Weapon / Shoot | `J`, `Z`, or `X` (hold when `AUTO-COMBO HOLD` is ON) |
+| Air Launcher Uppercut | Hold `↑` (`W`) + Attack |
+| Weapon Throw (while holding weapon) | `E` or Hold `↓` (`S`) + Attack |
 | Jump / Cadillac Hydraulic Hop | `Space` or `K` |
 | Special Move / Cadillac Turbo Ram | `L` or `Shift` |
-| Lift Prop / Mount Raptor / Perfect Dodge | `E` (or `R` to trigger Rage Overdrive at 100%) |
-| Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / MOVE LIST / MEDALS / MAIN MENU`) |
-| Quick Move List / Medals (on Title) | `H` (Move List) / `B` (Medals) |
-| Toggle Sound & Music | `M` |
-| Toggle CRT Scanlines | `C` |
-| Toggle Fullscreen | `F` |
-| Menu Select / Confirm / Continue | `Enter` (or click/tap) |
-| Restart to Character Select (on Game Over) | `R` |
+| Lift Prop / Mount Raptor / Perfect Dodge | `E` |
+| Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
+| Training Dojo Quick Spawns | `1` (Weapon) · `2` (Raptor Mount) · `3` (Sparring Foe) |
+| Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / MOVE LIST / MEDALS / SETTINGS / MAIN MENU`) |
+| Title Screen Shortcuts | `H` (Moves) · `B` (Medals) · `U` (Jukebox) · `I` (Stats) · `O` (Settings) |
+| Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
+| Menu Select / Confirm / Skip Cutscene | `Enter` (or click/tap) |
 
 ### Character Select Screen
 
 - `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, and unlockable **CYBER-ROOK** (unlocks on Victory or `15,000+` score)
-- `Q` / `Tab` or click `MODE` pill: Switch between **ARCADE**, **BOSS RUSH**, and **ENDLESS**
+- `Q` / `Tab` or click `MODE` pill: Switch between **ARCADE**, **BOSS RUSH**, **ENDLESS**, **DAILY RUN**, and **DOJO MODE**
 - `E` or click `DIFF` pill: Switch between **EASY**, **ARCADE**, and **MANIAC**
-- `↑` / `↓` (or `W` / `S`) or click the stage pill: Choose starting stage in Arcade Mode
+- `V` or click `SKIN` pill: Switch hero skin palette (**CLASSIC**, **CYBER NEON** at 2 medals, **GOLD LEGEND** at 5 medals)
+- `↑` / `↓` (or `W` / `S`) or click the stage pill: Choose starting stage in Arcade Mode (all 7 stages!)
 - `Enter` / `Space` / Double-tap selected card: Start game
 
 ---
 
-## Combat Move List (Stages 1, 3, 4, Boss Rush & Endless)
+## Combat Move List
 
-- **4-Hit Combo:** Tap `J`/`Z`/`X` four times rapidly — the 4th hit is a heavy knockdown finisher with comic slash arcs and ground cracks.
-- **Blitz Dash Attack:** Double-tap `←`/`→` (or `A`/`D`) to dash, then press Attack — or tap `DASH` on mobile.
-- **Jump Kick:** Press `Space`/`K` to jump, then press Attack in midair for a diving kick — **bypasses Riot Shield Enforcers!**
+- **4-Hit Combo & Style Rank (`D → SSS`):** Tap `J`/`Z`/`X` rapidly — mix up launchers, throws, juggles, weapons, and dodges to climb Style Ranks from **D (`1.0x`)** up to **SSS (`2.0x` score multiplier)**!
+- **Air Launcher Uppercut & Air Juggle:** Hold `Up + Attack` to launch enemies skyward. Hit airborne enemies to extend their airtime and trigger guaranteed-crit **`AIR COMBO!`** hits!
+- **Weapon Throw & Durability Bar:** Press `E` (or `Down + Attack`) while holding any weapon to hurl it across the lane for heavy piercing damage. Monitor remaining uses via the HUD Durability Bar.
+- **Wall Bounce & Enemy Friendly Fire:** Launching or throwing enemies into a locked screen border triggers a **`WALL BOUNCE!`** that pops them back toward you for follow-up juggles! Enemy grenades, rockets, and blasts also damage nearby enemies.
+- **Hero Cinematic Super Moves (100% Rage):** Press `R` at 100% Rage to activate 8s Overdrive AND unleash your hero's signature Super:
+  - **ROOK:** *METEOR DINO BREAKER* (massive fiery meteor slam)
+  - **JACK:** *CADILLAC STRIKE* (turbo Cadillac rams straight across the arena)
+  - **HANNA:** *BLADE STORM* (multi-slash katana hurricane)
+  - **CYBER-ROOK:** *ORBITAL PLASMA BEAM* (satellite laser pillar obliterating the lane)
 - **Perfect Dodge / Shadow Counter:** Tap `E` or dash right as an enemy attack lands to negate damage, trigger cyan slow-motion, gain `+18` Rage, and score `+350`!
-- **Grab, Knee Bash & Bowling Throw:** Walk directly into a standing human enemy (including Riot Shielders!) while unarmed to clinch-grab them. Press Attack for knee strikes, or hold `←`/`→` + Attack to bowl them into other enemies!
-- **Lift & Throw Crates/Barrels:** Press `E` (or hold `Up + Hit` on keyboard or mobile thumbstick) next to a crate or barrel to lift it overhead, then press Hit to hurl it into enemies!
-- **Mountable Friendly Raptor:** Walk onto (or press `E`/Attack near) a saddled friendly Raptor in Stages 1, 3, 4, or Endless Wave 3+ to ride it! Grants 1.32× speed, wide Raptor Bite, 0-HP-cost 360° **Raptor Tail Whip** special, and absorbs 3 enemy hits before dismounting.
-- **RAGE / OVERDRIVE:** Land combos to fill the `RAGE` bar to 100%, then press `R`, `E`, or `SPEC` for 8 seconds of fire aura, **1.75× power**, **1.25× speed**, and **0-HP-cost specials**!
-- **Friendly Triceratops Stampede:** Smash locked **DINO Cages** to unleash a charging Triceratops across the entire screen!
-- **Desperation Special (`L` / `Shift`):** Invincible 360° crowd-clearing special (*Cyclone Kick*, *Tiger Uppercut*, *Tempest Spin*, or *Plasma Nova*).
-- **Riot Shield Enforcer (`AEGIS`) Counter:** Frontal melee hits and bullets clang off their steel shield — beat them by flanking from behind, Jump Kicks, Grab & Throw, Specials, Mounted Raptor bites, or Explosives!
-- **Weapons & Interactive Props:** Smash oil barrels, crates, flaming TNT barrels, parked cars, dino cages, and fire hydrants (pressurized water geyser blasts enemies!):
-  - **Steel Pipe:** Long reach, heavy knockback (8 hits)
-  - **Combat Knife:** Fast close-range slashes (8 hits)
-  - **Magnum .44:** High-power handgun across the lane (6 shots)
-  - **UZI SMG:** High-rate rapid-fire submachine gun (18 rounds — hold `HIT` on mobile!)
-  - **Riot Shotgun:** 3-pellet piercing spread blast (5 shots)
-  - **Bazooka:** Shoulder-mounted smoke-trailing rocket with massive AoE blast (4 rockets)
-  - **Dynamite:** Arcing explosive with huge AoE fireball (3 throws)
+- **Grab, Knee Bash & Bowling Throw:** Walk into standing human foes (including Riot Shielders!) while unarmed to clinch-grab, knee bash, or bowl them into crowds.
+- **Lift & Throw Crates/Barrels & Mountable Friendly Raptor:** Press `E` near props to lift & hurl them, or hop onto saddled Friendly Raptors for 1.32× speed, wide bites, 360° Tail Whip, and 3-hit shield.
+- **New Enemies & Stage Traps:**
+  - **Ptero Swooper:** Flying prehistoric swooper — knock it out of the air with Jump Kicks or Air Launchers!
+  - **Grenadier:** Lobbed timed grenades can be **kicked back** into enemy crowds!
+  - **Ankylosaurus Tank:** Spiked-shell armored dinosaur that reflects Jump Kicks — break its guard with Launchers, Weapons, Specials, or Explosives!
+  - **Stage Traps:** Dodge the **Subway Low Tunnel** girder warning (Stage 3), avoid **Quicksand Mud** slow pools (Stage 4), and watch for erupting **Lava Geyser Vents** (Stage 5).
+- **10 Pickable Weapons:** Steel Pipe, Combat Knife, **Katana** (wide high-crit slash), **Shock Taser** (2.2s electro-stun), **Flamethrower** (rapid piercing flame cone), Magnum .44, UZI SMG, Riot Shotgun, Bazooka, and Dynamite.
 
 ---
 
-## Stage 2 Highway, Medals, Gold Shop & Friend Challenges
+## Modes, Bonus Stages, Jukebox, Stats & Settings
 
-- **Jurassic Highway Upgrades:** Hit yellow **Highway Jump Ramps** to launch your 1953 Cadillac into mid-air **Golden Nitro Rings (`+1000` pts & `+30` Nitro)** — and keep moving or Turbo Boosting so the **Chasing Highway T-Rex** behind you doesn't chomp your bumper!
-- **8 Unlockable Arcade Medals:** Earn badges (*Street Cleaner*, *Combo Master*, *Boss Slayer*, *Car Wrecker*, *Dino Tamer*, *Shadow Counter*, *Full Overdrive*, *Maniac Legend*) with live toast popups and view progress anytime from Title or Pause.
-- **Serverless Friend Challenge Links:** Click **COPY CHALLENGE LINK** on Game Over or Victory to copy a `?challenge=NAME-SCORE` URL — anyone who opens your link sees a live target banner and wins a `+2000` bonus if they beat your score!
-- **Gold Garage Mini-Shop:** Between Arcade stages, spend Gold earned from enemies and treasures on **Full BBQ Feast**, **Turbo Gloves (+18% Power)**, **Bazooka Crate**, or **Extra Life (+1UP)**.
-- **Bonus Stage — Smash The Car!:** Wreck the Syndicate muscle car within 30 seconds for massive bonus points, Gold, and **+1 Extra Life**.
-- **Boss Rush & Endless Survival:** Timed 3-boss gauntlet with unique boss patterns (*Vice* Shockwave Slam, *Iron Conductor* Rooftop Leap Ambush, *Rex-Mech Alpha* Missile Barrage) and unlimited escalating survival arena.
-- **Shareable Arcade Scorecard:** Click **DOWNLOAD SCORECARD** on Game Over or Victory to save an 800×420 PNG arcade card.
+- **7 Arcade Stages:** Stage 1 (*City in the Sea*) → **Bonus 1: Car Smash** → Stage 2 (*Jurassic Highway*) → Stage 3 (*Subway Express*) → **Bonus 2: Drone Shooting Gallery** (20s infinite UZI, 15+ hits = `+1UP`) → Stage 4 (*Swamp Citadel*) → **Stage 5: Volcano Core Lab** (2-Phase Final Boss **Dr. Fessenden → Mutant T-Rex Fessenden**).
+- **Stage Clear Grade Report (`S / A / B / C`) & Career Stats (`I`):** Every stage scores your Speed, No-Damage, and Combo performance into a Grade Seal and records lifetime stats locally.
+- **Daily Run:** Deterministic daily UTC challenge locking a daily hero + modifier (*Turbo Speed*, *Weapons Rain*, *Glass Cannon*, or *Dino Chaos*).
+- **Training Dojo:** Practice Air Launchers, Wall Bounces, and Hero Supers with infinite HP, auto-respawning Training Dummy, live `COMBO DMG / BEST DMG` meter, and `1`/`2`/`3` quick spawns.
+- **Arcade Jukebox (`U`) & Settings (`O`):** Play all 7 chiptune/FM music tracks and 12 classic SFX samples, customize mobile Touch Size (80–130%) & Opacity (45–100%), toggle Screen Shake / Reduced Flash / Auto-Combo Hold, and remap desktop keys!
 
 ---
 

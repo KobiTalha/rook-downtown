@@ -8,7 +8,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '5.0.0';
+  R.VERSION = '6.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -103,6 +103,198 @@ window.ROOK = window.ROOK || {};
     }
   };
 
+  // #5 Combo Style Rank Tiers (D -> SSS)
+  R.STYLE_RANKS = [
+    { id: 'D', rank: 'D', name: 'D · DULL', label: 'DULL', min: 0, mult: 1.0, color: '#94a3b8' },
+    { id: 'C', rank: 'C', name: 'C · COOL', label: 'COOL', min: 22, mult: 1.15, color: '#38bdf8' },
+    { id: 'B', rank: 'B', name: 'B · BRUTAL', label: 'BRUTAL', min: 52, mult: 1.35, color: '#4ade80' },
+    { id: 'A', rank: 'A', name: 'A · AWESOME', label: 'AWESOME', min: 92, mult: 1.55, color: '#facc15' },
+    { id: 'S', rank: 'S', name: 'S · SAVAGE!', label: 'SAVAGE!', min: 145, mult: 1.8, color: '#f97316' },
+    { id: 'SSS', rank: 'SSS', name: 'SSS · SUPREME!!', label: 'SUPREME!!', min: 215, mult: 2.0, color: '#f43f5e' }
+  ];
+
+  // #16 Unlockable Hero Color Skins (unlock via Medals!)
+  R.SKIN_PRESETS = [
+    { id: 'classic', name: 'CLASSIC', reqMedals: 0, color: '#fde047' },
+    { id: 'neon', name: 'CYBER NEON', reqMedals: 2, color: '#22d3ee' },
+    { id: 'gold', name: 'GOLD LEGEND', reqMedals: 5, color: '#facc15' }
+  ];
+
+  R.isSkinUnlocked = function (idx) {
+    const sk = R.SKIN_PRESETS[idx] || R.SKIN_PRESETS[0];
+    return R.Medals.load().length >= sk.reqMedals;
+  };
+
+  R.getHeroPalette = function (hero, skinIdx) {
+    const base = hero.palette;
+    const sk = R.SKIN_PRESETS[skinIdx || 0];
+    if (!sk || sk.id === 'classic') return base;
+    if (sk.id === 'neon') {
+      return Object.assign({}, base, {
+        jacket: '#7c3aed',
+        jacketDark: '#4c1d95',
+        jacketLight: '#c084fc',
+        shirt: '#0f172a',
+        pants: '#0284c7',
+        boots: '#ec4899',
+        accent: '#22d3ee',
+        cap: base.cap ? '#22d3ee' : null
+      });
+    }
+    return Object.assign({}, base, {
+      jacket: '#f59e0b',
+      jacketDark: '#b45309',
+      jacketLight: '#fef08a',
+      shirt: '#ffffff',
+      pants: '#1e1b4b',
+      boots: '#fde047',
+      accent: '#fde047',
+      cap: base.cap ? '#fde047' : null
+    });
+  };
+
+  // #18 Serverless Daily Seeded Challenge (deterministic from UTC date)
+  R.Daily = (() => {
+    const today = new Date().toISOString().slice(0, 10);
+    let h = 2166136261;
+    for (let i = 0; i < today.length; i++) {
+      h ^= today.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const seed = Math.abs(h);
+    const mods = [
+      { id: 'turbo', name: 'TURBO SPEED', desc: '1.35X SPEED & FAST BGM', speedMult: 1.35, dmgMult: 1.0, tempo: 1.15 },
+      { id: 'weapons', name: 'WEAPONS RAIN', desc: 'EXTRA HEAVY WEAPONS', speedMult: 1.0, dmgMult: 1.15, tempo: 1.05 },
+      { id: 'glass', name: 'GLASS CANNON', desc: '2X PLAYER & ENEMY DMG', speedMult: 1.1, dmgMult: 2.0, tempo: 1.12 },
+      { id: 'dino', name: 'DINO CHAOS', desc: 'ALL-DINOSAUR SWARM!', speedMult: 1.08, dmgMult: 1.25, tempo: 1.1 }
+    ];
+    const mod = mods[seed % mods.length];
+    return {
+      date: today,
+      dateKey: today,
+      seed,
+      heroIdx: seed % 3,
+      mod
+    };
+  })();
+
+  // #19 Persistent Career Statistics
+  const DEFAULT_STATS = {
+    totalKOs: 0,
+    maxCombo: 0,
+    totalDodges: 0,
+    stagesCleared: 0,
+    runs: 0,
+    bestGrade: 'C',
+    heroPicks: { ROOK: 0, JACK: 0, HANNA: 0, 'CYBER-ROOK': 0 }
+  };
+
+  const GRADE_ORDER = { C: 1, B: 2, A: 3, S: 4 };
+
+  R.Stats = {
+    load() {
+      try {
+        const raw = R.store.get('rook_dino_stats', null);
+        if (!raw) return Object.assign({}, DEFAULT_STATS, { heroPicks: Object.assign({}, DEFAULT_STATS.heroPicks) });
+        const d = JSON.parse(raw);
+        return Object.assign({}, DEFAULT_STATS, d, { heroPicks: Object.assign({}, DEFAULT_STATS.heroPicks, d.heroPicks || {}) });
+      } catch (_) {
+        return Object.assign({}, DEFAULT_STATS, { heroPicks: Object.assign({}, DEFAULT_STATS.heroPicks) });
+      }
+    },
+    save(st) {
+      R.store.set('rook_dino_stats', JSON.stringify(st));
+    },
+    record(fn) {
+      const st = this.load();
+      fn(st);
+      this.save(st);
+      return st;
+    },
+    recordRun(heroName) {
+      return this.record((st) => {
+        st.runs = (st.runs || 0) + 1;
+        if (heroName) st.heroPicks[heroName] = (st.heroPicks[heroName] || 0) + 1;
+      });
+    },
+    recordCombo(combo) {
+      if (!combo || combo <= 0) return;
+      return this.record((st) => {
+        if (combo > (st.maxCombo || 0)) st.maxCombo = combo;
+      });
+    },
+    recordKO() {
+      return this.record((st) => {
+        st.totalKOs = (st.totalKOs || 0) + 1;
+      });
+    },
+    recordDodge() {
+      return this.record((st) => {
+        st.totalDodges = (st.totalDodges || 0) + 1;
+      });
+    },
+    recordStageClear(grade) {
+      return this.record((st) => {
+        st.stagesCleared = (st.stagesCleared || 0) + 1;
+        if (grade && (GRADE_ORDER[grade] || 0) > (GRADE_ORDER[st.bestGrade] || 0)) {
+          st.bestGrade = grade;
+        }
+      });
+    }
+  };
+
+  // #20 Customizable Settings, Touch Layout Scale/Opacity & Key Remapping
+  const DEFAULT_SETTINGS = {
+    touchScale: 1.0,
+    touchOpacity: 0.88,
+    screenShake: true,
+    reducedFlash: false,
+    autoCombo: false,
+    keys: {
+      attack: 'KeyJ',
+      jump: 'Space',
+      special: 'KeyL',
+      action: 'KeyE',
+      rage: 'KeyR'
+    }
+  };
+
+  R.Settings = (() => {
+    let cur = null;
+    function load() {
+      try {
+        const raw = R.store.get('rook_dino_settings', null);
+        if (!raw) return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+        const d = JSON.parse(raw);
+        return Object.assign({}, DEFAULT_SETTINGS, d, { keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}) });
+      } catch (_) {
+        return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+      }
+    }
+    cur = load();
+    return {
+      get data() {
+        return cur;
+      },
+      save() {
+        R.store.set('rook_dino_settings', JSON.stringify(cur));
+      },
+      set(key, val) {
+        cur[key] = val;
+        this.save();
+      },
+      setKey(action, code) {
+        if (!cur.keys) cur.keys = Object.assign({}, DEFAULT_SETTINGS.keys);
+        cur.keys[action] = code;
+        this.save();
+      },
+      reset() {
+        cur = Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+        this.save();
+      }
+    };
+  })();
+
   // Difficulty Presets
   R.DIFFICULTIES = [
     { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.7, lives: 5, scoreMult: 0.85, color: '#4ade80' },
@@ -110,11 +302,13 @@ window.ROOK = window.ROOK || {};
     { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
   ];
 
-  // Game Modes
+  // 5 Game Modes (Arcade, Boss Rush, Endless, Daily Challenge, Training Dojo)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '5 STAGES + SHOP' },
-    { id: 'bossrush', name: 'BOSS RUSH', desc: '3 BOSS GAUNTLET' },
-    { id: 'endless', name: 'ENDLESS', desc: 'SURVIVAL ARENA' }
+    { id: 'arcade', name: 'ARCADE', desc: '7 STAGES + SHOP' },
+    { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSS GAUNTLET' },
+    { id: 'endless', name: 'ENDLESS', desc: 'SURVIVAL ARENA' },
+    { id: 'daily', name: 'DAILY RUN', desc: R.Daily.mod.name },
+    { id: 'dojo', name: 'DOJO MODE', desc: 'FREE PRACTICE' }
   ];
 
   // Between-Stage Gold Garage Shop Items
@@ -386,6 +580,7 @@ window.ROOK = window.ROOK || {};
       jumpV: 725,
       maxHp: 120,
       specialName: 'CYCLONE KICK',
+      superName: 'METEOR DINO BREAKER',
       stats: { speed: 5, power: 3, tech: 4 },
       palette: {
         skin: '#e8b08a',
@@ -414,6 +609,7 @@ window.ROOK = window.ROOK || {};
       jumpV: 695,
       maxHp: 140,
       specialName: 'TIGER UPPERCUT',
+      superName: 'CADILLAC STRIKE',
       stats: { speed: 3, power: 5, tech: 3 },
       palette: {
         skin: '#df9f76',
@@ -442,6 +638,7 @@ window.ROOK = window.ROOK || {};
       jumpV: 755,
       maxHp: 115,
       specialName: 'TEMPEST SPIN',
+      superName: 'BLADE STORM',
       stats: { speed: 4, power: 3, tech: 5 },
       palette: {
         skin: '#f0bc96',
@@ -471,6 +668,7 @@ window.ROOK = window.ROOK || {};
       jumpV: 765,
       maxHp: 145,
       specialName: 'PLASMA NOVA',
+      superName: 'ORBITAL PLASMA BEAM',
       stats: { speed: 5, power: 5, tech: 5 },
       palette: {
         skin: '#cbd5e1',
@@ -489,7 +687,7 @@ window.ROOK = window.ROOK || {};
     }
   ];
 
-  // Pickable Street Weapons
+  // Pickable Street Weapons (10 total!)
   R.WEAPONS = {
     pipe: {
       name: 'STEEL PIPE',
@@ -512,6 +710,30 @@ window.ROOK = window.ROOK || {};
       knockdown: false,
       color: '#e2e8f0',
       accent: '#f43f5e'
+    },
+    katana: {
+      name: 'CYBER KATANA',
+      short: 'KATANA',
+      kind: 'melee',
+      damage: 36,
+      reach: 112,
+      uses: 12,
+      critChance: 0.45,
+      knockdown: true,
+      color: '#f8fafc',
+      accent: '#22d3ee'
+    },
+    taser: {
+      name: 'SHOCK BATON',
+      short: 'TASER',
+      kind: 'melee',
+      damage: 22,
+      reach: 90,
+      uses: 10,
+      stun: 2.2,
+      knockdown: false,
+      color: '#38bdf8',
+      accent: '#fde047'
     },
     revolver: {
       name: 'MAGNUM .44',
@@ -556,6 +778,19 @@ window.ROOK = window.ROOK || {};
       spread: 3,
       color: '#475569',
       accent: '#f97316'
+    },
+    flamethrower: {
+      name: 'FLAMETHROWER',
+      short: 'FLAMER',
+      kind: 'flame',
+      damage: 14,
+      reach: 260,
+      uses: 24,
+      fireCd: 0.075,
+      knockdown: false,
+      bulletSpeed: 560,
+      color: '#ea580c',
+      accent: '#fde047'
     },
     bazooka: {
       name: 'BAZOOKA',
@@ -654,6 +889,22 @@ window.ROOK = window.ROOK || {};
       grabable: true,
       colors: { skin: '#d6a07d', skinShade: '#a67554', hair: '#451a03', shirt: '#713f12', jacketDark: '#422006', pants: '#365314', accent: '#facc15' }
     },
+    grenadier: {
+      name: 'BOMBER',
+      role: 'GRENADIER',
+      hp: 82,
+      speed: 122,
+      zSpeed: 88,
+      damage: 20,
+      reach: 340,
+      grenadier: true,
+      ranged: true,
+      score: 950,
+      gold: 55,
+      scale: 1.05,
+      grabable: true,
+      colors: { skin: '#d89e7a', skinShade: '#a66e4c', hair: '#f97316', shirt: '#4d7c0f', jacketDark: '#365314', pants: '#1f2937', accent: '#ef4444' }
+    },
     shielder: {
       name: 'AEGIS',
       role: 'RIOT SHIELD',
@@ -702,6 +953,54 @@ window.ROOK = window.ROOK || {};
       grabable: false,
       colors: { body: '#0f766e', bodyDark: '#115e59', belly: '#99f6e4', stripe: '#f97316', eye: '#fde047' }
     },
+    pterodactyl: {
+      name: 'PTERO SWOOPER',
+      role: 'SKY DINO',
+      hp: 62,
+      speed: 196,
+      zSpeed: 116,
+      damage: 15,
+      reach: 120,
+      score: 900,
+      gold: 50,
+      scale: 1.05,
+      dino: true,
+      flyer: true,
+      grabable: false,
+      colors: { body: '#7c3aed', bodyDark: '#4c1d95', belly: '#e9d5ff', stripe: '#f59e0b', eye: '#fde047' }
+    },
+    ankylo: {
+      name: 'ANKYLOSAURUS',
+      role: 'SPIKED TANK',
+      hp: 155,
+      speed: 96,
+      zSpeed: 68,
+      damage: 20,
+      reach: 84,
+      score: 1350,
+      gold: 80,
+      scale: 1.24,
+      dino: true,
+      spikyTop: true,
+      armor: 1,
+      grabable: false,
+      colors: { body: '#9a3412', bodyDark: '#431407', belly: '#fed7aa', stripe: '#fde047', eye: '#ef4444' }
+    },
+    dummy: {
+      name: 'DOJO DUMMY',
+      role: 'PRACTICE BOT',
+      hp: 9999,
+      speed: 0,
+      zSpeed: 0,
+      damage: 0,
+      reach: 40,
+      score: 0,
+      gold: 0,
+      scale: 1.05,
+      dummy: true,
+      grabable: true,
+      colors: { skin: '#cbd5e1', skinShade: '#94a3b8', hair: '#475569', shirt: '#334155', jacketDark: '#1e293b', pants: '#475569', accent: '#fde047' }
+    },
     boss_vice: {
       name: 'VICE THE BUTCHER',
       role: 'STAGE 1 BOSS',
@@ -737,20 +1036,52 @@ window.ROOK = window.ROOK || {};
     },
     boss_rex: {
       name: 'REX-MECH ALPHA',
-      role: 'FINAL BOSS',
+      role: 'SWAMP BOSS',
       quote: 'APEX CYBORG ONLINE... ROAAAR!!',
-      hp: 560,
+      hp: 520,
       speed: 154,
       zSpeed: 96,
       damage: 24,
       reach: 118,
-      score: 12000,
-      gold: 400,
+      score: 10000,
+      gold: 340,
       scale: 1.65,
       dino: true,
       boss: true,
       grabable: false,
       colors: { body: '#991b1b', bodyDark: '#631010', belly: '#fca5a5', stripe: '#450a0a', metal: '#64748b', eye: '#22d3ee' }
+    },
+    boss_fessenden: {
+      name: 'DR. FESSENDEN',
+      role: 'FINAL VOLCANO BOSS',
+      quote: 'WITNESS EVOLUTION... MUTANT DINO FORM!!',
+      hp: 640,
+      speed: 160,
+      zSpeed: 102,
+      damage: 26,
+      reach: 114,
+      score: 16000,
+      gold: 500,
+      scale: 1.46,
+      boss: true,
+      mutantBoss: true,
+      flamer: true,
+      grabable: false,
+      colors: {
+        skin: '#cbd5e1',
+        skinShade: '#64748b',
+        hair: '#a855f7',
+        shirt: '#f8fafc',
+        jacketDark: '#475569',
+        pants: '#1e1b4b',
+        accent: '#22d3ee',
+        body: '#7e22ce',
+        bodyDark: '#3b0764',
+        belly: '#fde047',
+        stripe: '#ef4444',
+        metal: '#94a3b8',
+        eye: '#fde047'
+      }
     }
   };
 
@@ -810,6 +1141,7 @@ window.ROOK = window.ROOK || {};
     '"': ['01010', '01010', '00000', '00000', '00000', '00000', '00000'],
     '(': ['00010', '00100', '01000', '01000', '01000', '00100', '00010'],
     ')': ['01000', '00100', '00010', '00010', '00010', '00100', '01000'],
-    '^': ['00100', '01010', '10001', '00000', '00000', '00000', '00000']
+    '^': ['00100', '01010', '10001', '00000', '00000', '00000', '00000'],
+    '*': ['00100', '10101', '01110', '11111', '01110', '10101', '00100']
   };
 })(window.ROOK);
