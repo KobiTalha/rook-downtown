@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Ultimate Edition (v4.0.0)
+# ROOK: DINO STREETS — Legendary Arcade Edition (v5.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -29,17 +29,17 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v4.0.0 Ultimate Arcade Edition)
+## Features (v5.0.0 Legendary Arcade Edition)
 
 | Area | Highlights |
 |---|---|
-| **4 Playable Heroes** | **ROOK**, **JACK**, **HANNA**, plus unlockable secret 4th hero **CYBER-ROOK** (clear the game or reach `15,000` score!) — outlined & shaded 16-bit sprites with dynamic expressions |
-| **3 Modes & 3 Difficulties** | **ARCADE** (5 stages + Gold Garage Shop), **BOSS RUSH** (timed 3-boss gauntlet), and **ENDLESS SURVIVAL** arena across **EASY / ARCADE / MANIAC** difficulties |
-| **True 2.5D Combat & Rage** | 4-hit combo, Blitz Dash Kick, Jump Kick, Auto-Grab + Bowling Throw, **Lift & Throw Crates/Barrels** (`E` or `Up + Hit`), **RAGE / OVERDRIVE** mode (1.75× power + fire aura + free specials!), and **Friendly Triceratops Stampede** (smash Dino Cages!) |
-| **5 Stages & Gold Shop** | **City in the Sea** (Sunset→Midnight weather) → **Bonus: Smash The Car!** → **Jurassic Highway** (1953 Turbo Cadillac) → **Subway Express** (Moving Train) → **Swamp Citadel** (Storm Lightning & Thunder), with a **Gold Garage Mini-Shop** between stages |
-| **7 Weapons & Boss Dialogues** | Steel Pipe, Knife, Magnum .44, **UZI SMG**, Riot Shotgun, **Bazooka**, Dynamite, interactive Fire Hydrants / Flaming TNT Barrels / Parked Cars, and comic Boss Intro Dialogues |
-| **Hall of Fame & Share Card** | Arcade **Attract Mode** on Title, **3-Letter Initials (`AAA`)** Top-10 Hall of Fame (cloud-ready + local fallback), and one-click **Download Scorecard PNG** |
-| **6-Track Audio + Mixer** | 6 rich stage-specific WebAudio chiptune/FM tracks + independent persistent **BGM & SFX Volume Sliders** on desktop and mobile |
+| **16-Bit Pixel-Art Sprite Engine** | Dedicated offscreen-cached pixel-art sprite & VFX renderer (`js/sprites.js`), **Comic Melee Slash Arcs**, **Ground Impact Cracks**, and dramatic **Boss K.O. Slow-Motion Finishers (`K.O.!!`)** |
+| **4 Playable Heroes & 3 Modes** | **ROOK**, **JACK**, **HANNA**, plus unlockable secret hero **CYBER-ROOK** (`15,000+` score or clear) across **ARCADE** (5 stages + Gold Shop), **BOSS RUSH**, and **ENDLESS SURVIVAL** on **EASY / ARCADE / MANIAC** |
+| **Deep 2.5D Combat & Mounts** | 4-hit combos, **Perfect Dodge Slow-Mo Counter** (`E` or dash), **Mountable Friendly Raptor** (bite, tail whip & 3-hit shield!), **Friendly Triceratops Stampede**, **Lift & Hurl Crates/Barrels**, and **RAGE / OVERDRIVE** |
+| **New Enemies & Boss Moves** | **Riot Shield Enforcer (`AEGIS`)** blocking frontal melee/bullets (flank, jump-kick, grab/throw, or explode!), plus signature boss patterns: *Vice* **Shockwave Slam**, *Iron Conductor* **Rooftop Leap Ambush**, and *Rex-Mech Alpha* **Missile Barrage** with ground reticles |
+| **Upgraded Jurassic Highway** | 1953 Turbo Cadillac stage upgraded with **Highway Jump Ramps**, floating aerial **Golden Nitro Rings (`+1000`)**, and a giant **Chasing Highway T-Rex** snapping behind your bumper! |
+| **Pause, Move List & 8 Medals** | Interactive **Pause Menu** (`RESUME / RESTART / MOVE LIST / MEDALS / MAIN MENU`), in-game **Move List Modal**, **8 Unlockable Arcade Medals** with live unlock toasts, and **Serverless Friend Challenge Links (`?challenge=NAME-SCORE`)** + PNG Scorecard export |
+| **6-Track Audio + Mixer** | 6 rich stage-specific WebAudio chiptune/FM tracks, punchy combat/dino SFX, and independent persistent **BGM & SFX Volume Sliders** on desktop and mobile |
 | **Mobile Landscape & Touch** | Full-height `100dvh` safe-area landscape mode with **GO LANDSCAPE**, docked portrait **Gamepad Deck**, true multi-touch 8-way thumbstick, and 4-button action cluster |
 
 ---
@@ -53,7 +53,8 @@ python3 -m http.server 8000
 | Attack / Pick Up / Throw / Shoot | `J`, `Z`, or `X` | `HIT` button (tap or hold!) | `X` / `B` |
 | Jump / Cadillac Hop | `Space` or `K` | `JUMP` button | `A` |
 | Desperation Special / Turbo Ram | `L` or `Shift` | `SPEC` button | `Y` / `RB` |
-| Pause / Audio Mixer / Fullscreen | `P` / `M` / `F` | `II` / `VOL` / `FULL` pills | `Start` |
+| Lift Prop / Perfect Dodge / Rage | `E` (or `R` for Rage Overdrive) | `Up + HIT` / `SPEC` | `LT` / `RT` |
+| Pause Menu / Move List / Medals | `P` (`Esc`) / `H` / `B` (on Title) | `II` pill / Title buttons | `Start` |
 
 Full combat move list, weapons guide & boss details in [docs/CONTROLS.md](docs/CONTROLS.md).
 

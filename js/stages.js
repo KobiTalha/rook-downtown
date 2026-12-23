@@ -33,6 +33,7 @@ window.ROOK = window.ROOK || {};
         { type: 'flameBarrel', x: 2660, z: 380, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 2980, z: 472, drop: { kind: 'item', id: 'bbq' } }
       ],
+      mounts: [{ x: 1120, z: 435 }],
       zones: [
         {
           triggerX: 280,
@@ -58,10 +59,10 @@ window.ROOK = window.ROOK || {};
           lockX: 1760,
           spawns: [
             { type: 'raptor', side: 'right', z: 365, delay: 0.15 },
-            { type: 'raptor', side: 'left', z: 455, delay: 0.7 },
-            { type: 'gunner', side: 'right', z: 415, delay: 1.2 },
-            { type: 'brawler', side: 'right', z: 380, delay: 2.2 },
-            { type: 'punk', side: 'left', z: 445, delay: 2.6 }
+            { type: 'shielder', side: 'right', z: 415, delay: 0.65 },
+            { type: 'raptor', side: 'left', z: 455, delay: 1.1 },
+            { type: 'gunner', side: 'right', z: 380, delay: 1.8 },
+            { type: 'punk', side: 'left', z: 445, delay: 2.5 }
           ]
         },
         {
@@ -124,6 +125,7 @@ window.ROOK = window.ROOK || {};
         { type: 'flameBarrel', x: 2660, z: 382, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 2940, z: 466, drop: { kind: 'item', id: 'bbq' } }
       ],
+      mounts: [{ x: 1420, z: 430 }],
       zones: [
         {
           triggerX: 280,
@@ -138,7 +140,7 @@ window.ROOK = window.ROOK || {};
           triggerX: 1120,
           lockX: 940,
           spawns: [
-            { type: 'brawler', side: 'right', z: 382, delay: 0.15 },
+            { type: 'shielder', side: 'right', z: 392, delay: 0.15 },
             { type: 'raptor', side: 'right', z: 445, delay: 0.7 },
             { type: 'knifer', side: 'left', z: 412, delay: 1.4 },
             { type: 'gunner', side: 'right', z: 368, delay: 2.2 }
@@ -150,7 +152,7 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'raptor', side: 'left', z: 375, delay: 0.15 },
             { type: 'spitter', side: 'right', z: 448, delay: 0.65 },
-            { type: 'brawler', side: 'right', z: 400, delay: 1.4 },
+            { type: 'shielder', side: 'right', z: 400, delay: 1.4 },
             { type: 'knifer', side: 'left', z: 455, delay: 2.3 }
           ]
         },
@@ -186,6 +188,7 @@ window.ROOK = window.ROOK || {};
         { type: 'crate', x: 2820, z: 360, drop: { kind: 'item', id: 'bbq' } },
         { type: 'barrel', x: 3060, z: 470, drop: { kind: 'item', id: 'gold' } }
       ],
+      mounts: [{ x: 1620, z: 440 }],
       zones: [
         {
           triggerX: 280,
@@ -200,7 +203,7 @@ window.ROOK = window.ROOK || {};
           triggerX: 1120,
           lockX: 940,
           spawns: [
-            { type: 'brawler', side: 'right', z: 370, delay: 0.1 },
+            { type: 'shielder', side: 'right', z: 380, delay: 0.1 },
             { type: 'raptor', side: 'left', z: 450, delay: 0.6 },
             { type: 'spitter', side: 'right', z: 420, delay: 1.2 },
             { type: 'knifer', side: 'right', z: 385, delay: 2.2 },

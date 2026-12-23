@@ -149,14 +149,39 @@
 
   function togglePause() {
     const Wd = R.World;
+    if (Wd.state === 'moves' || Wd.state === 'medals') {
+      Wd.state = Wd.prevMenuState || 'title';
+      R.Audio.select();
+      return;
+    }
     if (Wd.state === 'playing') {
       Wd.state = 'paused';
+      Wd.pauseSel = 0;
       R.Audio.stopMusic();
     } else if (Wd.state === 'paused') {
       Wd.state = 'playing';
       R.Audio.init();
       const st = R.STAGES[Wd.stageIdx];
       R.Audio.playMusic(Wd.bossActive ? 'boss' : st.music);
+    }
+  }
+
+  function executePauseAction(idx) {
+    const Wd = R.World;
+    if (idx === 0) {
+      togglePause();
+    } else if (idx === 1) {
+      R.Engine.restartCurrentRun();
+    } else if (idx === 2) {
+      Wd.prevMenuState = 'paused';
+      Wd.state = 'moves';
+      R.Audio.confirm();
+    } else if (idx === 3) {
+      Wd.prevMenuState = 'paused';
+      Wd.state = 'medals';
+      R.Audio.confirm();
+    } else if (idx === 4) {
+      R.Engine.quitToMenu();
     }
   }
 
@@ -171,6 +196,9 @@
     if (Wd.state === 'title') {
       Wd.state = 'select';
       R.Audio.confirm();
+    } else if (Wd.state === 'moves' || Wd.state === 'medals') {
+      Wd.state = Wd.prevMenuState || 'title';
+      R.Audio.select();
     } else if (Wd.state === 'select') {
       if (isHeroLocked(Wd.heroIdx)) {
         R.Audio.hurt();
@@ -185,7 +213,7 @@
     } else if (Wd.state === 'nameEntry') {
       if (Wd.stateTimer <= 0) R.Engine.submitInitials();
     } else if (Wd.state === 'paused') {
-      togglePause();
+      executePauseAction(Wd.pauseSel || 0);
     } else if (Wd.state === 'gameover') {
       if (Wd.gameOverLock > 0) return;
       if (Wd.continues > 0) {
@@ -244,6 +272,37 @@
         Wd.entryLetters[Wd.entryPos] = idx;
         Wd.entryPos = Math.min(2, Wd.entryPos + 1);
         R.Audio.select();
+        return;
+      }
+      return;
+    }
+
+    if (Wd.state === 'moves' || Wd.state === 'medals') {
+      if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space' || e.code === 'Backspace' || e.code === 'KeyP') {
+        Wd.state = Wd.prevMenuState || 'title';
+        R.Audio.select();
+        return;
+      }
+      return;
+    }
+
+    if (Wd.state === 'paused') {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        Wd.pauseSel = ((Wd.pauseSel || 0) + 4) % 5;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        Wd.pauseSel = ((Wd.pauseSel || 0) + 1) % 5;
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ') {
+        executePauseAction(Wd.pauseSel || 0);
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        togglePause();
         return;
       }
       return;
@@ -334,6 +393,18 @@
     }
 
     if (Wd.state === 'title') {
+      if (e.code === 'KeyH') {
+        Wd.prevMenuState = 'title';
+        Wd.state = 'moves';
+        R.Audio.confirm();
+        return;
+      }
+      if (e.code === 'KeyB') {
+        Wd.prevMenuState = 'title';
+        Wd.state = 'medals';
+        R.Audio.confirm();
+        return;
+      }
       if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ') {
         confirmScreenAction();
         return;
@@ -372,6 +443,7 @@
     if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX') queued.attack = true;
     if (e.code === 'Space' || e.code === 'KeyK') queued.jump = true;
     if (e.code === 'KeyL' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') queued.special = true;
+    if (e.code === 'KeyR') queued.rage = true;
     if (e.code === 'KeyE') {
       if (Wd.player && Wd.player.rage >= 100 && Wd.player.rageT <= 0) queued.rage = true;
       else queued.lift = true;
@@ -393,7 +465,7 @@
     }
   });
 
-  // Canvas pointer click/tap: handles Title, 4-Hero Select, Shop, Boss Dialogue, Initials & Share Card!
+  // Canvas pointer click/tap: handles Title, Pause, Moves, Medals, 4-Hero Select, Shop, Boss Dialogue, Initials & Share/Challenge!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -401,6 +473,53 @@
     const rect = canvas.getBoundingClientRect();
     const cx = ((e.clientX - rect.left) / rect.width) * W;
     const cy = ((e.clientY - rect.top) / rect.height) * H;
+
+    if (Wd.state === 'title') {
+      // Bottom-left MOVE LIST button
+      if (cx >= 30 && cx <= 186 && cy >= 444 && cy <= 488) {
+        haptic(10);
+        Wd.prevMenuState = 'title';
+        Wd.state = 'moves';
+        R.Audio.confirm();
+        return;
+      }
+      // Bottom-right MEDALS button
+      if (cx >= W - 214 && cx <= W - 30 && cy >= 444 && cy <= 488) {
+        haptic(10);
+        Wd.prevMenuState = 'title';
+        Wd.state = 'medals';
+        R.Audio.confirm();
+        return;
+      }
+      haptic(10);
+      confirmScreenAction();
+      return;
+    }
+
+    if (Wd.state === 'moves' || Wd.state === 'medals') {
+      // Clicked BACK button (or outside card border)
+      if ((cy >= 438 && cy <= 496 && cx >= W / 2 - 110 && cx <= W / 2 + 110) || cx < 52 || cx > W - 52 || cy < 26 || cy > H - 26) {
+        haptic(10);
+        Wd.state = Wd.prevMenuState || 'title';
+        R.Audio.select();
+      }
+      return;
+    }
+
+    if (Wd.state === 'paused') {
+      if (cx >= 324 && cx <= 636) {
+        for (let i = 0; i < 5; i++) {
+          const by = 152 + i * 54;
+          if (cy >= by && cy <= by + 44) {
+            Wd.pauseSel = i;
+            haptic(12);
+            executePauseAction(i);
+            return;
+          }
+        }
+      }
+      return;
+    }
 
     if (Wd.state === 'bossDialogue') {
       haptic(10);
@@ -434,11 +553,19 @@
     }
 
     if (Wd.state === 'gameover' || Wd.state === 'victory') {
-      // Clicked DOWNLOAD SCORECARD button?
-      if (cy >= 304 && cy <= 354 && cx >= W / 2 - 122 && cx <= W / 2 + 122) {
+      // Left button: DOWNLOAD SCORECARD
+      if (cy >= 304 && cy <= 354 && cx >= W / 2 - 250 && cx <= W / 2 - 8) {
         haptic(14);
         R.Scorecard.download(Wd);
         R.Audio.buy();
+        return;
+      }
+      // Right button: COPY CHALLENGE LINK
+      if (cy >= 304 && cy <= 354 && cx >= W / 2 + 6 && cx <= W / 2 + 250) {
+        haptic(14);
+        if (R.Scorecard && R.Scorecard.copyChallenge) R.Scorecard.copyChallenge(Wd);
+        Wd.copyMsgT = 1.9;
+        R.Audio.confirm();
         return;
       }
       confirmScreenAction();
@@ -881,12 +1008,21 @@
       Wd.state === 'select' ||
       Wd.state === 'shop' ||
       Wd.state === 'nameEntry' ||
-      Wd.state === 'bossDialogue';
+      Wd.state === 'bossDialogue' ||
+      Wd.state === 'paused' ||
+      Wd.state === 'moves' ||
+      Wd.state === 'medals';
     document.body.classList.toggle('menu-screen', isMenu);
 
     if (Wd.hitStop > 0) {
       Wd.hitStop -= dt;
       dt *= 0.12;
+    } else if (Wd.koSlowMoT > 0) {
+      Wd.koSlowMoT = Math.max(0, Wd.koSlowMoT - dt);
+      dt *= 0.22;
+    } else if (Wd.parrySlowT > 0) {
+      Wd.parrySlowT = Math.max(0, Wd.parrySlowT - dt);
+      dt *= 0.32;
     }
 
     const input = readInput(dt);

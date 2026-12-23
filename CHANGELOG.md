@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.0.0 — 2026-12-23 (Legendary Arcade Edition)
+
+- **16-Bit Pixel-Art Sprite & VFX Engine (`js/sprites.js`)**: Dedicated offscreen-cached pixel-art sprite rasterizer for fighters, helmets, caps, mohawks, and dinosaur skulls, plus **Comic Melee Slash Arcs**, **Ground Impact Cracks**, **Boss Shockwaves**, and **Missile Reticles**
+- **Interactive Pause Menu, Move List & 8 Arcade Medals**: Full 5-button Pause Menu (`RESUME / RESTART / MOVE LIST / MEDALS / MAIN MENU`), in-game **Combat Move List**, and **8 Unlockable Arcade Medals** persisted locally with live animated unlock toasts
+- **Serverless Friend Challenge Links (`?challenge=NAME-SCORE`)**: One-click **COPY CHALLENGE LINK** on Game Over & Victory; challengers see a live target banner on Title & HUD and earn a `+2000` celebration bonus on beating the score
+- **Boss K.O. Slow-Mo Finisher & Perfect Dodge Counter**: Dramatic red/gold radial `K.O.!!` slow-motion burst on every boss defeat, plus cyan slow-mo **Perfect Dodge** (`E` or dash) granting `+18` Rage and `+350` score
+- **Mountable Friendly Raptor**: Ride saddled friendly raptors across Stages 1, 3, 4, and Endless Wave 3+ for 1.32× speed, wide bites, free 360° Tail Whip specials, and 3-hit damage absorption
+- **Riot Shield Enforcer (`AEGIS`) & Unique Boss Patterns**: New frontal-blocking Riot Shield enemy plus signature boss attacks (*Vice*: Shockwave Jump Slam, *Iron Conductor*: Rooftop Leap Flare Ambush, *Rex-Mech Alpha*: Sky Missile Barrage with ground targeting reticles)
+- **Stage 2 Jurassic Highway Upgrades**: Added **Highway Jump Ramps**, floating aerial **Golden Nitro Rings (`+1000`)**, and a giant **Chasing Highway T-Rex** stalking behind the 1953 Cadillac
+
 ## v4.0.0 — 2026-12-22 (Ultimate Arcade Edition)
 
 - **Game Modes & Difficulties**: Added **EASY / ARCADE / MANIAC** difficulties, **BOSS RUSH** timed 3-boss gauntlet, and **ENDLESS SURVIVAL** wave arena on Character Select

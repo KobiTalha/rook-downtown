@@ -554,6 +554,36 @@ window.ROOK = window.ROOK || {};
     unlock() {
       const t = now();
       [60, 64, 67, 72, 76, 79, 84].forEach((n, i) => tone(mf(n), t + i * 0.07, 0.22, 'square', 0.14));
+    },
+    parry() {
+      const t = now();
+      tone(1046, t, 0.14, 'triangle', 0.2, null, null, 1568);
+      tone(784, t + 0.03, 0.18, 'square', 0.12, null, null, 1175);
+      noise(t, 0.08, 0.16, 4800, 'highpass');
+    },
+    koSlowMo() {
+      const t = now();
+      tone(150, t, 0.72, 'sawtooth', 0.28, null, null, 28);
+      noise(t, 0.65, 0.35, 620, 'lowpass');
+    },
+    medal() {
+      const t = now();
+      [72, 76, 79, 84].forEach((n, i) => tone(mf(n), t + i * 0.06, 0.18, 'triangle', 0.16));
+    },
+    shockwave() {
+      const t = now();
+      tone(120, t, 0.38, 'sine', 0.34, null, null, 34);
+      noise(t, 0.32, 0.28, 520, 'lowpass');
+    },
+    rampJump() {
+      const t = now();
+      tone(220, t, 0.26, 'sawtooth', 0.14, null, null, 740);
+      noise(t, 0.18, 0.12, 1400, 'bandpass');
+    },
+    shieldClang() {
+      const t = now();
+      tone(640, t, 0.12, 'square', 0.16, null, null, 380);
+      tone(1480, t, 0.09, 'triangle', 0.12);
     }
   };
 })(window.ROOK);

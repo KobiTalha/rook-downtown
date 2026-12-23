@@ -8,7 +8,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '4.0.0';
+  R.VERSION = '5.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -17,7 +17,6 @@ window.ROOK = window.ROOK || {};
   R.Z_HIT_DEPTH = 30;
   R.GRAVITY = 2100;
 
-  // Optional Firestore REST backend for Global Online Leaderboard (activated when configured)
   R.CLOUD_CONFIG = {
     projectId: '',
     databaseId: '',
@@ -37,6 +36,70 @@ window.ROOK = window.ROOK || {};
       try {
         window.localStorage.setItem(k, String(v));
       } catch (_) {}
+    }
+  };
+
+  // Serverless Friend Challenge URL Parser (?challenge=ROK-18500)
+  R.Challenge = (() => {
+    let target = null;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const raw = sp.get('challenge');
+      if (raw) {
+        const m = raw.trim().match(/^([A-Za-z0-9]{1,8})[-:_](\d{1,8})$/);
+        if (m) {
+          target = { name: m[1].toUpperCase(), score: parseInt(m[2], 10), beaten: false };
+        }
+      }
+    } catch (_) {}
+    return {
+      get active() {
+        return target;
+      },
+      buildUrl(name, score) {
+        const clean = String(name || 'ROOK').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || 'ROOK';
+        const base =
+          window.location.origin && window.location.origin.startsWith('http')
+            ? window.location.origin + window.location.pathname
+            : 'https://kobitalha.github.io/rook-downtown/';
+        return base + '?challenge=' + encodeURIComponent(clean + '-' + Math.floor(score));
+      }
+    };
+  })();
+
+  // 8 Unlockable Arcade Achievements / Medals
+  R.MEDALS = [
+    { id: 'first10', name: 'STREET CLEANER', desc: 'SCORE 10 KOS IN ONE RUN', color: '#38bdf8' },
+    { id: 'combo8', name: 'COMBO MASTER', desc: 'LAND AN 8+ HIT COMBO', color: '#fde047' },
+    { id: 'bosskill', name: 'BOSS SLAYER', desc: 'DEFEAT ANY STAGE BOSS', color: '#f97316' },
+    { id: 'carwreck', name: 'CAR WRECKER', desc: '100% SMASH THE BONUS CAR', color: '#c084fc' },
+    { id: 'dinorider', name: 'DINO TAMER', desc: 'RIDE A RAPTOR OR CALL TRICERATOPS', color: '#4ade80' },
+    { id: 'parry', name: 'SHADOW COUNTER', desc: 'LAND A PERFECT DODGE SLOW-MO', color: '#22d3ee' },
+    { id: 'overdrive', name: 'FULL OVERDRIVE', desc: 'ACTIVATE RAGE OVERDRIVE MODE', color: '#ef4444' },
+    { id: 'maniac', name: 'MANIAC LEGEND', desc: 'DEFEAT A BOSS ON MANIAC', color: '#fbbf24' }
+  ];
+
+  R.Medals = {
+    load() {
+      try {
+        const raw = R.store.get('rook_dino_medals', '[]');
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    },
+    has(id) {
+      return this.load().includes(id);
+    },
+    unlock(id) {
+      const list = this.load();
+      if (list.includes(id)) return null;
+      const meta = R.MEDALS.find((m) => m.id === id);
+      if (!meta) return null;
+      list.push(id);
+      R.store.set('rook_dino_medals', JSON.stringify(list));
+      return meta;
     }
   };
 
@@ -259,6 +322,7 @@ window.ROOK = window.ROOK || {};
         a.click();
         a.remove();
 
+        const chalUrl = R.Challenge.buildUrl(hero.name, world.score);
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard
             .writeText(
@@ -270,14 +334,25 @@ window.ROOK = window.ROOK || {};
                 mode.name +
                 ' / ' +
                 diff.name +
-                ')! Beat my score: https://kobitalha.github.io/rook-downtown/'
+                ')! Beat my score: ' +
+                chalUrl
             )
             .catch(() => {});
         }
-        return true;
+        return chalUrl;
       } catch (_) {
         return false;
       }
+    },
+    copyChallenge(world) {
+      const hero = world.player ? world.player.hero : R.HEROES[world.heroIdx || 0];
+      const url = R.Challenge.buildUrl(hero.name, world.score);
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('Beat my ' + Math.floor(world.score) + ' score in ROOK: DINO STREETS! ' + url).catch(() => {});
+        }
+      } catch (_) {}
+      return url;
     }
   };
 
@@ -578,6 +653,21 @@ window.ROOK = window.ROOK || {};
       scale: 1.02,
       grabable: true,
       colors: { skin: '#d6a07d', skinShade: '#a67554', hair: '#451a03', shirt: '#713f12', jacketDark: '#422006', pants: '#365314', accent: '#facc15' }
+    },
+    shielder: {
+      name: 'AEGIS',
+      role: 'RIOT SHIELD',
+      hp: 120,
+      speed: 102,
+      zSpeed: 76,
+      damage: 15,
+      reach: 70,
+      score: 1050,
+      gold: 65,
+      scale: 1.14,
+      shield: true,
+      grabable: true,
+      colors: { skin: '#d69c78', skinShade: '#9e6949', hair: '#0f172a', shirt: '#1e3a8a', jacketDark: '#0f172a', pants: '#1e293b', accent: '#38bdf8' }
     },
     raptor: {
       name: 'VELOCIRAPTOR',

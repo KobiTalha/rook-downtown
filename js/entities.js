@@ -94,7 +94,23 @@ window.ROOK = window.ROOK || {};
     roadDist: 0,
     roadHazards: [],
     roadBoss: null,
-    roadSpawnT: 0
+    roadSpawnT: 0,
+    chaseRex: null,
+
+    // v5.0.0 Legendary Arcade Edition state
+    slashes: [],
+    cracks: [],
+    shockwaves: [],
+    reticles: [],
+    mounts: [],
+    medalToasts: [],
+    koSlowMoT: 0,
+    koBannerT: 0,
+    parrySlowT: 0,
+    pauseSel: 0,
+    prevMenuState: 'title',
+    challengeBannerT: 0,
+    copyMsgT: 0
   };
 
   function getDiff() {
@@ -103,6 +119,59 @@ window.ROOK = window.ROOK || {};
 
   function getMode() {
     return R.MODES[R.World.modeIdx] || R.MODES[0];
+  }
+
+  function unlockMedal(id) {
+    if (!R.Medals) return;
+    const meta = R.Medals.unlock(id);
+    if (!meta) return;
+    R.Audio.medal();
+    R.World.medalToasts.push({
+      name: meta.name,
+      desc: meta.desc,
+      color: meta.color || '#fde047',
+      t: 0,
+      life: 3.4
+    });
+  }
+
+  function spawnSlash(x, y, facing, radius, color) {
+    R.World.slashes.push({
+      x,
+      y,
+      facing: facing || 1,
+      radius: radius || 46,
+      color: color || '#fde047',
+      t: 0,
+      life: 0.16
+    });
+  }
+
+  function spawnCrack(x, z, size) {
+    const arr = R.World.cracks;
+    if (arr.length > 18) arr.shift();
+    arr.push({
+      x,
+      z: clamp(z, Z_MIN + 4, Z_MAX - 2),
+      size: size || 30,
+      seed: rand(0, TAU),
+      t: 0,
+      life: 6.5
+    });
+  }
+
+  function spawnShockwave(x, z, maxR, color, dmg, from) {
+    R.World.shockwaves.push({
+      x,
+      z,
+      maxR: maxR || 190,
+      color: color || '#f97316',
+      dmg: dmg || 0,
+      from: from || 'enemy',
+      hitPlayer: false,
+      t: 0,
+      life: 0.52
+    });
   }
 
   function checkSecretUnlock() {
@@ -119,6 +188,17 @@ window.ROOK = window.ROOK || {};
     if (Wd.score > Wd.hi) {
       Wd.hi = Wd.score;
       R.store.set('rook_dino_hi', Wd.hi);
+    }
+    if (R.Challenge && R.Challenge.active && !R.Challenge.active.beaten && Wd.score > R.Challenge.active.score) {
+      R.Challenge.active.beaten = true;
+      Wd.score += 2000;
+      if (Wd.score > Wd.hi) {
+        Wd.hi = Wd.score;
+        R.store.set('rook_dino_hi', Wd.hi);
+      }
+      Wd.challengeBannerT = 3.5;
+      R.Audio.unlock();
+      popup(Wd.camX + W / 2, 165, 'CHALLENGE BEATEN! +2000', '#4ade80', 3.1);
     }
     checkSecretUnlock();
   }
@@ -218,6 +298,7 @@ window.ROOK = window.ROOK || {};
     R.Audio.boom();
     Wd.shake = Math.max(Wd.shake, 15);
     Wd.flash = 0.28;
+    spawnCrack(x, z, Math.max(36, radius * 0.26));
     burst(x, z - 28, 52, ['#ef4444', '#f97316', '#fde047', '#fff', '#475569'], 400, 0.78, 7, 250);
     if (label) popup(x, z - 94, label, '#fde047', 3);
     hitPropsInRange(x - radius * 0.7, z, radius * 1.4, 1);
@@ -238,6 +319,7 @@ window.ROOK = window.ROOK || {};
   function spawnTriceratops(z) {
     const Wd = R.World;
     R.Audio.stampede();
+    unlockMedal('dinorider');
     Wd.shake = Math.max(Wd.shake, 12);
     popup(Wd.camX + W / 2, 155, 'TRICERATOPS STAMPEDE!!', '#4ade80', 3.1);
     Wd.allies.push({
@@ -270,6 +352,8 @@ window.ROOK = window.ROOK || {};
       rageT: 0, // >0 means OVERDRIVE active!
       powerBonus: 1.0, // upgraded in Garage Shop
       carrying: null, // { type: 'crate'|'barrel', drop }
+      mountedRaptor: null, // { hp: 3, maxHp: 3 }
+      dodgeWindow: 0,
       state: 'idle',
       stateT: 0,
       anim: 0,
@@ -309,6 +393,7 @@ window.ROOK = window.ROOK || {};
       state: 'approach',
       stateT: 0,
       aiT: rand(0.35, 1.0),
+      specialCd: rand(3.0, 5.2),
       anim: rand(0, 10),
       flash: 0,
       hitDealt: false,
@@ -367,10 +452,19 @@ window.ROOK = window.ROOK || {};
     Wd.projectiles = [];
     Wd.particles = [];
     Wd.popups = [];
+    Wd.slashes = [];
+    Wd.cracks = [];
+    Wd.shockwaves = [];
+    Wd.reticles = [];
+    Wd.mounts = [];
+    Wd.koSlowMoT = 0;
+    Wd.koBannerT = 0;
+    Wd.parrySlowT = 0;
     Wd.roadHazards = [];
     Wd.roadBoss = null;
     Wd.roadDist = 0;
     Wd.roadSpawnT = 1.0;
+    Wd.chaseRex = null;
     Wd.bonusCar = null;
     Wd.bonusResult = null;
     Wd.dayProgress = 0;
@@ -400,6 +494,8 @@ window.ROOK = window.ROOK || {};
       p.stateT = 0;
       p.grabTarget = null;
       p.carrying = null;
+      p.mountedRaptor = null;
+      p.dodgeWindow = 0;
       p.invuln = 1.4;
       p.hp = clamp(p.hp + Math.round(p.maxHp * 0.35), 1, p.maxHp);
     }
@@ -413,6 +509,8 @@ window.ROOK = window.ROOK || {};
       wobble: 0,
       drop: pr.drop
     }));
+
+    Wd.mounts = (st.mounts || []).map((m) => ({ x: m.x, z: m.z }));
 
     Wd.stageZones = (st.zones || []).map((z) => ({
       triggerX: z.triggerX,
@@ -441,6 +539,7 @@ window.ROOK = window.ROOK || {};
         hurtT: 0,
         fireCd: 0
       };
+      Wd.chaseRex = { x: -45, z: 410, biteCd: 1.5 };
     } else {
       Wd.car = null;
     }
@@ -470,6 +569,7 @@ window.ROOK = window.ROOK || {};
     Wd.player.z = 420;
     Wd.player.y = 0;
     Wd.player.carrying = null;
+    Wd.player.mountedRaptor = null;
     Wd.player.hp = clamp(Wd.player.hp + 45, 1, Wd.player.maxHp);
     Wd.props = [
       { type: 'crate', x: 170, z: 365, hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'item', id: 'bbq' } },
@@ -492,12 +592,15 @@ window.ROOK = window.ROOK || {};
     popup(W / 2, 155, 'SURVIVAL WAVE ' + wave + '!', '#fde047', 3.4);
     R.Audio.goArrow();
 
-    // Supply drop + occasional Triceratops Cage
+    // Supply drop + occasional Triceratops Cage & Mountable Raptor
     const wPool = ['pipe', 'uzi', 'shotgun', 'bazooka', 'dynamite'];
     Wd.props = [
       { type: 'crate', x: rand(160, 320), z: rand(355, 470), hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'weapon', id: wPool[wave % wPool.length] } },
       { type: wave % 2 === 0 ? 'dinoCage' : 'flameBarrel', x: rand(640, 810), z: rand(360, 470), hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'item', id: 'burger' } }
     ];
+    if (wave % 3 === 0 && Wd.mounts.length === 0 && !(Wd.player && Wd.player.mountedRaptor)) {
+      Wd.mounts.push({ x: W / 2, z: 430 });
+    }
 
     const hpScale = 1 + (wave - 1) * 0.1;
     if (wave % 4 === 0) {
@@ -511,7 +614,7 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    const pool = ['punk', 'knifer', 'raptor', 'brawler', 'gunner', 'spitter'];
+    const pool = ['punk', 'knifer', 'raptor', 'shielder', 'brawler', 'gunner', 'spitter'];
     const count = Math.min(3 + wave, 8);
     for (let i = 0; i < count; i++) {
       const t = pool[irand(0, Math.min(pool.length - 1, 1 + wave))];
@@ -561,6 +664,7 @@ window.ROOK = window.ROOK || {};
     p.rageT = 8.0;
     p.invuln = Math.max(p.invuln, 0.9);
     R.Audio.rage();
+    unlockMedal('overdrive');
     R.World.shake = Math.max(R.World.shake, 11);
     R.World.flash = 0.25;
     popup(p.x, p.z - 122, 'OVERDRIVE!!', '#fde047', 3.1);
@@ -580,6 +684,7 @@ window.ROOK = window.ROOK || {};
     Wd.combo++;
     Wd.comboTimer = 2.6;
     if (Wd.combo > Wd.maxCombo) Wd.maxCombo = Wd.combo;
+    if (Wd.combo >= 8) unlockMedal('combo8');
     if (Wd.player && Wd.player.rageT <= 0) {
       Wd.player.rage = clamp(Wd.player.rage + 7, 0, 100);
     }
@@ -603,6 +708,8 @@ window.ROOK = window.ROOK || {};
     if (bc.hp <= 0) {
       bc.wrecked = true;
       R.Audio.boom();
+      unlockMedal('carwreck');
+      spawnCrack(bc.x, bc.z, 54);
       Wd.shake = 18;
       Wd.flash = 0.35;
       burst(bc.x, bc.z - 36, 70, ['#ef4444', '#f97316', '#fde047', '#94a3b8', '#1e293b'], 420, 1.0, 7);
@@ -620,6 +727,20 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  function isShieldBlocked(e, attackerX, bypassShield) {
+    if (!e || !e.def || !e.def.shield || bypassShield) return false;
+    if (e.state === 'down' || e.state === 'dead' || e.state === 'grabbed' || e.state === 'thrown') return false;
+    return Math.sign(attackerX - e.x) === e.facing;
+  }
+
+  function blockShieldHit(e, hitX, hitY) {
+    R.Audio.shieldClang();
+    e.flash = 0.08;
+    e.vx = -e.facing * 65;
+    hitSpark(hitX != null ? hitX : e.x + e.facing * 20, hitY != null ? hitY : e.z - 52, false);
+    popup(e.x, e.z - 102, 'BLOCKED!', '#38bdf8', 1.85);
+  }
+
   function damageEnemy(e, dmg, knockX, knockUp, knockdown, hitX, hitY) {
     const Wd = R.World;
     if (e.state === 'dead') return;
@@ -631,6 +752,7 @@ window.ROOK = window.ROOK || {};
 
     const heavy = knockdown || dmg >= 26;
     hitSpark(hitX != null ? hitX : e.x, hitY != null ? hitY : e.z - e.y - 54, heavy);
+    if (heavy) spawnCrack(e.x, e.z, e.def.boss ? 34 : 24);
     Wd.hitStop = Math.max(Wd.hitStop, heavy ? 0.065 : 0.032);
     Wd.shake = Math.max(Wd.shake, heavy ? 8 : 3.5);
     addScore(dmg * (1 + Math.min(Wd.combo, 12) * 0.12));
@@ -642,12 +764,22 @@ window.ROOK = window.ROOK || {};
       e.vx = knockX || Wd.player.facing * 240;
       e.vy = Math.max(knockUp || 380, 320);
       Wd.kos++;
+      if (Wd.kos >= 10) unlockMedal('first10');
       addScore(e.def.score);
       addGold(e.def.gold || 25, e.x, e.z - 68);
       popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS KO!' : 'KO! +' + e.def.score, '#fde047', e.def.boss ? 3.5 : 2);
-      R.Audio.ko();
+      if (e.def.boss) {
+        Wd.koSlowMoT = 0.95;
+        Wd.koBannerT = 1.65;
+        R.Audio.koSlowMo();
+        unlockMedal('bosskill');
+        if (getDiff().id === 'maniac') unlockMedal('maniac');
+        spawnCrack(e.x, e.z, 48);
+      } else {
+        R.Audio.ko();
+      }
       if (e.def.dino) R.Audio.roar();
-      Wd.hitStop = Math.max(Wd.hitStop, e.def.boss ? 0.16 : 0.08);
+      Wd.hitStop = Math.max(Wd.hitStop, e.def.boss ? 0.18 : 0.08);
       Wd.shake = Math.max(Wd.shake, e.def.boss ? 16 : 9);
 
       if (!e.def.boss && Math.random() < 0.25) {
@@ -684,6 +816,41 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const p = Wd.player;
     if (!p || p.invuln > 0 || p.state === 'special' || Wd.state !== 'playing') return;
+
+    // PERFECT DODGE / SHADOW COUNTER slow-mo!
+    if (p.dodgeWindow > 0 || p.state === 'dash' || (p.state === 'dashAttack' && p.stateT > 0.14)) {
+      p.dodgeWindow = 0;
+      p.invuln = 0.95;
+      p.flash = 0.18;
+      Wd.parrySlowT = 0.45;
+      if (p.rageT <= 0) p.rage = clamp(p.rage + 18, 0, 100);
+      addScore(350);
+      R.Audio.parry();
+      unlockMedal('parry');
+      burst(p.x, p.z - 54, 20, ['#22d3ee', '#ffffff', '#fde047'], 280, 0.36, 4.5, 120);
+      popup(p.x, p.z - 120, 'PERFECT DODGE!', '#22d3ee', 2.7);
+      return;
+    }
+
+    // Mounted Raptor absorbs up to 3 hits before dismounting!
+    if (p.mountedRaptor) {
+      p.mountedRaptor.hp--;
+      p.invuln = 0.85;
+      p.flash = 0.22;
+      Wd.shake = Math.max(Wd.shake, 7);
+      R.Audio.roar();
+      hitSpark(p.x, p.z - 48, true);
+      if (p.mountedRaptor.hp <= 0) {
+        p.mountedRaptor = null;
+        p.vy = 260;
+        p.vx = (knockDir || -p.facing) * 140;
+        popup(p.x, p.z - 118, 'RAPTOR FLED!', '#4ade80', 2.5);
+        burst(p.x, p.z - 42, 20, ['#4ade80', '#facc15', '#fff'], 260, 0.45, 5);
+      } else {
+        popup(p.x, p.z - 118, 'MOUNT HP ' + p.mountedRaptor.hp + '/3', '#4ade80', 2.1);
+      }
+      return;
+    }
 
     const scaledDmg = Math.max(2, Math.round(dmg * getDiff().enemyDmg));
     if (p.grabTarget) {
@@ -775,7 +942,7 @@ window.ROOK = window.ROOK || {};
      ------------------------------------------------------------------------ */
   function tryLiftProp(p) {
     const Wd = R.World;
-    if (p.carrying || p.weapon || p.y > 0) return false;
+    if (p.carrying || p.weapon || p.mountedRaptor || p.y > 0) return false;
     for (let i = 0; i < Wd.props.length; i++) {
       const pr = Wd.props[i];
       if (pr.type !== 'crate' && pr.type !== 'barrel') continue;
@@ -784,6 +951,27 @@ window.ROOK = window.ROOK || {};
         Wd.props.splice(i, 1);
         R.Audio.lift();
         popup(p.x, p.z - 108, 'LIFTED!', '#7dd3fc', 2.0);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function tryMountRaptor(p) {
+    const Wd = R.World;
+    if (p.mountedRaptor || p.carrying || p.y > 0) return false;
+    for (let i = 0; i < Wd.mounts.length; i++) {
+      const m = Wd.mounts[i];
+      if (Math.abs(m.x - p.x) < 62 && Math.abs(m.z - p.z) < 40) {
+        Wd.mounts.splice(i, 1);
+        p.mountedRaptor = { hp: 3, maxHp: 3 };
+        p.weapon = null;
+        p.grabTarget = null;
+        p.invuln = Math.max(p.invuln, 0.7);
+        R.Audio.roar();
+        unlockMedal('dinorider');
+        burst(p.x, p.z - 40, 18, ['#4ade80', '#fde047', '#ffffff'], 230, 0.4, 5);
+        popup(p.x, p.z - 122, 'RAPTOR MOUNT!', '#4ade80', 2.7);
         return true;
       }
     }
@@ -866,11 +1054,13 @@ window.ROOK = window.ROOK || {};
             popup(p.x, p.z - 105, item.name + ' +' + item.gold + 'G', '#fde047', 2.2);
             R.Audio.pickup();
           }
-        } else if (pk.kind === 'weapon') {
+        } else if (pk.kind === 'weapon' && !p.mountedRaptor) {
           const wp = R.WEAPONS[pk.id];
           p.weapon = { id: pk.id, uses: wp.uses };
           popup(p.x, p.z - 105, wp.name + '!', '#38bdf8', 2.4);
           R.Audio.pickup();
+        } else {
+          continue;
         }
         burst(pk.x, pk.z - 18, 12, ['#fde047', '#4ade80', '#fff'], 170, 0.35, 4, 240);
         Wd.pickups.splice(i, 1);
@@ -908,6 +1098,19 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
+    // Mounted Raptor Chomping Bite!
+    if (p.mountedRaptor) {
+      if (p.state === 'attack' && p.stateT > 0.08) return;
+      p.state = 'attack';
+      p.stateT = 0.26;
+      p.comboStep = 4;
+      p.hitDealt = false;
+      p.vx = p.facing * 120;
+      R.Audio.roar();
+      spawnSlash(p.x + p.facing * 42, p.z - p.y - 54, p.facing, 62, '#4ade80');
+      return;
+    }
+
     // Holding Up + Attack next to a crate/barrel lifts it overhead!
     if (input.dz < -0.45 && tryLiftProp(p)) return;
 
@@ -932,6 +1135,7 @@ window.ROOK = window.ROOK || {};
         p.grabHits++;
         p.grabTimer = 1.6;
         R.Audio.punch(false);
+        spawnSlash(p.x + p.facing * 26, p.z - 54, p.facing, 34, '#38bdf8');
         damageEnemy(target, Math.round(14 * playerDamageMult(p)), 0, 0, false, target.x, target.z - 48);
         if (target.hp <= 0) p.grabTarget = null;
       }
@@ -945,11 +1149,13 @@ window.ROOK = window.ROOK || {};
         p.hitDealt = false;
         p.vx = p.facing * (p.hero.speed * 1.15);
         R.Audio.whoosh();
+        spawnSlash(p.x + p.facing * 28, p.z - p.y - 42, p.facing, 48, p.hero.palette.accent);
       }
       return;
     }
 
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special' || p.state === 'throw') return;
+    if (p.state !== 'attack' && tryMountRaptor(p)) return;
     if (p.state !== 'attack' && tryPickup(p)) return;
 
     if (p.dashing && Math.abs(input.dx) > 0.2) {
@@ -960,6 +1166,7 @@ window.ROOK = window.ROOK || {};
       p.hitDealt = false;
       p.dashing = false;
       R.Audio.dash();
+      spawnSlash(p.x + p.facing * 32, p.z - 48, p.facing, 56, '#fbbf24');
       popup(p.x, p.z - 105, 'BLITZ KICK!', '#fbbf24', 2);
       return;
     }
@@ -1069,6 +1276,13 @@ window.ROOK = window.ROOK || {};
     p.hitDealt = false;
     p.vx = p.facing * (isFinisher ? 110 : 45);
     R.Audio.whoosh();
+    spawnSlash(
+      p.x + p.facing * (isFinisher ? 34 : 26),
+      p.z - 56,
+      p.facing,
+      isFinisher ? 56 : 42,
+      p.rageT > 0 ? '#fde047' : p.weapon ? '#38bdf8' : isFinisher ? '#f97316' : '#fef08a'
+    );
   }
 
   function triggerPlayerSpecial(p) {
@@ -1086,13 +1300,17 @@ window.ROOK = window.ROOK || {};
     p.hitDealt = false;
     p.invuln = 0.68;
     p.vy = 260;
-    // Free special during OVERDRIVE!
-    if (p.rageT <= 0 && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
+    // Free special during OVERDRIVE or while riding Raptor!
+    if (p.rageT <= 0 && !p.mountedRaptor && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
+    if (p.mountedRaptor) R.Audio.roar();
     R.Audio.special();
     R.World.shake = Math.max(R.World.shake, 9);
     R.World.flash = 0.18;
-    popup(p.x, p.z - 115, p.hero.specialName + '!', p.hero.palette.accent, 2.5);
-    burst(p.x, p.z - 46, 26, [p.hero.palette.accent, '#fde047', '#fff'], 320, 0.45, 5, 80);
+    const specCol = p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
+    spawnSlash(p.x + 20, p.z - 50, 1, 68, specCol);
+    spawnSlash(p.x - 20, p.z - 50, -1, 68, specCol);
+    popup(p.x, p.z - 115, p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.5);
+    burst(p.x, p.z - 46, 26, [specCol, '#fde047', '#fff'], 320, 0.45, 5, 80);
   }
 
   function updatePlayerBrawler(dt, input) {
@@ -1101,6 +1319,7 @@ window.ROOK = window.ROOK || {};
     p.invuln = Math.max(0, p.invuln - dt);
     p.flash = Math.max(0, p.flash - dt);
     p.comboWindow = Math.max(0, p.comboWindow - dt);
+    p.dodgeWindow = Math.max(0, p.dodgeWindow - dt);
 
     if (p.rageT > 0) {
       p.rageT = Math.max(0, p.rageT - dt);
@@ -1110,7 +1329,17 @@ window.ROOK = window.ROOK || {};
     }
 
     if (input.ragePressed) activateRage(p);
-    if (input.liftPressed) tryLiftProp(p);
+    if (input.liftPressed) {
+      if (!tryMountRaptor(p) && !tryLiftProp(p)) {
+        // Quick evasive dodge step / parry window!
+        if (p.y <= 0 && (p.state === 'idle' || p.state === 'walk' || p.state === 'dash')) {
+          p.dodgeWindow = 0.24;
+          p.vx = (input.dx !== 0 ? Math.sign(input.dx) : p.facing) * 280;
+          dust(p.x, p.z, 5);
+          R.Audio.dash();
+        }
+      }
+    }
 
     if (input.tapDir !== 0) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
@@ -1129,7 +1358,7 @@ window.ROOK = window.ROOK || {};
       p.dashing = false;
     }
 
-    if (input.dashPressed && !p.carrying && p.y <= 0 && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'dashAttack' && p.state !== 'throw') {
+    if (input.dashPressed && !p.carrying && !p.mountedRaptor && p.y <= 0 && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'dashAttack' && p.state !== 'throw') {
       if (p.grabTarget) {
         if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
         p.grabTarget = null;
@@ -1143,15 +1372,16 @@ window.ROOK = window.ROOK || {};
       p.dashing = false;
       dust(p.x, p.z, 8);
       R.Audio.dash();
+      spawnSlash(p.x + p.facing * 30, p.z - 48, p.facing, 56, '#fbbf24');
       popup(p.x, p.z - 105, 'BLITZ KICK!', '#fbbf24', 2);
     }
 
     if (input.specialPressed) triggerPlayerSpecial(p);
     if (input.attackPressed) triggerPlayerAttack(p, input);
     if (input.jumpPressed && p.y <= 0 && (p.state === 'idle' || p.state === 'walk' || p.state === 'dash')) {
-      p.vy = p.hero.jumpV;
+      p.vy = p.mountedRaptor ? 660 : p.hero.jumpV;
       p.state = 'jump';
-      p.vx = input.dx * p.hero.speed * (p.dashing ? 1.35 : 1.0);
+      p.vx = input.dx * p.hero.speed * (p.dashing || p.mountedRaptor ? 1.35 : 1.0);
       p.vz = input.dz * p.hero.zSpeed;
       dust(p.x, p.z, 7);
       R.Audio.jump();
@@ -1178,12 +1408,14 @@ window.ROOK = window.ROOK || {};
       p.vx *= Math.pow(0.01, dt);
       if (!p.hitDealt && p.stateT < (p.comboStep === 4 ? 0.24 : 0.14)) {
         p.hitDealt = true;
-        const wp = p.weapon ? R.WEAPONS[p.weapon.id] : null;
-        const reach = wp && wp.kind === 'melee' ? wp.reach : p.comboStep === 4 ? 86 : 74;
-        const baseDmg = wp && wp.kind === 'melee'
-          ? Math.round(wp.damage * p.hero.weaponBonus * (p.rageT > 0 ? 1.5 : 1))
-          : Math.round((p.comboStep === 4 ? 25 : p.comboStep === 3 ? 17 : 13) * mult);
-        const isKD = p.comboStep === 4 || (wp && wp.knockdown);
+        const wp = !p.mountedRaptor && p.weapon ? R.WEAPONS[p.weapon.id] : null;
+        const reach = p.mountedRaptor ? 104 : wp && wp.kind === 'melee' ? wp.reach : p.comboStep === 4 ? 86 : 74;
+        const baseDmg = p.mountedRaptor
+          ? Math.round(36 * mult)
+          : wp && wp.kind === 'melee'
+            ? Math.round(wp.damage * p.hero.weaponBonus * (p.rageT > 0 ? 1.5 : 1))
+            : Math.round((p.comboStep === 4 ? 25 : p.comboStep === 3 ? 17 : 13) * mult);
+        const isKD = !!p.mountedRaptor || p.comboStep === 4 || (wp && wp.knockdown);
 
         hitPropsInRange(p.x, p.z, reach, p.facing);
 
@@ -1204,6 +1436,10 @@ window.ROOK = window.ROOK || {};
           const dx = e.x - p.x;
           const dz = Math.abs(e.z - p.z);
           if (dz <= Z_HIT_DEPTH && ((p.facing > 0 && dx >= -18 && dx <= reach) || (p.facing < 0 && dx <= 18 && dx >= -reach))) {
+            if (isShieldBlocked(e, p.x, !!p.mountedRaptor)) {
+              blockShieldHit(e, e.x + e.facing * 18, e.z - 54);
+              continue;
+            }
             damageEnemy(e, baseDmg, p.facing * (isKD ? 270 : 85), isKD ? 310 : 0, isKD, e.x, e.z - 54);
             landed = true;
           }
@@ -1218,7 +1454,7 @@ window.ROOK = window.ROOK || {};
               p.weapon = null;
             }
           } else {
-            R.Audio.punch(p.comboStep === 4);
+            R.Audio.punch(p.comboStep === 4 || !!p.mountedRaptor);
           }
         }
       }
@@ -1236,6 +1472,11 @@ window.ROOK = window.ROOK || {};
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
           if (Math.abs(e.x - p.x) < 74 && Math.abs(e.z - p.z) < Z_HIT_DEPTH + 4) {
+            if (isShieldBlocked(e, p.x, false)) {
+              blockShieldHit(e, e.x + e.facing * 18, e.z - 54);
+              p.hitDealt = true;
+              continue;
+            }
             damageEnemy(e, Math.round(28 * mult), p.facing * 350, 340, true, e.x, e.z - 54);
             R.Audio.punch(true);
             p.hitDealt = true;
@@ -1255,6 +1496,7 @@ window.ROOK = window.ROOK || {};
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
           if (Math.abs(e.x - p.x) < 76 && Math.abs(e.z - p.z) < Z_HIT_DEPTH + 4 && Math.abs(p.y - e.y) < 75) {
+            // Jump Kick bypasses Riot Shield from above!
             damageEnemy(e, Math.round(24 * mult), p.facing * 290, 290, true, e.x, e.z - p.y - 45);
             R.Audio.punch(true);
             p.hitDealt = true;
@@ -1272,9 +1514,9 @@ window.ROOK = window.ROOK || {};
         }
         for (const e of Wd.enemies) {
           if (e.state === 'dead') continue;
-          if (Math.abs(e.x - p.x) < 150 && Math.abs(e.z - p.z) < 64) {
+          if (Math.abs(e.x - p.x) < 156 && Math.abs(e.z - p.z) < 66) {
             const dir = e.x >= p.x ? 1 : -1;
-            damageEnemy(e, Math.round(38 * mult), dir * 340, 360, true, e.x, e.z - 54);
+            damageEnemy(e, Math.round((p.mountedRaptor ? 44 : 38) * mult), dir * 340, 360, true, e.x, e.z - 54);
           }
         }
       }
@@ -1285,7 +1527,7 @@ window.ROOK = window.ROOK || {};
       p.vx *= Math.pow(0.04, dt);
       if (p.stateT <= 0 && p.y <= 0) p.state = 'idle';
     } else {
-      const spdBoost = (p.rageT > 0 ? 1.25 : 1.0) * (p.carrying ? 0.8 : 1.0);
+      const spdBoost = (p.rageT > 0 ? 1.25 : 1.0) * (p.carrying ? 0.8 : 1.0) * (p.mountedRaptor ? 1.32 : 1.0);
       const spd = p.hero.speed * (p.dashing && !p.carrying ? 1.55 : 1.0) * spdBoost;
       if (p.y <= 0) {
         p.vx = input.dx * spd;
@@ -1293,8 +1535,8 @@ window.ROOK = window.ROOK || {};
         if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
         if (input.dx !== 0 || input.dz !== 0) {
           p.state = p.dashing ? 'dash' : 'walk';
-          p.anim += dt * (p.dashing ? 16 : 11);
-          if (p.dashing && Math.random() < 0.35) dust(p.x - p.facing * 12, p.z, 1);
+          p.anim += dt * (p.dashing || p.mountedRaptor ? 16 : 11);
+          if ((p.dashing || p.mountedRaptor) && Math.random() < 0.35) dust(p.x - p.facing * 12, p.z, 1);
         } else {
           p.state = 'idle';
           p.anim += dt * 4;
@@ -1306,7 +1548,12 @@ window.ROOK = window.ROOK || {};
       p.x += p.vx * dt;
       p.z += p.vz * dt;
 
-      if (p.y <= 0 && !p.weapon && !p.carrying && (p.state === 'walk' || p.state === 'dash')) {
+      // Auto-mount friendly Raptor when walking onto it unarmed!
+      if (p.y <= 0 && !p.mountedRaptor && !p.weapon && !p.carrying && Wd.mounts.length > 0) {
+        tryMountRaptor(p);
+      }
+
+      if (p.y <= 0 && !p.weapon && !p.carrying && !p.mountedRaptor && (p.state === 'walk' || p.state === 'dash')) {
         for (const e of Wd.enemies) {
           if (!e.def.grabable) continue;
           if (e.state !== 'approach' && e.state !== 'hurt') continue;
@@ -1439,6 +1686,96 @@ window.ROOK = window.ROOK || {};
       }
 
       const speedMult = e.bossPhase === 2 ? 1.28 : 1.0;
+
+      // Unique Boss Jump Slam (Vice) & Rooftop Leap Ambush (Iron Conductor)
+      if (e.state === 'bossJumpSlam') {
+        e.x += e.vx * dt;
+        e.z = clamp(e.z + e.vz * dt, Z_MIN + 14, Z_MAX - 14);
+        if (e.y <= 0 && e.vy <= 0) {
+          e.state = 'approach';
+          e.aiT = 0.85 / speedMult;
+          e.vx = 0;
+          e.vz = 0;
+          R.Audio.shockwave();
+          Wd.shake = Math.max(Wd.shake, 14);
+          spawnCrack(e.x, e.z, 44);
+          spawnShockwave(e.x, e.z, 200, '#f97316', 20, 'enemy');
+          burst(e.x, e.z - 12, 24, ['#f97316', '#fde047', '#cbd5e1'], 290, 0.45, 5.5);
+          popup(e.x, e.z - 125, 'SHOCKWAVE SLAM!', '#f97316', 2.4);
+        }
+        continue;
+      }
+
+      if (e.state === 'bossLeap') {
+        e.x += e.vx * dt;
+        e.z = clamp(e.z + e.vz * dt, Z_MIN + 14, Z_MAX - 14);
+        if (e.y <= 0 && e.vy <= 0) {
+          e.state = 'approach';
+          e.aiT = 0.85 / speedMult;
+          e.vx = 0;
+          e.vz = 0;
+          e.facing = p.x >= e.x ? 1 : -1;
+          R.Audio.rocket();
+          Wd.shake = Math.max(Wd.shake, 10);
+          spawnCrack(e.x, e.z, 32);
+          popup(e.x, e.z - 125, 'FLARE AMBUSH!', '#f97316', 2.3);
+          for (let k = -1; k <= 1; k++) {
+            Wd.projectiles.push({
+              from: 'enemy',
+              kind: 'fireball',
+              x: e.x + e.facing * 42,
+              z: e.z + k * 24,
+              y: 52,
+              vx: e.facing * 440,
+              vz: k * 34,
+              vy: 0,
+              damage: 16,
+              color: '#f97316',
+              life: 1.3
+            });
+          }
+        }
+        continue;
+      }
+
+      if (e.def.boss && e.state === 'approach') {
+        e.specialCd = (e.specialCd || 3.5) - dt;
+        if (e.specialCd <= 0) {
+          e.specialCd = rand(3.6, 5.4) / speedMult;
+          if (e.type === 'boss_vice') {
+            e.state = 'bossJumpSlam';
+            e.vy = 660;
+            e.vx = clamp((p.x - e.x) * 1.35, -340, 340);
+            e.vz = clamp((p.z - e.z) * 1.15, -160, 160);
+            R.Audio.jump();
+            popup(e.x, e.z - 130, 'BUTCHER SLAM!', '#fbbf24', 2.3);
+            continue;
+          } else if (e.type === 'boss_conductor') {
+            e.state = 'bossLeap';
+            const destX = p.x > Wd.camX + W * 0.5 ? Wd.camX + 120 : Wd.camX + W - 120;
+            e.vy = 580;
+            e.vx = clamp((destX - e.x) * 1.75, -520, 520);
+            e.vz = clamp((p.z - e.z) * 1.1, -150, 150);
+            R.Audio.trainHorn();
+            popup(e.x, e.z - 130, 'ROOFTOP LEAP!', '#38bdf8', 2.3);
+            continue;
+          } else if (e.type === 'boss_rex') {
+            R.Audio.roar();
+            R.Audio.rocket();
+            Wd.shake = Math.max(Wd.shake, 9);
+            popup(e.x, e.z - 145, 'MISSILE BARRAGE!', '#ef4444', 2.6);
+            for (let m = 0; m < 3; m++) {
+              Wd.reticles.push({
+                x: clamp(p.x + (m - 1) * 95 + rand(-24, 24), Wd.camX + 60, Wd.camX + W - 60),
+                z: clamp(p.z + rand(-34, 34), Z_MIN + 18, Z_MAX - 16),
+                t: 0,
+                life: 0.92 + m * 0.16,
+                dmg: 22
+              });
+            }
+          }
+        }
+      }
 
       if (e.state === 'telegraph') {
         e.stateT -= dt;
@@ -1655,16 +1992,38 @@ window.ROOK = window.ROOK || {};
       burst(c.x + 74, c.z - c.y - 38, 5, ['#fde047', '#f97316'], 150, 0.12, 4, 0);
     }
 
+    // Giant Chasing Highway T-Rex stalking behind the Cadillac!
+    if (Wd.chaseRex) {
+      const rx = Wd.chaseRex;
+      rx.biteCd = Math.max(0, rx.biteCd - dt);
+      const targetX = Wd.roadBoss ? -95 : boosting ? -38 : 64 + Math.sin(Wd.time * 2.2) * 16;
+      rx.x = R.lerp(rx.x, targetX, clamp(dt * (boosting ? 4.2 : 1.4), 0, 1));
+      rx.z = R.lerp(rx.z, c.z, clamp(dt * 3.0, 0, 1));
+      if (!Wd.roadBoss && rx.biteCd <= 0 && c.x < rx.x + 115 && Math.abs(c.z - rx.z) < 44 && c.y < 38) {
+        rx.biteCd = 1.65;
+        R.Audio.roar();
+        hurtCadillac(18);
+        c.x = clamp(c.x + 85, 130, W - 210);
+        popup(rx.x + 75, rx.z - 120, 'REX BITE!', '#ef4444', 2.4);
+      }
+    }
+
     if (!Wd.roadBoss && Wd.roadDist < st.bossAt) {
       Wd.roadSpawnT -= dt;
       if (Wd.roadSpawnT <= 0) {
         const roll = Math.random();
         const hz = rand(Z_MIN + 22, Z_MAX - 22);
-        if (roll < 0.34) Wd.roadHazards.push({ type: 'biker', x: W + 90, z: hz, hp: 36, maxHp: 36, speed: 170, score: 500, flash: 0, t: 0 });
-        else if (roll < 0.62) Wd.roadHazards.push({ type: 'raptor', x: W + 90, z: hz, hp: 44, maxHp: 44, speed: 240, score: 700, flash: 0, t: 0 });
-        else if (roll < 0.84) Wd.roadHazards.push({ type: 'barricade', x: W + 80, z: hz, hp: 20, maxHp: 20, speed: scrollSpd, score: 250, flash: 0, t: 0 });
-        else Wd.roadHazards.push({ type: 'repair', x: W + 80, z: hz, hp: 1, maxHp: 1, speed: scrollSpd * 0.82, score: 400, flash: 0, t: 0 });
-        Wd.roadSpawnT = rand(0.65, 1.25);
+        if (roll < 0.26) Wd.roadHazards.push({ type: 'biker', x: W + 90, z: hz, hp: 36, maxHp: 36, speed: 170, score: 500, flash: 0, t: 0 });
+        else if (roll < 0.48) Wd.roadHazards.push({ type: 'raptor', x: W + 90, z: hz, hp: 44, maxHp: 44, speed: 240, score: 700, flash: 0, t: 0 });
+        else if (roll < 0.66) Wd.roadHazards.push({ type: 'barricade', x: W + 80, z: hz, hp: 20, maxHp: 20, speed: scrollSpd, score: 250, flash: 0, t: 0 });
+        else if (roll < 0.86) {
+          // Highway Jump Ramp + Floating Golden Nitro Ring!
+          Wd.roadHazards.push({ type: 'ramp', x: W + 90, z: hz, hp: 1, maxHp: 1, speed: scrollSpd, score: 300, flash: 0, t: 0 });
+          Wd.roadHazards.push({ type: 'ring', x: W + 305, z: hz, y: 108, hp: 1, maxHp: 1, speed: scrollSpd, score: 1000, flash: 0, t: 0 });
+        } else {
+          Wd.roadHazards.push({ type: 'repair', x: W + 80, z: hz, hp: 1, maxHp: 1, speed: scrollSpd * 0.82, score: 400, flash: 0, t: 0 });
+        }
+        Wd.roadSpawnT = rand(0.62, 1.18);
       }
     }
 
@@ -1678,12 +2037,39 @@ window.ROOK = window.ROOK || {};
     for (const h of Wd.roadHazards) {
       h.t += dt;
       h.flash = Math.max(0, h.flash - dt);
-      const spd = h.type === 'barricade' ? scrollSpd : h.type === 'repair' ? scrollSpd * 0.8 : scrollSpd * 0.48 + h.speed * 0.4;
+      const spd =
+        h.type === 'barricade' || h.type === 'ramp' || h.type === 'ring'
+          ? scrollSpd
+          : h.type === 'repair'
+            ? scrollSpd * 0.8
+            : scrollSpd * 0.48 + h.speed * 0.4;
       h.x -= spd * dt;
       if (h.type === 'biker') h.z = clamp(h.z + Math.sin(h.t * 3.5) * 90 * dt, Z_MIN + 18, Z_MAX - 18);
 
-      if (Math.abs(h.x - c.x) < 76 && Math.abs(h.z - c.z) < 32 && c.y < 36) {
-        if (h.type === 'repair') {
+      // Aerial Gold Nitro Ring!
+      if (h.type === 'ring') {
+        if (Math.abs(h.x - c.x) < 78 && Math.abs(h.z - c.z) < 42 && c.y > 42) {
+          h.hp = 0;
+          addScore(1000);
+          addGold(40);
+          c.nitro = clamp(c.nitro + 30, 0, 100);
+          R.Audio.pickup();
+          burst(h.x, h.z - h.y, 18, ['#fde047', '#ffffff', '#38bdf8'], 240, 0.38, 5, 60);
+          popup(c.x, c.z - c.y - 68, 'GOLD RING +1000!', '#fde047', 2.4);
+        }
+        continue;
+      }
+
+      if (Math.abs(h.x - c.x) < 76 && Math.abs(h.z - c.z) < 34 && c.y < 36) {
+        if (h.type === 'ramp') {
+          c.vy = 780;
+          c.nitro = clamp(c.nitro + 12, 0, 100);
+          R.Audio.rampJump();
+          Wd.shake = Math.max(Wd.shake, 5);
+          dust(c.x, c.z, 12);
+          popup(c.x, c.z - 88, 'AIRBORNE!!', '#fde047', 2.4);
+          h.hp = 0;
+        } else if (h.type === 'repair') {
           c.hp = clamp(c.hp + 30, 0, c.maxHp);
           c.nitro = clamp(c.nitro + 35, 0, 100);
           popup(c.x, c.z - 82, 'REPAIR +30 HP', '#4ade80', 2.2);
@@ -1699,6 +2085,7 @@ window.ROOK = window.ROOK || {};
             addScore(h.score);
             addGold(25);
             Wd.kos++;
+            if (Wd.kos >= 10) unlockMedal('first10');
             popup(h.x, h.z - 64, 'ROADKILL! +' + h.score, '#fde047', 2.2);
             burst(h.x, h.z - 28, 22, ['#f97316', '#fde047', '#ef4444', '#94a3b8'], 320, 0.55, 5);
           }
@@ -1745,7 +2132,11 @@ window.ROOK = window.ROOK || {};
         }
       }
       if (b.hp <= 0) {
-        R.Audio.boom();
+        R.Audio.koSlowMo();
+        Wd.koSlowMoT = 0.7;
+        Wd.koBannerT = 1.4;
+        unlockMedal('bosskill');
+        if (getDiff().id === 'maniac') unlockMedal('maniac');
         Wd.shake = 18;
         burst(b.x, b.z - 42, 70, ['#f97316', '#fde047', '#ef4444', '#fff', '#475569'], 420, 1.1, 7);
         addScore(6500);
@@ -1763,7 +2154,7 @@ window.ROOK = window.ROOK || {};
       pr.z += (pr.vz || 0) * dt;
       if (pr.from === 'player') {
         for (const h of Wd.roadHazards) {
-          if (h.hp <= 0 || h.type === 'repair') continue;
+          if (h.hp <= 0 || h.type === 'repair' || h.type === 'ramp' || h.type === 'ring') continue;
           if (Math.abs(pr.x - h.x) < 44 && Math.abs(pr.z - h.z) < 30) {
             h.hp -= pr.damage;
             h.flash = 0.12;
@@ -1774,6 +2165,7 @@ window.ROOK = window.ROOK || {};
               addScore(h.score);
               addGold(20);
               Wd.kos++;
+              if (Wd.kos >= 10) unlockMedal('first10');
               burst(h.x, h.z - 24, 18, ['#f97316', '#fde047', '#ef4444'], 260, 0.5, 5);
             }
             break;
@@ -1936,6 +2328,11 @@ window.ROOK = window.ROOK || {};
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || e.state === 'down') continue;
           if (Math.abs(pr.x - e.x) < 40 && Math.abs(pr.z - e.z) < Z_HIT_DEPTH) {
+            if (isShieldBlocked(e, pr.x - Math.sign(pr.vx) * 24, false)) {
+              blockShieldHit(e, pr.x, pr.z - 52);
+              pr.life = 0;
+              break;
+            }
             damageEnemy(e, pr.damage, Math.sign(pr.vx) * (pr.knockdown ? 240 : 75), pr.knockdown ? 260 : 0, !!pr.knockdown, pr.x, pr.z - 52);
             if (!pr.pierce) {
               pr.life = 0;
@@ -2081,10 +2478,17 @@ window.ROOK = window.ROOK || {};
     Wd.lastHitTimer = Math.max(0, Wd.lastHitTimer - dt);
     if (Wd.lastHitTimer <= 0) Wd.lastHitEnemy = null;
     if (Wd.shopMsgT > 0) Wd.shopMsgT = Math.max(0, Wd.shopMsgT - dt);
+    if (Wd.koBannerT > 0) Wd.koBannerT = Math.max(0, Wd.koBannerT - dt);
+    if (Wd.challengeBannerT > 0) Wd.challengeBannerT = Math.max(0, Wd.challengeBannerT - dt);
+    if (Wd.copyMsgT > 0) Wd.copyMsgT = Math.max(0, Wd.copyMsgT - dt);
     if (Wd.comboTimer > 0) {
       Wd.comboTimer -= dt;
       if (Wd.comboTimer <= 0) Wd.combo = 0;
     }
+
+    // Tick live medal unlock toasts even across menus/clears
+    for (const mt of Wd.medalToasts) mt.t += dt;
+    Wd.medalToasts = Wd.medalToasts.filter((mt) => mt.t < mt.life);
 
     if (Wd.state === 'title') {
       Wd.titleIdle += dt;
@@ -2127,6 +2531,43 @@ window.ROOK = window.ROOK || {};
       pp.y -= 36 * dt;
     }
     Wd.popups = Wd.popups.filter((pp) => pp.t < pp.life);
+
+    for (const sl of Wd.slashes) sl.t += dt;
+    Wd.slashes = Wd.slashes.filter((sl) => sl.t < sl.life);
+
+    for (const cr of Wd.cracks) cr.t += dt;
+    Wd.cracks = Wd.cracks.filter((cr) => cr.t < cr.life);
+
+    for (const sw of Wd.shockwaves) {
+      sw.t += dt;
+      if (sw.from === 'enemy' && !sw.hitPlayer && Wd.player && Wd.state === 'playing') {
+        const prog = clamp(sw.t / sw.life, 0, 1);
+        const curR = 24 + prog * sw.maxR;
+        const p = Wd.player;
+        if (p.y < 24 && Math.abs(p.x - sw.x) < curR && Math.abs(p.z - sw.z) < curR * 0.36) {
+          sw.hitPlayer = true;
+          damagePlayer(sw.dmg || 18, p.x >= sw.x ? 1 : -1, true);
+        }
+      }
+    }
+    Wd.shockwaves = Wd.shockwaves.filter((sw) => sw.t < sw.life);
+
+    for (const rt of Wd.reticles) {
+      rt.t += dt;
+      if (rt.t >= rt.life) {
+        R.Audio.boom();
+        Wd.shake = Math.max(Wd.shake, 11);
+        spawnCrack(rt.x, rt.z, 34);
+        burst(rt.x, rt.z - 22, 30, ['#ef4444', '#f97316', '#fde047', '#ffffff'], 320, 0.55, 6, 200);
+        if (Wd.player && Wd.state === 'playing') {
+          const p = Wd.player;
+          if (Math.abs(p.x - rt.x) < 58 && Math.abs(p.z - rt.z) < 32 && p.y < 60) {
+            damagePlayer(rt.dmg || 22, p.x >= rt.x ? 1 : -1, true);
+          }
+        }
+      }
+    }
+    Wd.reticles = Wd.reticles.filter((rt) => rt.t < rt.life);
 
     for (const pr of Wd.props) if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
     if (Wd.bonusCar) {
@@ -2251,6 +2692,18 @@ window.ROOK = window.ROOK || {};
     loadStage,
     updateWorld,
     buyShopItem,
+    restartCurrentRun() {
+      const Wd = R.World;
+      R.Audio.confirm();
+      startNewGame(Wd.heroIdx, 0);
+    },
+    quitToMenu() {
+      const Wd = R.World;
+      R.Audio.stopMusic();
+      R.Audio.select();
+      Wd.state = 'title';
+      Wd.titleIdle = 0;
+    },
     leaveShop() {
       if (R.World.state === 'shop') {
         R.Audio.confirm();

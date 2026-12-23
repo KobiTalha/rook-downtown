@@ -457,278 +457,18 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     16-BIT OUTLINED SPRITES, OVERDRIVE AURA, CARRIED PROPS & TRICERATOPS
+     16-BIT PIXEL-ART SPRITES (delegated to R.Sprites) & TRICERATOPS
      ------------------------------------------------------------------------ */
   function drawFighterBody(pal, opts) {
-    const { anim, state, comboStep, weaponId, scale, flash, isBoss, isKnife, isFlamer, rageOn, carrying } = opts;
-    ctx.scale(scale || 1, scale || 1);
-
-    const f = flash > 0 ? '#ffffff' : null;
-    const skin = f || pal.skin;
-    const skinShade = f || pal.skinShade || pal.skin;
-    const jacket = f || pal.jacket || pal.shirt;
-    const jacketDark = f || pal.jacketDark || '#0f172a';
-    const jacketLight = f || pal.jacketLight || jacket;
-    const pants = f || pal.pants;
-    const boots = f || pal.boots || '#111827';
-    const hair = f || pal.hair;
-
-    // Blazing RAGE / OVERDRIVE aura!
-    if (rageOn) {
-      ctx.save();
-      const pulse = 1 + Math.sin(R.World.time * 18) * 0.09;
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.ellipse(0, -48, 30 * pulse, 52 * pulse, 0, 0, TAU);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(249,115,22,0.18)';
-      ctx.fill();
-      ctx.restore();
+    if (R.Sprites && R.Sprites.drawFighter) {
+      R.Sprites.drawFighter(ctx, pal, Object.assign({}, opts, { ptext }));
     }
-
-    if (state === 'down' || state === 'dead' || state === 'thrown') {
-      ctx.save();
-      ctx.translate(0, -14);
-      ctx.rotate(state === 'thrown' ? anim * 0.8 : -Math.PI * 0.46);
-      orect(-12, -36, 24, 34, jacket);
-      orect(-10, -4, 20, 28, pants);
-      ocirc(0, -47, 11, skin);
-      ctx.restore();
-      return;
-    }
-
-    const walk = state === 'walk' || state === 'dash' || state === 'approach' ? Math.sin(anim) : 0;
-    const bob = state === 'walk' || state === 'dash' ? Math.abs(Math.sin(anim)) * 4 : Math.sin(anim * 0.5) * 1.6;
-    const hipY = -36 - bob;
-    const shY = -66 - bob;
-    const attacking = state === 'attack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge';
-
-    if (state === 'special') {
-      ctx.save();
-      ctx.strokeStyle = pal.accent || '#38bdf8';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.ellipse(0, -48, 64, 19, 0, 0, TAU);
-      ctx.stroke();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(0, -36, 50, 14, 0, 0, TAU);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const backFootX = state === 'jumpKick' || state === 'dashAttack' ? -18 : -walk * 16;
-    limb(-3, hipY, backFootX, -6, 10.5, pants);
-    orect(backFootX - 6, -10, 17, 10, boots);
-    rect(backFootX - 4, -3, 13, 2, '#f8fafc');
-
-    const kicking = state === 'jumpKick' || state === 'dashAttack' || state === 'special' || (state === 'attack' && comboStep >= 3);
-    if (kicking) {
-      limb(4, hipY, 37, hipY - 9, 11.5, pants);
-      orect(32, hipY - 16, 17, 12, boots);
-    } else {
-      const frontFootX = walk * 17;
-      limb(4, hipY, frontFootX, -6, 11, pants);
-      orect(frontFootX - 5, -10, 18, 10, boots);
-      rect(frontFootX - 3, -3, 14, 2, '#f8fafc');
-    }
-
-    limb(-8, shY + 6, carrying ? -10 : -14 - walk * 8, carrying ? shY - 22 : shY + 21, 8.5, jacketDark);
-
-    orect(-15, shY - 2, 30, 32, jacket);
-    rect(-13, shY, 6, 26, jacketDark);
-    rect(8, shY, 5, 16, jacketLight);
-    rect(-4, shY, 11, 28, f || pal.shirt || '#f8fafc');
-    orect(-15, hipY - 7, 30, 8, '#0f172a');
-    rect(0, hipY - 6, 8, 6, pal.accent || '#fbbf24');
-
-    ocirc(2, shY - 13, 12.5, skin);
-    rect(-4, shY - 8, 12, 4, skinShade);
-    if (pal.cap) {
-      ctx.fillStyle = f || pal.cap;
-      ctx.beginPath();
-      ctx.arc(1, shY - 16, 13, Math.PI, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      orect(-2, shY - 19, 23, 5, f || pal.cap);
-    } else if (isFlamer) {
-      orect(-11, shY - 28, 25, 14, '#334155');
-      orect(1, shY - 18, 13, 7, '#f97316');
-      rect(4, shY - 16, 7, 3, '#fde047');
-    } else if (isBoss) {
-      orect(-5, shY - 35, 12, 16, hair);
-      orect(3, shY - 17, 12, 5, '#ef4444');
-    } else {
-      ctx.fillStyle = hair;
-      ctx.beginPath();
-      ctx.arc(0, shY - 15, 13, Math.PI * 0.85, TAU);
-      ctx.fill();
-      if (pal.accent && !pal.cap) orect(-9, shY - 20, 22, 4.5, pal.accent);
-    }
-
-    if (!isFlamer) {
-      if (state === 'hurt') {
-        rect(6, shY - 16, 5, 5, '#ffffff');
-        rect(8, shY - 15, 2, 2, '#111827');
-        rect(5, shY - 8, 6, 4, '#7f1d1d');
-      } else {
-        rect(6, shY - 16, 6, 3.5, rageOn ? '#fde047' : '#111827');
-        if (attacking) rect(6, shY - 9, 6, 3.5, '#7f1d1d');
-      }
-    }
-
-    // Arms & Overhead Carried Crate/Barrel!
-    if (carrying) {
-      limb(6, shY + 4, 12, shY - 24, 9.5, jacket);
-      if (carrying.type === 'barrel') {
-        orect(-19, shY - 72, 38, 46, '#b91c1c');
-        rect(-19, shY - 60, 38, 5, '#e2e8f0');
-        rect(-19, shY - 40, 38, 5, '#e2e8f0');
-      } else {
-        orect(-21, shY - 68, 42, 42, '#92400e');
-        rect(-16, shY - 62, 32, 30, '#b45309');
-      }
-      return;
-    }
-
-    const punchReach = attacking && !kicking ? (comboStep === 4 ? 44 : 36) : 14;
-    const armY = attacking ? shY + 8 : shY + 18 - walk * 5;
-    limb(5, shY + 6, punchReach, armY, 9.5, jacket);
-    ocirc(punchReach + 3, armY, 6.5, skin);
-
-    if (weaponId === 'pipe') {
-      ctx.save();
-      ctx.translate(punchReach + 2, armY);
-      ctx.rotate(attacking ? 0.15 : -0.65);
-      orect(0, -3.5, 48, 7, '#cbd5e1');
-      rect(36, -4, 10, 8, '#38bdf8');
-      ctx.restore();
-    } else if (weaponId === 'knife' || isKnife) {
-      ctx.save();
-      ctx.translate(punchReach + 2, armY);
-      orect(0, -2.5, 9, 5, '#78350f');
-      ctx.fillStyle = '#f8fafc';
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(9, -4);
-      ctx.lineTo(30, 0);
-      ctx.lineTo(9, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    } else if (weaponId === 'uzi') {
-      orect(punchReach - 2, armY - 6, 22, 9, '#334155');
-      orect(punchReach + 5, armY + 2, 6, 13, '#0f172a');
-      rect(punchReach + 19, armY - 4, 8, 4, '#94a3b8');
-    } else if (weaponId === 'bazooka') {
-      orect(punchReach - 26, armY - 12, 54, 13, '#3f6212');
-      orect(punchReach + 24, armY - 14, 9, 17, '#1e293b');
-      circ(punchReach + 34, armY - 5, 5, '#ef4444');
-    } else if (weaponId === 'revolver' || weaponId === 'shotgun') {
-      const len = weaponId === 'shotgun' ? 36 : 22;
-      orect(punchReach, armY - 4.5, len, 7, '#334155');
-      orect(punchReach + 2, armY + 1, 7, 9, '#78350f');
-    } else if (weaponId === 'dynamite') {
-      orect(punchReach, armY - 6, 15, 8, '#ef4444');
-      circ(punchReach + 17, armY - 6, 3.5, '#fde047');
-    } else if (isFlamer) {
-      orect(punchReach - 4, armY - 7, 36, 10, '#475569');
-      orect(punchReach + 28, armY - 13, 14, 22, '#f97316');
-    } else if (isBoss) {
-      ctx.save();
-      ctx.translate(punchReach, armY);
-      ctx.rotate(attacking ? 0.45 : -0.4);
-      orect(0, -13, 36, 17, '#cbd5e1');
-      rect(0, 1, 36, 4, '#ef4444');
-      ctx.restore();
-    }
-
-    if (state === 'telegraph') ptext('!', 0, shY - 46, 3, '#ef4444', 'center');
   }
 
   function drawDinosaur(e) {
-    const f = e.flash > 0 ? '#ffffff' : null;
-    const c = e.def.colors;
-    const isRex = e.type === 'boss_rex';
-    const isSpitter = e.type === 'spitter';
-    const s = e.def.scale || 1.1;
-
-    ctx.save();
-    ctx.scale(s, s);
-    if (e.state === 'down' || e.state === 'dead') {
-      ctx.translate(0, -18);
-      ctx.rotate(-Math.PI * 0.48);
+    if (R.Sprites && R.Sprites.drawDinosaur) {
+      R.Sprites.drawDinosaur(ctx, e, ptext);
     }
-
-    const walk = Math.sin(e.anim);
-    const bodyCol = f || c.body;
-    const bellyCol = f || c.belly;
-    const stripeCol = f || c.stripe;
-
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = (isRex ? 18 : 12) + 4;
-    ctx.beginPath();
-    ctx.moveTo(-14, -42);
-    ctx.quadraticCurveTo(-48, -48 + walk * 7, -76, -34 - walk * 6);
-    ctx.stroke();
-    ctx.strokeStyle = bodyCol;
-    ctx.lineWidth = isRex ? 18 : 12;
-    ctx.stroke();
-
-    limb(-6, -34, -14 - walk * 16, -6, isRex ? 15 : 10, bodyCol);
-    limb(8, -34, 12 + walk * 16, -6, isRex ? 15 : 10, bodyCol);
-    orect(-18 - walk * 16, -9, 17, 8, '#fef08a');
-    orect(8 + walk * 16, -9, 17, 8, '#fef08a');
-
-    ctx.fillStyle = bodyCol;
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(2, -46, 31, 19, -0.25, 0, TAU);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = bellyCol;
-    ctx.beginPath();
-    ctx.ellipse(4, -39, 22, 10, -0.2, 0, TAU);
-    ctx.fill();
-
-    for (let k = -1; k <= 1; k++) orect(-6 + k * 11, -63, 7, 13, stripeCol);
-
-    limb(18, -54, 34, -74, isRex ? 18 : 13, bodyCol);
-    if (isSpitter) {
-      ctx.fillStyle = f || '#f97316';
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(24, -72, 11, 21, -0.2, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    const bite = e.state === 'attack' || e.state === 'charge' || e.state === 'telegraph' ? 8 : 2;
-    orect(26, -89, 33, 15, bodyCol);
-    orect(28, -74 + bite, 27, 9, bodyCol);
-    ctx.fillStyle = '#ffffff';
-    for (let t = 0; t < 4; t++) ctx.fillRect(34 + t * 5, -75, 3, 5);
-    ocirc(43, -82, 4, c.eye || '#fde047');
-
-    if (isRex) {
-      orect(-14, -65, 38, 17, f || c.metal);
-      orect(26, -91, 25, 8, f || c.metal);
-      circ(43, -82, 4.8, '#22d3ee');
-      orect(14, -67, 28, 9, '#334155');
-    }
-
-    if (e.state === 'telegraph') ptext('!', 36, -116, 2.8, '#ef4444', 'center');
-    ctx.restore();
   }
 
   // Charging Friendly Triceratops Ally!
@@ -1136,7 +876,9 @@ window.ROOK = window.ROOK || {};
       if (p.rage >= 100 && p.rageT <= 0 && Math.floor(Wd.time * 5) % 2 === 0) {
         ptext('MAX!', 266, 58, 1.25, '#fde047');
       }
-      if (p.weapon) {
+      if (p.mountedRaptor) {
+        ptext('RAPTOR MOUNT HP ' + p.mountedRaptor.hp + '/3', 78, 76, 1.45, '#4ade80');
+      } else if (p.weapon) {
         const wp = R.WEAPONS[p.weapon.id];
         ptext(wp.short + ' x' + p.weapon.uses, 78, 76, 1.55, '#38bdf8');
       } else if (p.carrying) {
@@ -1159,6 +901,19 @@ window.ROOK = window.ROOK || {};
       ptext('ENDLESS SURVIVAL · WAVE ' + Wd.endlessWave, W / 2, 16, 1.75, '#4ade80', 'center');
     } else {
       ptext(st.code + ' · ' + st.title, W / 2, 16, 1.7, '#e2e8f0', 'center');
+    }
+
+    // Serverless Friend Challenge Target Strip in HUD
+    if (R.Challenge && R.Challenge.active) {
+      const ch = R.Challenge.active;
+      if (Wd.challengeBannerT > 0) {
+        rr(W / 2 - 190, 34, 380, 24, 6);
+        ctx.fillStyle = 'rgba(22,163,74,0.92)';
+        ctx.fill();
+        ptext('CHALLENGE BEATEN!! +2000', W / 2, 41, 1.45, '#ffffff', 'center', false);
+      } else if (!ch.beaten) {
+        ptext('TARGET ' + ch.name + ': ' + ch.score, W / 2, 36, 1.35, '#facc15', 'center');
+      }
     }
 
     // Right Score, HI & Gold
@@ -1317,7 +1072,201 @@ window.ROOK = window.ROOK || {};
     ptext('UP/DOWN: LETTER · LEFT/RIGHT: SLOT · ENTER: SAVE', W / 2, 438, 1.35, '#94a3b8', 'center');
   }
 
-  // Title Screen with Authentic Arcade Attract Mode Cycle!
+  // Interactive Pause Menu (5 selectable & clickable buttons)
+  function drawPauseMenu() {
+    const Wd = R.World;
+    const unlockedCount = R.Medals ? R.Medals.load().length : 0;
+    rect(0, 0, W, H, 'rgba(4,7,18,0.78)');
+
+    rr(290, 68, 380, 398, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('PAUSED', W / 2, 92, 4.2, '#fde047', 'center');
+
+    const items = [
+      { label: 'RESUME', col: '#4ade80' },
+      { label: 'RESTART', col: '#38bdf8' },
+      { label: 'MOVE LIST', col: '#fbbf24' },
+      { label: 'MEDALS (' + unlockedCount + '/8)', col: '#c084fc' },
+      { label: 'MAIN MENU', col: '#f87171' }
+    ];
+
+    items.forEach((it, idx) => {
+      const by = 152 + idx * 54;
+      const sel = idx === (Wd.pauseSel || 0);
+      rr(330, by, 300, 44, 10);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.94)' : 'rgba(15,23,42,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : it.col;
+      ctx.lineWidth = sel ? 3 : 1.8;
+      ctx.stroke();
+      ptext((sel ? '> ' : '') + it.label, W / 2, by + 14, 2.0, sel ? '#fde047' : it.col, 'center');
+    });
+
+    ptext('UP/DOWN + ENTER OR CLICK · ESC TO RESUME', W / 2, 436, 1.25, '#94a3b8', 'center');
+  }
+
+  // In-Game Move List Reference Modal
+  function drawMoveList() {
+    rect(0, 0, W, H, '#070b16');
+    rr(52, 26, W - 104, H - 52, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('COMBAT MOVE LIST', W / 2, 44, 3.4, '#fde047', 'center');
+
+    const leftMoves = [
+      ['4-HIT COMBO', 'J / Z / ATK x4'],
+      ['JUMP KICK', 'SPACE + J (BEATS SHIELDS!)'],
+      ['BLITZ DASH KICK', 'DOUBLE-TAP OR SHIFT + J'],
+      ['GRAB & THROW', 'WALK INTO FOE + DIR + J'],
+      ['LIFT & HURL PROP', 'E OR UP+J NEAR CRATE/OIL']
+    ];
+    const rightMoves = [
+      ['PERFECT DODGE', 'TAP E OR DASH AS HIT LANDS'],
+      ['SPECIAL ATTACK', 'L / C / SP (360 CLEAR)'],
+      ['RAGE OVERDRIVE', 'R OR SP AT 100% RAGE'],
+      ['RAPTOR MOUNT', 'WALK ONTO FRIENDLY RAPTOR'],
+      ['CADILLAC RAMPS', 'DRIVE RAMP -> CATCH RINGS']
+    ];
+
+    leftMoves.forEach((m, i) => {
+      const y = 104 + i * 62;
+      rr(78, y, 386, 52, 8);
+      ctx.fillStyle = 'rgba(30,41,59,0.72)';
+      ctx.fill();
+      ptext(m[0], 94, y + 10, 1.65, '#fde047');
+      ptext(m[1], 94, y + 32, 1.28, '#e2e8f0');
+    });
+
+    rightMoves.forEach((m, i) => {
+      const y = 104 + i * 62;
+      rr(496, y, 386, 52, 8);
+      ctx.fillStyle = 'rgba(30,41,59,0.72)';
+      ctx.fill();
+      ptext(m[0], 512, y + 10, 1.65, '#38bdf8');
+      ptext(m[1], 512, y + 32, 1.28, '#e2e8f0');
+    });
+
+    rr(W / 2 - 96, 444, 192, 42, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 458, 2.1, '#ffffff', 'center', false);
+  }
+
+  // 8 Arcade Achievements / Medals Showcase Screen
+  function drawMedals() {
+    const unlocked = R.Medals ? R.Medals.load() : [];
+    rect(0, 0, W, H, '#070b16');
+    rr(46, 24, W - 92, H - 48, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('ARCADE MEDALS (' + unlocked.length + '/8)', W / 2, 42, 3.3, '#fde047', 'center');
+
+    R.MEDALS.forEach((m, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const bx = 76 + col * 412;
+      const by = 96 + row * 82;
+      const has = unlocked.includes(m.id);
+
+      rr(bx, by, 392, 70, 10);
+      ctx.fillStyle = has ? 'rgba(30,58,138,0.68)' : 'rgba(15,23,42,0.85)';
+      ctx.fill();
+      ctx.strokeStyle = has ? m.color : '#334155';
+      ctx.lineWidth = has ? 2.5 : 1.5;
+      ctx.stroke();
+
+      // Medal emblem
+      ocirc(bx + 36, by + 35, 20, has ? m.color : '#1e293b', has ? '#fde047' : '#475569');
+      ptext(has ? '*' : '?', bx + 36, by + 26, 2.5, has ? '#090d16' : '#64748b', 'center', false);
+
+      ptext(m.name, bx + 70, by + 16, 1.7, has ? m.color : '#64748b');
+      ptext(m.desc, bx + 70, by + 42, 1.2, has ? '#e2e8f0' : '#475569');
+    });
+
+    rr(W / 2 - 96, 446, 192, 42, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 460, 2.1, '#ffffff', 'center', false);
+  }
+
+  // Live Medal Unlock Toast sliding cleanly at top-center
+  function drawMedalToasts() {
+    const Wd = R.World;
+    if (!Wd.medalToasts || Wd.medalToasts.length === 0) return;
+    const mt = Wd.medalToasts[0];
+    const inProg = clamp(mt.t / 0.35, 0, 1);
+    const outProg = clamp((mt.life - mt.t) / 0.4, 0, 1);
+    const alpha = Math.min(inProg, outProg);
+    const y = R.lerp(-58, 72, inProg);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    rr(W / 2 - 200, y, 400, 56, 10);
+    ctx.fillStyle = 'rgba(6,10,24,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = mt.color || '#fde047';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ocirc(W / 2 - 168, y + 28, 16, mt.color || '#fde047', '#ffffff');
+    ptext('*', W / 2 - 168, y + 20, 2.2, '#090d16', 'center', false);
+    ptext('MEDAL UNLOCKED: ' + mt.name, W / 2 + 16, y + 12, 1.45, mt.color || '#fde047', 'center');
+    ptext(mt.desc, W / 2 + 16, y + 34, 1.15, '#e2e8f0', 'center');
+    ctx.restore();
+  }
+
+  // Boss K.O. Slow-Mo Radial Burst + Perfect Dodge Cyan Edge Glow
+  function drawKOAndParryOverlays() {
+    const Wd = R.World;
+    if (Wd.parrySlowT > 0) {
+      ctx.save();
+      const a = clamp(Wd.parrySlowT / 0.45, 0, 1) * 0.35;
+      ctx.strokeStyle = 'rgba(34,211,238,' + a.toFixed(2) + ')';
+      ctx.lineWidth = 22;
+      ctx.strokeRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    if (Wd.koBannerT > 0) {
+      const a = clamp(Wd.koBannerT / 1.4, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      // Red/Gold Arcade Finish Radial Burst!
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * TAU + Wd.time * 1.6;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(239,68,68,0.22)' : 'rgba(253,224,71,0.18)';
+        ctx.beginPath();
+        ctx.moveTo(W / 2, H / 2);
+        ctx.lineTo(W / 2 + Math.cos(ang) * 680, H / 2 + Math.sin(ang) * 680);
+        ctx.lineTo(W / 2 + Math.cos(ang + 0.14) * 680, H / 2 + Math.sin(ang + 0.14) * 680);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = Math.min(1, a * 1.4);
+      ptext('K.O.!!', W / 2, H / 2 - 46, 9.0, '#fde047', 'center');
+      ctx.restore();
+    }
+  }
+
+  // Title Screen with Authentic Arcade Attract Mode Cycle + Challenge Banner + Moves/Medals!
   function drawTitle() {
     const Wd = R.World;
     const cycle = Wd.titleIdle % 16;
@@ -1331,6 +1280,21 @@ window.ROOK = window.ROOK || {};
 
     ctx.fillStyle = 'rgba(4,7,18,0.44)';
     ctx.fillRect(0, 0, W, H);
+
+    // Serverless Friend Challenge Banner at very top when ?challenge=NAME-SCORE is present!
+    if (R.Challenge && R.Challenge.active) {
+      const ch = R.Challenge.active;
+      rr(W / 2 - 255, 8, 510, 28, 8);
+      ctx.fillStyle = ch.beaten ? 'rgba(22,163,74,0.92)' : 'rgba(180,83,9,0.94)';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      const chTxt = ch.beaten
+        ? 'CHALLENGE BEATEN! YOU BEAT ' + ch.name + ' (' + ch.score + ')'
+        : 'FRIEND CHALLENGE: BEAT ' + ch.name + ' SCORE ' + ch.score + '!';
+      ptext(chTxt, W / 2, 16, 1.4, '#ffffff', 'center', false);
+    }
 
     // Attract Mode Slide 2: Hall of Fame Showcase (6s..11s)
     if (cycle >= 6 && cycle < 11) {
@@ -1371,25 +1335,43 @@ window.ROOK = window.ROOK || {};
       });
     } else {
       // Classic Title Marquee (0..6s)
-      rr(72, 42, W - 144, 154, 14);
+      rr(72, 44, W - 144, 152, 14);
       ctx.fillStyle = 'rgba(6,10,24,0.84)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(253,224,71,0.6)';
+      ctx.strokeStyle = 'rgba(253,224,71,0.65)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       ptext('ROOK: DINO STREETS', W / 2, 62, 6.0, '#fde047', 'center');
-      ptext('ULTIMATE v4 · ARCADE · BOSS RUSH · ENDLESS', W / 2, 122, 1.8, '#38bdf8', 'center');
-      ptext('RAGE OVERDRIVE · TRICERATOPS · GOLD SHOP · 4 HEROES', W / 2, 158, 1.42, '#e2e8f0', 'center');
+      ptext('LEGENDARY v5 · ARCADE · BOSS RUSH · ENDLESS', W / 2, 122, 1.8, '#38bdf8', 'center');
+      ptext('RAPTOR MOUNTS · PERFECT DODGE · MEDALS · BOSS KO', W / 2, 158, 1.4, '#e2e8f0', 'center');
     }
 
     if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-      ptext('PRESS ENTER OR TAP TO START', W / 2, 412, 3.0, '#fbbf24', 'center');
+      ptext('PRESS ENTER OR TAP TO START', W / 2, 404, 3.0, '#fbbf24', 'center');
     }
+
+    // Corner Quick Buttons: MOVE LIST (bottom-left) & MEDALS (bottom-right)
+    rr(34, 448, 148, 36, 8);
+    ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('MOVE LIST', 108, 460, 1.5, '#7dd3fc', 'center');
+
+    const medCount = R.Medals ? R.Medals.load().length : 0;
+    rr(W - 210, 448, 176, 36, 8);
+    ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('MEDALS (' + medCount + '/8)', W - 122, 460, 1.45, '#fde047', 'center');
 
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     if (champ) {
-      ptext('TOP CHAMPION: ' + champ.name + ' · ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ')', W / 2, 496, 1.75, '#f59e0b', 'center');
+      ptext('TOP CHAMPION: ' + champ.name + ' · ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ')', W / 2, 502, 1.7, '#f59e0b', 'center');
     }
   }
 
@@ -1464,7 +1446,6 @@ window.ROOK = window.ROOK || {};
     const diff = R.DIFFICULTIES[Wd.diffIdx] || R.DIFFICULTIES[1];
     const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
 
-    // Mode pill (left)
     rr(34, 422, 252, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
@@ -1473,7 +1454,6 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
     ptext('MODE: ' + mode.name, 160, 437, 1.65, '#7dd3fc', 'center');
 
-    // Difficulty pill (center)
     rr(302, 422, 224, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
@@ -1482,7 +1462,6 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
     ptext('DIFF: ' + diff.name, 414, 437, 1.65, diff.color, 'center');
 
-    // Stage pill (right)
     rr(542, 422, 384, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
@@ -1495,14 +1474,27 @@ window.ROOK = window.ROOK || {};
     ptext('CLICK ANY PILL OR PRESS Q:MODE · E:DIFF · UP/DOWN:STAGE', W / 2, 486, 1.35, '#94a3b8', 'center');
   }
 
+  // Side-by-side DOWNLOAD SCORECARD & COPY CHALLENGE LINK buttons
   function drawShareButton(y) {
-    rr(W / 2 - 118, y, 236, 36, 8);
+    const Wd = R.World;
+    // Left button: Download PNG Scorecard
+    rr(W / 2 - 246, y, 236, 38, 8);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('DOWNLOAD SCORECARD', W / 2, y + 12, 1.55, '#ffffff', 'center', false);
+    ptext('DOWNLOAD SCORECARD', W / 2 - 128, y + 13, 1.45, '#ffffff', 'center', false);
+
+    // Right button: Copy Serverless Friend Challenge Link
+    const copied = Wd.copyMsgT > 0;
+    rr(W / 2 + 10, y, 236, 38, 8);
+    ctx.fillStyle = copied ? '#16a34a' : '#d97706';
+    ctx.fill();
+    ctx.strokeStyle = copied ? '#bbf7d0' : '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext(copied ? 'LINK COPIED!' : 'COPY CHALLENGE LINK', W / 2 + 128, y + 13, 1.45, '#ffffff', 'center', false);
   }
 
   function drawParticlesAndPopups(camX) {
@@ -1568,6 +1560,10 @@ window.ROOK = window.ROOK || {};
       drawShop();
     } else if (Wd.state === 'nameEntry') {
       drawNameEntry();
+    } else if (Wd.state === 'moves') {
+      drawMoveList();
+    } else if (Wd.state === 'medals') {
+      drawMedals();
     } else {
       const st = R.STAGES[Wd.stageIdx];
       const camX = st.mode === 'cadillac' ? 0 : Wd.camX;
@@ -1579,11 +1575,23 @@ window.ROOK = window.ROOK || {};
 
       if (st.mode === 'cadillac') {
         const list = [];
+        if (Wd.chaseRex && Wd.chaseRex.x > -90 && R.Sprites) {
+          list.push({ z: Wd.chaseRex.z, draw: () => R.Sprites.drawChaseRex(ctx, Wd.chaseRex.x, Wd.chaseRex.z, Wd.time) });
+        }
         if (Wd.car) list.push({ z: Wd.car.z, draw: () => drawCadillac(Wd.car, Wd.player.hero, Wd.time) });
         for (const h of Wd.roadHazards) {
           list.push({
             z: h.z,
             draw: () => {
+              if (h.type === 'ramp' && R.Sprites) {
+                R.Sprites.drawRamp(ctx, h.x, h.z);
+                return;
+              }
+              if (h.type === 'ring' && R.Sprites) {
+                shadow(h.x, h.z + 6, 16, 0.28);
+                R.Sprites.drawGoldRing(ctx, h.x, h.z, h.y || 108, Wd.time);
+                return;
+              }
               shadow(h.x, h.z + 6, 28, 0.42);
               ctx.save();
               ctx.translate(h.x, h.z);
@@ -1625,11 +1633,23 @@ window.ROOK = window.ROOK || {};
         ctx.save();
         ctx.translate(-camX, 0);
 
+        // Ground-layer Combat Juice VFX: Impact Cracks, Shockwaves & Boss Missile Reticles
+        if (R.Sprites) {
+          for (const cr of Wd.cracks) R.Sprites.drawCrack(ctx, cr);
+          for (const sw of Wd.shockwaves) R.Sprites.drawShockwave(ctx, sw);
+          for (const rt of Wd.reticles) R.Sprites.drawReticle(ctx, rt, Wd.time);
+        }
+
         const drawables = [];
         for (const pr of Wd.props) drawables.push({ z: pr.z, draw: () => drawProp(pr, Wd.time) });
         for (const g of Wd.geysers) drawables.push({ z: g.z + 1, draw: () => drawGeyser(g, Wd.time) });
         for (const pk of Wd.pickups) drawables.push({ z: pk.z, draw: () => drawPickup(pk) });
         for (const a of Wd.allies) drawables.push({ z: a.z, draw: () => drawTriceratops(a) });
+        if (R.Sprites) {
+          for (const m of Wd.mounts) {
+            drawables.push({ z: m.z, draw: () => R.Sprites.drawWildMount(ctx, m, Wd.time, ptext) });
+          }
+        }
 
         if (Wd.bonusCar) {
           const bc = Wd.bonusCar;
@@ -1645,12 +1665,12 @@ window.ROOK = window.ROOK || {};
             z: p.z,
             draw: () => {
               const airScale = clamp(1 - p.y / 280, 0.55, 1);
-              shadow(p.x, p.z + 4, 24 * airScale, 0.44 * airScale);
+              shadow(p.x, p.z + 4, (p.mountedRaptor ? 38 : 24) * airScale, 0.44 * airScale);
               if (p.invuln > 0 && Math.floor(Wd.time * 18) % 2 === 0 && p.state !== 'special') ctx.globalAlpha = 0.45;
               ctx.save();
               ctx.translate(p.x, p.z - p.y);
               ctx.scale(p.facing, 1);
-              drawFighterBody(p.hero.palette, {
+              const fOpts = {
                 anim: p.anim,
                 state: p.state,
                 comboStep: p.comboStep,
@@ -1658,8 +1678,14 @@ window.ROOK = window.ROOK || {};
                 scale: 1.05,
                 flash: p.flash,
                 rageOn: p.rageT > 0,
-                carrying: p.carrying
-              });
+                carrying: p.carrying,
+                ptext
+              };
+              if (p.mountedRaptor && R.Sprites) {
+                R.Sprites.drawMountedHero(ctx, p, fOpts);
+              } else {
+                drawFighterBody(p.hero.palette, fOpts);
+              }
               ctx.restore();
               ctx.globalAlpha = 1;
             }
@@ -1688,7 +1714,8 @@ window.ROOK = window.ROOK || {};
                   flash: e.flash,
                   isBoss: !!e.def.boss,
                   isKnife: !!e.def.hasKnife,
-                  isFlamer: !!e.def.flamer
+                  isFlamer: !!e.def.flamer,
+                  isShield: !!e.def.shield
                 });
               }
               ctx.restore();
@@ -1699,6 +1726,11 @@ window.ROOK = window.ROOK || {};
 
         drawables.sort((a, b) => a.z - b.z);
         for (const d of drawables) d.draw();
+
+        // Foreground Comic Melee Slash Arcs!
+        if (R.Sprites) {
+          for (const sl of Wd.slashes) R.Sprites.drawSlash(ctx, sl);
+        }
 
         for (const pr of Wd.projectiles) {
           const py = pr.z - pr.y;
@@ -1738,6 +1770,7 @@ window.ROOK = window.ROOK || {};
         drawParticlesAndPopups(camX);
       }
 
+      drawKOAndParryOverlays();
       drawHUD();
 
       if (Wd.state === 'bossDialogue') {
@@ -1760,9 +1793,7 @@ window.ROOK = window.ROOK || {};
           ptext('GOLD ' + Wd.gold + 'G   ·   NEXT: GARAGE SHOP', W / 2, 282, 2.0, '#38bdf8', 'center');
         }
       } else if (Wd.state === 'paused') {
-        rect(0, 0, W, H, 'rgba(4,7,18,0.68)');
-        ptext('PAUSED', W / 2, 210, 6, '#ffffff', 'center');
-        ptext('PRESS P / ESC TO RESUME', W / 2, 286, 2.2, '#cbd5e1', 'center');
+        drawPauseMenu();
       } else if (Wd.state === 'gameover') {
         rect(0, 0, W, H, 'rgba(4,7,18,0.86)');
         ptext('GAME OVER', W / 2, 42, 5.2, '#ef4444', 'center');
@@ -1788,6 +1819,8 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
+
+    drawMedalToasts();
 
     if (Wd.flash > 0) {
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
