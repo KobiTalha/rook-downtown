@@ -7,19 +7,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0f1c">
-<title>ROOK: DINO STREETS v6.0 — 16-Bit Arcade Beat-'Em-Up</title>
-<meta name="description" content="A Cadillacs and Dinosaurs inspired 2.5D retro arcade beat-'em-up in pure HTML5 Canvas and WebAudio. 4 heroes, 7 stages, Volcano Lab, Daily Run, Training Dojo, Super Moves, and full mobile landscape touch controls.">
-<meta property="og:title" content="ROOK: DINO STREETS v6.0 — 16-Bit Arcade Beat-'Em-Up">
-<meta property="og:description" content="Play a 2.5D Cadillacs & Dinosaurs inspired retro arcade brawler directly in your browser — desktop, mobile landscape, and touch controls.">
+<title>ROOK: DINO STREETS v7.0 — Ultimate 16-Bit Arcade Beat-'Em-Up</title>
+<meta name="description" content="A Cadillacs and Dinosaurs inspired 2.5D retro arcade beat-'em-up in pure HTML5 Canvas and WebAudio. 5 heroes, 9 stages, 8 modes, Parry, Skill Tree, Charms, Boss Clash QTE, Photo Mode, and full mobile landscape + portrait touch controls.">
+<meta property="og:title" content="ROOK: DINO STREETS v7.0 — Ultimate 16-Bit Arcade Beat-'Em-Up">
+<meta property="og:description" content="Play a 2.5D Cadillacs & Dinosaurs inspired retro arcade brawler directly in your browser — desktop, mobile landscape, and portrait touch controls.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='34' fill='%23fde047'%3ER%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="shell" id="shell">
-  <!-- Portrait rotate banner (shown on touch devices in portrait) -->
+  <!-- Portrait rotate banner (shown on mobile/narrow screens in portrait) -->
   <div class="rotate-banner" id="rotateBanner">
-    <div class="rotate-text">↻ ROTATE PHONE TO LANDSCAPE FOR FULL ARCADE VIEW</div>
-    <button id="btnLandscape" type="button" class="btn-landscape">GO LANDSCAPE</button>
+    <div class="rotate-text">↻ ROTATE TO LANDSCAPE FOR FULL ARCADE VIEW</div>
+    <button id="btnLandscape" type="button" class="btn-landscape">LANDSCAPE</button>
   </div>
 
   <!-- Game Stage -->
@@ -37,7 +37,7 @@
   <!-- Desktop keyboard bar -->
   <div class="bar" id="desktopBar">
     <div>
-      <b>WASD/ARROWS</b> move · <b>J/Z</b> hit (<b>UP+J</b> launch) · <b>SPACE</b> jump · <b>L</b> special · <b>E</b> throw/dodge · <b>R</b> super · <b>P</b> pause
+      <b>WASD/ARROWS</b> move · <b>J</b> light · <b>U</b> heavy/OTG · <b>Q</b> block/parry · <b>SPACE</b> jump · <b>L</b> special · <b>E</b> mount/throw · <b>R</b> super · <b>T</b> taunt · <b>P</b> pause
     </div>
     <div class="btns">
       <div class="vol-inline" title="Music & SFX Volume">
@@ -83,9 +83,11 @@
       </div>
     </div>
 
-    <!-- Right 4-button Capcom-style arcade action cluster -->
+    <!-- Right 6-button Capcom-style arcade action cluster (HIT, JUMP, DASH, SPEC + BLK, HVY) -->
     <div class="touch-right">
       <div class="tcluster">
+        <button class="tbtn tbtn-blk" id="tBlk" type="button">BLK</button>
+        <button class="tbtn tbtn-hvy" id="tHvy" type="button">HVY</button>
         <button class="tbtn tbtn-spec" id="tSpec" type="button">SPEC</button>
         <button class="tbtn tbtn-dash" id="tDash" type="button">DASH</button>
         <button class="tbtn tbtn-jump" id="tJump" type="button">JUMP</button>
@@ -96,6 +98,7 @@
 </div>
 
 <script defer src="js/config.js"></script>
+<script defer src="js/meta.js"></script>
 <script defer src="js/audio.js"></script>
 <script defer src="js/stages.js"></script>
 <script defer src="js/entities.js"></script>

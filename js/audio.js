@@ -241,6 +241,36 @@ window.ROOK = window.ROOK || {};
         57, 64, 56, 63, 55, 62, 52, 59, 53, 60, 52, 59, 50, 57, 47, 54,
         52, 55, 59, 64, 58, 62, 64, 67, 64, 62, 59, 55, 52, -1, 52, -1
       ]
+    },
+    // Stage 6: Neon Dino Zoo Escape (Synthwave Arcade Finale!)
+    zoo: {
+      title: 'NEON DINO ZOO',
+      bpm: 158,
+      style: 'rock',
+      lead: [
+        73, -1, 76, -1, 80, -1, 83, -1, 80, -1, 76, 78, 76, -1, 73, -1,
+        71, -1, 73, -1, 76, -1, 80, -1, 78, -1, 76, -1, 73, -1, -1, -1,
+        85, -1, 83, -1, 80, -1, 78, -1, 76, -1, 78, 80, 83, -1, 80, -1,
+        78, -1, 76, -1, 73, -1, 71, -1, 73, -1, 76, 80, 85, -1, -1, -1
+      ],
+      harmony: [
+        68, -1, -1, -1, 73, -1, -1, -1, 73, -1, -1, -1, 71, -1, 68, -1,
+        66, -1, -1, -1, 71, -1, -1, -1, 73, -1, 71, -1, 68, -1, -1, -1,
+        80, -1, 78, -1, 76, -1, 73, -1, 71, -1, -1, 76, 78, -1, 76, -1,
+        73, -1, 71, -1, 68, -1, 66, -1, 68, -1, 71, 73, 80, -1, -1, -1
+      ],
+      bass: [
+        37, 37, 49, 37, 37, 37, 49, 37, 40, 40, 52, 40, 42, -1, 37, -1,
+        35, 35, 47, 35, 35, 35, 47, 35, 37, 37, 49, 37, 35, -1, 37, -1,
+        44, 44, 56, 44, 42, 42, 54, 42, 40, 40, 52, 40, 37, -1, 40, -1,
+        35, 35, 47, 35, 37, 37, 49, 37, 44, -1, 49, -1, 37, -1, -1, -1
+      ],
+      arp: [
+        61, 64, 68, 73, 61, 64, 68, 73, 64, 68, 71, 76, 61, 64, 68, 73,
+        59, 63, 66, 71, 59, 63, 66, 71, 61, 64, 68, 73, 59, 63, 66, 71,
+        68, 71, 75, 80, 66, 69, 73, 78, 64, 68, 71, 76, 61, 64, 68, 73,
+        59, 63, 66, 71, 61, 64, 68, 73, 61, -1, 68, -1, 73, -1, -1, -1
+      ]
     }
   };
 
@@ -677,6 +707,107 @@ window.ROOK = window.ROOK || {};
       const t = now();
       tone(180, t, 0.16, 'square', 0.24, null, null, 58);
       tone(784, t + 0.04, 0.24, 'triangle', 0.18, null, null, 1046);
+    },
+    // #41 Hero Formant Grunt / Shout / Taunt Voice Synth!
+    heroVoice(heroId, kind) {
+      if (!ac) return;
+      const t = now();
+      const pitchMap = { rook: 185, jack: 128, hanna: 265, cyber: 162, kai: 210 };
+      const base = pitchMap[heroId] || 180;
+      const o = ac.createOscillator();
+      const f = ac.createBiquadFilter();
+      const g = ac.createGain();
+      o.type = heroId === 'cyber' ? 'square' : 'sawtooth';
+      f.type = 'bandpass';
+      f.Q.value = 3.2;
+      let dur = 0.11;
+      let fStart = 720;
+      let fEnd = 440;
+      let pStart = base;
+      let pEnd = base * 0.78;
+      if (kind === 'heavy') {
+        dur = 0.16;
+        pStart = base * 1.15;
+        pEnd = base * 0.7;
+        fStart = 980;
+      } else if (kind === 'super') {
+        dur = 0.34;
+        pStart = base * 1.1;
+        pEnd = base * 1.55;
+        fStart = 1280;
+        fEnd = 820;
+      } else if (kind === 'hurt') {
+        dur = 0.19;
+        pStart = base * 1.25;
+        pEnd = base * 0.58;
+        fStart = 640;
+        fEnd = 320;
+      } else if (kind === 'taunt') {
+        dur = 0.26;
+        pStart = base * 0.95;
+        pEnd = base * 1.32;
+        fStart = 1100;
+        fEnd = 1480;
+      }
+      o.frequency.setValueAtTime(pStart, t);
+      o.frequency.exponentialRampToValueAtTime(Math.max(40, pEnd), t + dur);
+      f.frequency.setValueAtTime(fStart, t);
+      f.frequency.exponentialRampToValueAtTime(Math.max(120, fEnd), t + dur);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(f);
+      f.connect(g);
+      g.connect(sfxGain);
+      o.start(t);
+      o.stop(t + dur + 0.01);
+    },
+    // #41 Combo-Reactive Arcade Crowd / Ambience Cheer!
+    crowdCheer(intensity) {
+      if (!ac) return;
+      const t = now();
+      const lv = R.clamp(intensity || 1, 0.5, 2.0);
+      noise(t, 0.45 * lv, 0.13 * lv, 1150, 'bandpass');
+      noise(t + 0.08, 0.38 * lv, 0.09 * lv, 2200, 'bandpass');
+      tone(523, t, 0.14, 'triangle', 0.07 * lv, null, null, 659);
+    },
+    guardBlock() {
+      const t = now();
+      tone(420, t, 0.09, 'triangle', 0.18, null, null, 220);
+      noise(t, 0.05, 0.14, 2400, 'bandpass');
+    },
+    guardBreak() {
+      const t = now();
+      tone(320, t, 0.28, 'sawtooth', 0.24, null, null, 68);
+      noise(t, 0.26, 0.32, 1600, 'highpass');
+    },
+    freezeShatter() {
+      const t = now();
+      [1560, 2093, 1860, 2637].forEach((f, i) => tone(f, t + i * 0.025, 0.08, 'triangle', 0.13));
+      noise(t, 0.14, 0.22, 4600, 'highpass');
+    },
+    taunt() {
+      const t = now();
+      tone(440, t, 0.09, 'square', 0.11, null, null, 587);
+      tone(659, t + 0.09, 0.16, 'square', 0.12, null, null, 880);
+    },
+    clashHit() {
+      const t = now();
+      tone(780, t, 0.08, 'square', 0.18, null, null, 1240);
+      noise(t, 0.07, 0.2, 3200, 'highpass');
+    },
+    rescue() {
+      const t = now();
+      [587, 740, 880, 1175].forEach((f, i) => tone(f, t + i * 0.055, 0.15, 'triangle', 0.15));
+    },
+    cameraShutter() {
+      const t = now();
+      noise(t, 0.045, 0.28, 3800, 'highpass');
+      tone(1200, t + 0.03, 0.04, 'square', 0.12, null, null, 480);
+    },
+    logoSlam() {
+      const t = now();
+      tone(110, t, 0.35, 'sine', 0.35, null, null, 32);
+      noise(t, 0.28, 0.3, 620, 'lowpass');
     }
   };
 })(window.ROOK);

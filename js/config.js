@@ -1,14 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v4.0.0 ULTIMATE ARCADE EDITION)
-   Core Configuration, Difficulty Modes, Game Modes (Arcade / Boss Rush / Endless),
-   4 Heroes (incl. Unlockable CYBER-ROOK), Gold Shop, Global/Local Leaderboard &
-   Shareable Arcade Scorecard PNG Generator
+   ROOK — DOWNTOWN: DINO STREETS (v7.0.0 ULTIMATE CPS-1 MASTERPIECE EDITION)
+   Core Configuration, Difficulty Modes, 8 Game Modes, 5 Heroes (incl. CYBER-ROOK
+   & KAI), Weapons, Enemies, Bosses, Skins, Settings & Scorecard PNG Generator
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '6.0.0';
+  R.VERSION = '7.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -113,22 +112,34 @@ window.ROOK = window.ROOK || {};
     { id: 'SSS', rank: 'SSS', name: 'SSS · SUPREME!!', label: 'SUPREME!!', min: 215, mult: 2.0, color: '#f43f5e' }
   ];
 
-  // #16 Unlockable Hero Color Skins (unlock via Medals!)
+  // #16 & #30 Unlockable Hero Color Skins + Custom Palette Editor Skin!
   R.SKIN_PRESETS = [
     { id: 'classic', name: 'CLASSIC', reqMedals: 0, color: '#fde047' },
     { id: 'neon', name: 'CYBER NEON', reqMedals: 2, color: '#22d3ee' },
-    { id: 'gold', name: 'GOLD LEGEND', reqMedals: 5, color: '#facc15' }
+    { id: 'gold', name: 'GOLD LEGEND', reqMedals: 5, color: '#facc15' },
+    { id: 'custom', name: 'CUSTOM', reqMedals: 0, color: '#f472b6' }
   ];
 
   R.isSkinUnlocked = function (idx) {
     const sk = R.SKIN_PRESETS[idx] || R.SKIN_PRESETS[0];
-    return R.Medals.load().length >= sk.reqMedals;
+    if (sk.reqMedals <= 0) return true;
+    const count = R.Achievements ? R.Achievements.load().length : R.Medals.load().length;
+    return count >= sk.reqMedals;
   };
 
   R.getHeroPalette = function (hero, skinIdx) {
     const base = hero.palette;
     const sk = R.SKIN_PRESETS[skinIdx || 0];
     if (!sk || sk.id === 'classic') return base;
+    if (sk.id === 'custom' && R.CustomPalettes) {
+      const cust = R.CustomPalettes.get(hero.id);
+      if (cust) {
+        return Object.assign({}, base, cust, {
+          cap: base.cap ? cust.accent || cust.jacket || base.cap : null
+        });
+      }
+      return base;
+    }
     if (sk.id === 'neon') {
       return Object.assign({}, base, {
         jacket: '#7c3aed',
@@ -243,19 +254,24 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // #20 Customizable Settings, Touch Layout Scale/Opacity & Key Remapping
+  // #20 & #50 Customizable Settings, Touch Scale/Opacity, Quality/FPS & Key Remapping
   const DEFAULT_SETTINGS = {
     touchScale: 1.0,
     touchOpacity: 0.88,
     screenShake: true,
     reducedFlash: false,
     autoCombo: false,
+    showFps: false,
+    lowQuality: 'auto',
     keys: {
       attack: 'KeyJ',
+      heavy: 'KeyU',
+      block: 'KeyQ',
       jump: 'Space',
       special: 'KeyL',
       action: 'KeyE',
-      rage: 'KeyR'
+      rage: 'KeyR',
+      taunt: 'KeyT'
     }
   };
 
@@ -302,12 +318,15 @@ window.ROOK = window.ROOK || {};
     { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
   ];
 
-  // 5 Game Modes (Arcade, Boss Rush, Endless, Daily Challenge, Training Dojo)
+  // 8 Game Modes (Arcade, Boss Rush, Boss Rush EX, Endless + Mutators, Daily, Time Attack, Randomizer, Dojo)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '7 STAGES + SHOP' },
+    { id: 'arcade', name: 'ARCADE', desc: '9 STAGES + SHOP' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSS GAUNTLET' },
-    { id: 'endless', name: 'ENDLESS', desc: 'SURVIVAL ARENA' },
+    { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '6 BOSSES · NO HEAL' },
+    { id: 'endless', name: 'ENDLESS', desc: 'MUTATOR SURVIVAL' },
     { id: 'daily', name: 'DAILY RUN', desc: R.Daily.mod.name },
+    { id: 'timeattack', name: 'TIME ATTACK', desc: 'GHOST SPEEDRUN' },
+    { id: 'randomizer', name: 'RANDOMIZER', desc: 'SEEDED CHAOS' },
     { id: 'dojo', name: 'DOJO MODE', desc: 'FREE PRACTICE' }
   ];
 
@@ -684,15 +703,47 @@ window.ROOK = window.ROOK || {};
         accent: '#fde047',
         cap: '#22d3ee'
       }
+    },
+    {
+      id: 'kai',
+      name: 'KAI',
+      title: 'DINO TAMER',
+      bio: 'SONIC WHIP & RAPTOR PACK',
+      secretKai: true,
+      whipReach: 26,
+      speed: 264,
+      zSpeed: 174,
+      power: 1.12,
+      weaponBonus: 1.25,
+      jumpV: 745,
+      maxHp: 130,
+      specialName: 'RAPTOR CALL',
+      superName: 'PACK STAMPEDE',
+      stats: { speed: 4, power: 4, tech: 5 },
+      palette: {
+        skin: '#d99a70',
+        skinShade: '#ab6e48',
+        hair: '#14532d',
+        jacket: '#15803d',
+        jacketDark: '#052e16',
+        jacketLight: '#86efac',
+        shirt: '#fef08a',
+        pants: '#78350f',
+        pantsDark: '#451a03',
+        boots: '#f59e0b',
+        accent: '#4ade80',
+        cap: null
+      }
     }
   ];
 
-  // Pickable Street Weapons (10 total!)
+  // Pickable Street Weapons (11 total! Tagged with wClass + elemental properties)
   R.WEAPONS = {
     pipe: {
       name: 'STEEL PIPE',
       short: 'PIPE',
       kind: 'melee',
+      wClass: 'melee',
       damage: 28,
       reach: 98,
       uses: 8,
@@ -704,6 +755,7 @@ window.ROOK = window.ROOK || {};
       name: 'COMBAT KNIFE',
       short: 'KNIFE',
       kind: 'melee',
+      wClass: 'melee',
       damage: 24,
       reach: 80,
       uses: 8,
@@ -715,6 +767,7 @@ window.ROOK = window.ROOK || {};
       name: 'CYBER KATANA',
       short: 'KATANA',
       kind: 'melee',
+      wClass: 'melee',
       damage: 36,
       reach: 112,
       uses: 12,
@@ -727,6 +780,8 @@ window.ROOK = window.ROOK || {};
       name: 'SHOCK BATON',
       short: 'TASER',
       kind: 'melee',
+      wClass: 'melee',
+      elem: 'shock',
       damage: 22,
       reach: 90,
       uses: 10,
@@ -739,6 +794,7 @@ window.ROOK = window.ROOK || {};
       name: 'MAGNUM .44',
       short: 'MAGNUM',
       kind: 'gun',
+      wClass: 'gun',
       damage: 34,
       reach: 620,
       uses: 6,
@@ -753,6 +809,7 @@ window.ROOK = window.ROOK || {};
       name: 'UZI SMG',
       short: 'UZI',
       kind: 'gun',
+      wClass: 'gun',
       damage: 16,
       reach: 560,
       uses: 18,
@@ -768,6 +825,7 @@ window.ROOK = window.ROOK || {};
       name: 'RIOT SHOTGUN',
       short: 'SHOTGUN',
       kind: 'gun',
+      wClass: 'gun',
       damage: 42,
       reach: 420,
       uses: 5,
@@ -783,6 +841,8 @@ window.ROOK = window.ROOK || {};
       name: 'FLAMETHROWER',
       short: 'FLAMER',
       kind: 'flame',
+      wClass: 'gun',
+      elem: 'burn',
       damage: 14,
       reach: 260,
       uses: 24,
@@ -796,6 +856,8 @@ window.ROOK = window.ROOK || {};
       name: 'BAZOOKA',
       short: 'BAZOOKA',
       kind: 'rocket',
+      wClass: 'heavy',
+      elem: 'burn',
       damage: 78,
       reach: 640,
       uses: 4,
@@ -809,12 +871,27 @@ window.ROOK = window.ROOK || {};
       name: 'DYNAMITE',
       short: 'BOMB',
       kind: 'throw',
+      wClass: 'heavy',
+      elem: 'burn',
       damage: 65,
       reach: 260,
       uses: 3,
       knockdown: true,
       color: '#ef4444',
       accent: '#fde047'
+    },
+    cryo_bomb: {
+      name: 'CRYO CANISTER',
+      short: 'CRYO',
+      kind: 'throw',
+      wClass: 'heavy',
+      elem: 'freeze',
+      damage: 44,
+      reach: 270,
+      uses: 4,
+      knockdown: false,
+      color: '#06b6d4',
+      accent: '#e0f2fe'
     }
   };
 
@@ -825,7 +902,8 @@ window.ROOK = window.ROOK || {};
     soda: { name: 'COLA', kind: 'heal', value: 20, score: 150, gold: 10, color: '#38bdf8' },
     gold: { name: 'GOLD BAR', kind: 'score', value: 1500, gold: 120, color: '#fde047' },
     watch: { name: 'GOLD WATCH', kind: 'score', value: 900, gold: 75, color: '#f59e0b' },
-    token: { name: 'ARCADE COIN', kind: 'score', value: 1200, gold: 95, color: '#22d3ee' }
+    token: { name: 'ARCADE COIN', kind: 'score', value: 1200, gold: 95, color: '#22d3ee' },
+    lore: { name: 'LORE CARD', kind: 'lore', value: 1000, gold: 80, color: '#c084fc' }
   };
 
   // Enemy, Dinosaur & Boss Archetypes
@@ -833,6 +911,7 @@ window.ROOK = window.ROOK || {};
     punk: {
       name: 'FERRIS',
       role: 'STREET PUNK',
+      faction: 'syndicate',
       hp: 65,
       speed: 128,
       zSpeed: 86,
@@ -842,11 +921,13 @@ window.ROOK = window.ROOK || {};
       gold: 25,
       scale: 1.0,
       grabable: true,
+      canPickupWeapon: true,
       colors: { skin: '#e0a47d', skinShade: '#b87c58', hair: '#ec4899', shirt: '#334155', jacketDark: '#1e293b', pants: '#475569', accent: '#f472b6' }
     },
     knifer: {
       name: 'BLADE',
       role: 'KNIFE THUG',
+      faction: 'syndicate',
       hp: 75,
       speed: 158,
       zSpeed: 105,
@@ -857,11 +938,13 @@ window.ROOK = window.ROOK || {};
       scale: 1.0,
       grabable: true,
       hasKnife: true,
+      canPickupWeapon: true,
       colors: { skin: '#d89b74', skinShade: '#ad724e', hair: '#111827', shirt: '#7f1d1d', jacketDark: '#450a0a', pants: '#1f2937', accent: '#ef4444' }
     },
     brawler: {
       name: 'CRUSHER',
       role: 'HEAVY BRAWLER',
+      faction: 'syndicate',
       hp: 130,
       speed: 104,
       zSpeed: 72,
@@ -871,12 +954,14 @@ window.ROOK = window.ROOK || {};
       gold: 55,
       scale: 1.2,
       armor: 1,
+      armorMax: 55,
       grabable: true,
       colors: { skin: '#c98863', skinShade: '#9e6241', hair: '#fbbf24', shirt: '#14532d', jacketDark: '#052e16', pants: '#1e293b', accent: '#4ade80' }
     },
     gunner: {
       name: 'POACHER',
       role: 'RIFLE POACHER',
+      faction: 'syndicate',
       hp: 85,
       speed: 118,
       zSpeed: 88,
@@ -892,6 +977,7 @@ window.ROOK = window.ROOK || {};
     grenadier: {
       name: 'BOMBER',
       role: 'GRENADIER',
+      faction: 'syndicate',
       hp: 82,
       speed: 122,
       zSpeed: 88,
@@ -908,6 +994,7 @@ window.ROOK = window.ROOK || {};
     shielder: {
       name: 'AEGIS',
       role: 'RIOT SHIELD',
+      faction: 'syndicate',
       hp: 120,
       speed: 102,
       zSpeed: 76,
@@ -917,12 +1004,68 @@ window.ROOK = window.ROOK || {};
       gold: 65,
       scale: 1.14,
       shield: true,
+      armorMax: 60,
       grabable: true,
       colors: { skin: '#d69c78', skinShade: '#9e6949', hair: '#0f172a', shirt: '#1e3a8a', jacketDark: '#0f172a', pants: '#1e293b', accent: '#38bdf8' }
+    },
+    phalanx: {
+      name: 'PHALANX',
+      role: 'SHIELD WALL',
+      faction: 'syndicate',
+      hp: 145,
+      speed: 92,
+      zSpeed: 72,
+      damage: 18,
+      reach: 74,
+      score: 1350,
+      gold: 85,
+      scale: 1.2,
+      shield: true,
+      phalanx: true,
+      armor: 1,
+      armorMax: 85,
+      grabable: true,
+      colors: { skin: '#cbd5e1', skinShade: '#94a3b8', hair: '#020617', shirt: '#0c4a6e', jacketDark: '#082f49', pants: '#0f172a', accent: '#22d3ee' }
+    },
+    summoner: {
+      name: 'SIGNAL',
+      role: 'TECH SUMMONER',
+      faction: 'syndicate',
+      hp: 92,
+      speed: 112,
+      zSpeed: 90,
+      damage: 12,
+      reach: 320,
+      ranged: true,
+      summoner: true,
+      priority: true,
+      score: 1400,
+      gold: 90,
+      scale: 1.04,
+      grabable: true,
+      colors: { skin: '#e2b190', skinShade: '#b38160', hair: '#a855f7', shirt: '#581c87', jacketDark: '#3b0764', pants: '#1e1b4b', accent: '#e879f9' }
+    },
+    medic: {
+      name: 'DOC-X',
+      role: 'BIO MEDIC',
+      faction: 'syndicate',
+      hp: 86,
+      speed: 124,
+      zSpeed: 96,
+      damage: 10,
+      reach: 260,
+      medic: true,
+      priority: true,
+      score: 1300,
+      gold: 85,
+      scale: 1.02,
+      grabable: true,
+      colors: { skin: '#e6b89c', skinShade: '#b8886c', hair: '#14b8a6', shirt: '#f8fafc', jacketDark: '#cbd5e1', pants: '#0f766e', accent: '#4ade80' }
     },
     raptor: {
       name: 'VELOCIRAPTOR',
       role: 'WILD DINO',
+      faction: 'dino',
       hp: 95,
       speed: 185,
       zSpeed: 120,
@@ -939,6 +1082,7 @@ window.ROOK = window.ROOK || {};
     spitter: {
       name: 'DILOPHOSAUR',
       role: 'ACID DINO',
+      faction: 'dino',
       hp: 100,
       speed: 140,
       zSpeed: 98,
@@ -956,6 +1100,7 @@ window.ROOK = window.ROOK || {};
     pterodactyl: {
       name: 'PTERO SWOOPER',
       role: 'SKY DINO',
+      faction: 'dino',
       hp: 62,
       speed: 196,
       zSpeed: 116,
@@ -972,6 +1117,7 @@ window.ROOK = window.ROOK || {};
     ankylo: {
       name: 'ANKYLOSAURUS',
       role: 'SPIKED TANK',
+      faction: 'dino',
       hp: 155,
       speed: 96,
       zSpeed: 68,
@@ -983,12 +1129,14 @@ window.ROOK = window.ROOK || {};
       dino: true,
       spikyTop: true,
       armor: 1,
+      armorMax: 90,
       grabable: false,
       colors: { body: '#9a3412', bodyDark: '#431407', belly: '#fed7aa', stripe: '#fde047', eye: '#ef4444' }
     },
     dummy: {
       name: 'DOJO DUMMY',
       role: 'PRACTICE BOT',
+      faction: 'neutral',
       hp: 9999,
       speed: 0,
       zSpeed: 0,
@@ -1004,6 +1152,7 @@ window.ROOK = window.ROOK || {};
     boss_vice: {
       name: 'VICE THE BUTCHER',
       role: 'STAGE 1 BOSS',
+      faction: 'syndicate',
       quote: 'NOBODY LEAVES DOWNTOWN ALIVE!',
       hp: 360,
       speed: 146,
@@ -1014,12 +1163,14 @@ window.ROOK = window.ROOK || {};
       gold: 200,
       scale: 1.38,
       boss: true,
+      armorMax: 110,
       grabable: false,
       colors: { skin: '#d58c6a', skinShade: '#9e5d40', hair: '#ef4444', shirt: '#1e1b4b', jacketDark: '#0f172a', pants: '#111827', accent: '#f59e0b' }
     },
     boss_conductor: {
       name: 'IRON CONDUCTOR',
       role: 'SUBWAY BOSS',
+      faction: 'syndicate',
       quote: 'TICKETS PLEASE... END OF THE LINE!',
       hp: 440,
       speed: 156,
@@ -1031,12 +1182,14 @@ window.ROOK = window.ROOK || {};
       scale: 1.42,
       boss: true,
       flamer: true,
+      armorMax: 125,
       grabable: false,
       colors: { skin: '#c48362', skinShade: '#8c5338', hair: '#cbd5e1', shirt: '#334155', jacketDark: '#0f172a', pants: '#1e293b', accent: '#f97316' }
     },
     boss_rex: {
       name: 'REX-MECH ALPHA',
       role: 'SWAMP BOSS',
+      faction: 'dino',
       quote: 'APEX CYBORG ONLINE... ROAAAR!!',
       hp: 520,
       speed: 154,
@@ -1048,12 +1201,14 @@ window.ROOK = window.ROOK || {};
       scale: 1.65,
       dino: true,
       boss: true,
+      armorMax: 145,
       grabable: false,
       colors: { body: '#991b1b', bodyDark: '#631010', belly: '#fca5a5', stripe: '#450a0a', metal: '#64748b', eye: '#22d3ee' }
     },
     boss_fessenden: {
       name: 'DR. FESSENDEN',
-      role: 'FINAL VOLCANO BOSS',
+      role: 'VOLCANO LAB BOSS',
+      faction: 'syndicate',
       quote: 'WITNESS EVOLUTION... MUTANT DINO FORM!!',
       hp: 640,
       speed: 160,
@@ -1066,6 +1221,7 @@ window.ROOK = window.ROOK || {};
       boss: true,
       mutantBoss: true,
       flamer: true,
+      armorMax: 160,
       grabable: false,
       colors: {
         skin: '#cbd5e1',
@@ -1082,6 +1238,65 @@ window.ROOK = window.ROOK || {};
         metal: '#94a3b8',
         eye: '#fde047'
       }
+    },
+    boss_rival: {
+      name: 'DARK RIVAL',
+      role: 'MIRROR BOSS',
+      faction: 'syndicate',
+      quote: 'I KNOW EVERY COMBO YOU HAVE!!',
+      hp: 460,
+      speed: 205,
+      zSpeed: 132,
+      damage: 21,
+      reach: 90,
+      score: 12000,
+      gold: 380,
+      scale: 1.18,
+      boss: true,
+      rival: true,
+      armorMax: 120,
+      grabable: false,
+      colors: { skin: '#94a3b8', skinShade: '#475569', hair: '#f43f5e', shirt: '#090d16', jacketDark: '#020617', pants: '#1e1b4b', accent: '#f43f5e' }
+    },
+    boss_apex: {
+      name: 'APEX CYBER-REX',
+      role: 'POSTGAME ZOO BOSS',
+      faction: 'dino',
+      quote: 'OMEGA BIO-TYRANT PROTOCOL ENGAGED!!',
+      hp: 740,
+      speed: 168,
+      zSpeed: 108,
+      damage: 28,
+      reach: 124,
+      score: 22000,
+      gold: 650,
+      scale: 1.74,
+      dino: true,
+      boss: true,
+      apexBoss: true,
+      armorMax: 180,
+      grabable: false,
+      colors: { body: '#0f172a', bodyDark: '#020617', belly: '#22d3ee', stripe: '#f43f5e', metal: '#e2e8f0', eye: '#fde047' }
+    },
+    boss_secret: {
+      name: 'MECHA-TRICERATOPS',
+      role: 'SECRET VAULT BOSS',
+      faction: 'dino',
+      quote: 'INTRUDER DETECTED... HORN RAMMING SPEED!!',
+      hp: 580,
+      speed: 175,
+      zSpeed: 100,
+      damage: 25,
+      reach: 120,
+      score: 18000,
+      gold: 550,
+      scale: 1.62,
+      dino: true,
+      boss: true,
+      secretBoss: true,
+      armorMax: 165,
+      grabable: false,
+      colors: { body: '#1e3a8a', bodyDark: '#0f172a', belly: '#fde047', stripe: '#38bdf8', metal: '#f59e0b', eye: '#ef4444' }
     }
   };
 

@@ -1,14 +1,16 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v6.0.0 HYPER CPS-1 DEFINITIVE EDITION)
-   7-Stage Arcade Campaign:
-     0. STAGE 1: CITY IN THE SEA (Downtown Neon Streets) — Boss: Vice The Butcher
+   ROOK — DOWNTOWN: DINO STREETS (v7.0.0 ULTIMATE CPS-1 MASTERPIECE EDITION)
+   9-Stage Arcade Campaign + Secret Vault Boss + Branching Routes + Elevators:
+     0. STAGE 1: CITY IN THE SEA (Rain Weather + Branch Split + Secret Vault!) — Boss: Vice The Butcher
      1. BONUS STAGE 1: SMASH THE CAR! (30s Classic Car Smash Bonus!)
      2. STAGE 2: JURASSIC HIGHWAY (1953 Turbo Cadillac!) — Boss: War Rig Mk-IV
-     3. STAGE 3: SUBWAY EXPRESS (Moving Night Train Roof + Tunnel Trap!) — Boss: Iron Conductor
-     4. BONUS STAGE 2: DRONE GALLERY! (20s Moving Target Gallery Bonus!)
-     5. STAGE 4: SWAMP CITADEL (Quicksand Mud + Dino Ruins!) — Boss: Rex-Mech Alpha
-     6. STAGE 5: VOLCANO CORE LAB (Molten Bridge & Lava Vents!) — Final Boss: Dr. Fessenden (2-Phase Mutant!)
+     3. STAGE 3: SUBWAY EXPRESS (Night Train Roof + Tunnel Trap + Rain!) — Boss: Iron Conductor
+     4. STAGE 3B: RAPTOR CHASE! (Mounted Raptor Race-Fight + Rival Riders!) — Boss: Alpha Rider
+     5. BONUS STAGE 2: DRONE GALLERY! (20s Moving Target Gallery Bonus!)
+     6. STAGE 4: SWAMP CITADEL (Fog Weather + Branch Split + Quicksand!) — Boss: Rex-Mech Alpha
+     7. STAGE 5: VOLCANO CORE LAB (Heat Wave + Cargo Elevator + Lava Vents!) — Boss: Dr. Fessenden (2-Phase!)
+     8. STAGE 6: NEON DINO ZOO ESCAPE (Postgame! Elevator + Rival Mirror!) — Final Boss: Apex Cyber-Rex
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
@@ -22,17 +24,29 @@ window.ROOK = window.ROOK || {};
       theme: 'downtown',
       mode: 'brawler',
       music: 'street',
-      length: 3450,
+      weather: 'rain',
+      length: 3500,
+      branchAt: 1460,
+      branchLabels: { upper: 'ROOFTOP ALLEY (ELITE GOLD)', lower: 'STREET MARKET (EXTRA HEAL)' },
+      civilians: [
+        { x: 960, z: 365 },
+        { x: 2240, z: 455 }
+      ],
       props: [
         { type: 'hydrant', x: 420, z: 346, drop: null },
-        { type: 'barrel', x: 560, z: 392, drop: { kind: 'weapon', id: 'katana' } },
-        { type: 'crate', x: 960, z: 455, drop: { kind: 'item', id: 'burger' } },
+        { type: 'neonSign', x: 520, z: 342, drop: { kind: 'item', id: 'token' } },
+        { type: 'barrel', x: 580, z: 392, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'gasPump', x: 890, z: 374, drop: { kind: 'item', id: 'gold' } },
+        { type: 'chainCrate', x: 960, z: 455, drop: { kind: 'item', id: 'burger' } },
         { type: 'flameBarrel', x: 1220, z: 382, drop: { kind: 'weapon', id: 'uzi' } },
-        { type: 'parkedCar', x: 1580, z: 368, drop: { kind: 'item', id: 'bbq' } },
+        // #26 Secret breakable Vault Door behind parked car opens Secret Boss Route!
+        { type: 'secretVault', x: 1580, z: 342, drop: { kind: 'item', id: 'lore' } },
+        { type: 'parkedCar', x: 1640, z: 386, drop: { kind: 'item', id: 'bbq' } },
         { type: 'hydrant', x: 1960, z: 344, drop: null },
         { type: 'dinoCage', x: 2060, z: 455, drop: null },
         { type: 'barrel', x: 2180, z: 428, drop: { kind: 'weapon', id: 'taser' } },
-        { type: 'flameBarrel', x: 2660, z: 380, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'gasPump', x: 2580, z: 368, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'flameBarrel', x: 2660, z: 386, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 2980, z: 472, drop: { kind: 'item', id: 'bbq' } }
       ],
       mounts: [{ x: 1120, z: 435 }],
@@ -59,6 +73,21 @@ window.ROOK = window.ROOK || {};
         {
           triggerX: 1940,
           lockX: 1760,
+          branchSpawns: {
+            upper: [
+              { type: 'phalanx', side: 'right', z: 390, delay: 0.15 },
+              { type: 'medic', side: 'right', z: 445, delay: 0.6 },
+              { type: 'raptor', side: 'left', z: 370, delay: 1.1 },
+              { type: 'gunner', side: 'right', z: 425, delay: 1.8 }
+            ],
+            lower: [
+              { type: 'raptor', side: 'right', z: 365, delay: 0.15 },
+              { type: 'shielder', side: 'right', z: 415, delay: 0.65 },
+              { type: 'raptor', side: 'left', z: 455, delay: 1.1 },
+              { type: 'gunner', side: 'right', z: 380, delay: 1.8 },
+              { type: 'punk', side: 'left', z: 445, delay: 2.5 }
+            ]
+          },
           spawns: [
             { type: 'raptor', side: 'right', z: 365, delay: 0.15 },
             { type: 'shielder', side: 'right', z: 415, delay: 0.65 },
@@ -116,12 +145,15 @@ window.ROOK = window.ROOK || {};
       theme: 'train',
       mode: 'brawler',
       music: 'train',
+      weather: 'rain',
       length: 3400,
       hasTunnelTrap: true,
+      civilians: [{ x: 1620, z: 385 }],
       props: [
         { type: 'crate', x: 460, z: 382, drop: { kind: 'weapon', id: 'uzi' } },
+        { type: 'neonSign', x: 780, z: 346, drop: null },
         { type: 'flameBarrel', x: 860, z: 446, drop: { kind: 'item', id: 'burger' } },
-        { type: 'crate', x: 1320, z: 375, drop: { kind: 'weapon', id: 'flamethrower' } },
+        { type: 'chainCrate', x: 1320, z: 375, drop: { kind: 'weapon', id: 'flamethrower' } },
         { type: 'dinoCage', x: 1860, z: 455, drop: null },
         { type: 'flameBarrel', x: 1740, z: 392, drop: { kind: 'weapon', id: 'shotgun' } },
         { type: 'crate', x: 2140, z: 392, drop: { kind: 'item', id: 'bbq' } },
@@ -146,8 +178,8 @@ window.ROOK = window.ROOK || {};
           midBoss: true,
           spawns: [
             { type: 'brawler', side: 'right', z: 395, delay: 0.15 },
-            { type: 'shielder', side: 'right', z: 435, delay: 0.45 },
-            { type: 'grenadier', side: 'left', z: 380, delay: 1.3 },
+            { type: 'phalanx', side: 'right', z: 435, delay: 0.45 },
+            { type: 'summoner', side: 'left', z: 380, delay: 1.2 },
             { type: 'pterodactyl', side: 'right', z: 425, delay: 2.0 }
           ]
         },
@@ -157,7 +189,7 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'raptor', side: 'left', z: 375, delay: 0.15 },
             { type: 'spitter', side: 'right', z: 448, delay: 0.65 },
-            { type: 'shielder', side: 'right', z: 400, delay: 1.4 },
+            { type: 'medic', side: 'right', z: 400, delay: 1.3 },
             { type: 'pterodactyl', side: 'left', z: 445, delay: 2.1 }
           ]
         },
@@ -171,6 +203,19 @@ window.ROOK = window.ROOK || {};
           ]
         }
       ]
+    },
+    {
+      // #23 Dedicated Mounted Raptor Chase Stage!
+      id: 'raptorChase',
+      code: 'STAGE 3B',
+      title: 'RAPTOR CANYON CHASE',
+      subtitle: 'MOUNTED RAPTOR RACE-FIGHT VS RIVAL RIDERS',
+      theme: 'jungle',
+      mode: 'raptorChase',
+      music: 'highway',
+      length: 4400,
+      props: [],
+      zones: []
     },
     {
       id: 'bonus2',
@@ -196,7 +241,10 @@ window.ROOK = window.ROOK || {};
       theme: 'jungle',
       mode: 'brawler',
       music: 'jungle',
+      weather: 'fog',
       length: 3500,
+      branchAt: 1480,
+      branchLabels: { upper: 'DINO NEST (CRYO + GOLD)', lower: 'RUINS FLOOR (BBQ + MOUNT)' },
       traps: [
         { type: 'mud', x: 760, z: 420, w: 185 },
         { type: 'mud', x: 1840, z: 400, w: 200 }
@@ -205,7 +253,7 @@ window.ROOK = window.ROOK || {};
         { type: 'crate', x: 500, z: 375, drop: { kind: 'weapon', id: 'taser' } },
         { type: 'flameBarrel', x: 900, z: 455, drop: { kind: 'item', id: 'burger' } },
         { type: 'dinoCage', x: 1180, z: 448, drop: null },
-        { type: 'crate', x: 1320, z: 365, drop: { kind: 'weapon', id: 'flamethrower' } },
+        { type: 'chainCrate', x: 1320, z: 365, drop: { kind: 'weapon', id: 'cryo_bomb' } },
         { type: 'barrel', x: 1740, z: 465, drop: { kind: 'item', id: 'bbq' } },
         { type: 'flameBarrel', x: 2140, z: 380, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'dinoCage', x: 2740, z: 465, drop: null },
@@ -229,15 +277,29 @@ window.ROOK = window.ROOK || {};
           lockX: 940,
           midBoss: true,
           spawns: [
-            { type: 'shielder', side: 'right', z: 380, delay: 0.1 },
+            { type: 'phalanx', side: 'right', z: 380, delay: 0.1 },
             { type: 'ankylo', side: 'left', z: 450, delay: 0.65 },
             { type: 'spitter', side: 'right', z: 420, delay: 1.2 },
-            { type: 'grenadier', side: 'right', z: 385, delay: 2.1 }
+            { type: 'medic', side: 'right', z: 385, delay: 2.0 }
           ]
         },
         {
           triggerX: 1960,
           lockX: 1780,
+          branchSpawns: {
+            upper: [
+              { type: 'ankylo', side: 'right', z: 390, delay: 0.1 },
+              { type: 'spitter', side: 'left', z: 445, delay: 0.6 },
+              { type: 'summoner', side: 'right', z: 410, delay: 1.2 },
+              { type: 'raptor', side: 'left', z: 375, delay: 1.8 }
+            ],
+            lower: [
+              { type: 'gunner', side: 'right', z: 365, delay: 0.1 },
+              { type: 'brawler', side: 'left', z: 445, delay: 0.6 },
+              { type: 'pterodactyl', side: 'right', z: 410, delay: 1.3 },
+              { type: 'raptor', side: 'left', z: 460, delay: 2.2 }
+            ]
+          },
           spawns: [
             { type: 'gunner', side: 'right', z: 365, delay: 0.1 },
             { type: 'brawler', side: 'left', z: 445, delay: 0.6 },
@@ -261,10 +323,11 @@ window.ROOK = window.ROOK || {};
       id: 5,
       code: 'STAGE 5',
       title: 'VOLCANO CORE LAB',
-      subtitle: 'MOLTEN BRIDGE & DR. FESSENDEN LAB',
+      subtitle: 'MOLTEN ELEVATOR & DR. FESSENDEN LAB',
       theme: 'volcano',
       mode: 'brawler',
       music: 'volcano',
+      weather: 'heat',
       length: 3650,
       traps: [
         { type: 'lavaVent', x: 740, z: 392 },
@@ -273,7 +336,8 @@ window.ROOK = window.ROOK || {};
       ],
       props: [
         { type: 'crate', x: 460, z: 376, drop: { kind: 'weapon', id: 'katana' } },
-        { type: 'flameBarrel', x: 860, z: 455, drop: { kind: 'item', id: 'burger' } },
+        { type: 'gasPump', x: 820, z: 368, drop: { kind: 'item', id: 'gold' } },
+        { type: 'flameBarrel', x: 880, z: 455, drop: { kind: 'item', id: 'burger' } },
         { type: 'crate', x: 1240, z: 375, drop: { kind: 'weapon', id: 'flamethrower' } },
         { type: 'dinoCage', x: 1460, z: 455, drop: null },
         { type: 'barrel', x: 1780, z: 400, drop: { kind: 'item', id: 'bbq' } },
@@ -295,14 +359,16 @@ window.ROOK = window.ROOK || {};
           ]
         },
         {
+          // #22 Vertical Cargo Elevator Section!
           triggerX: 1140,
           lockX: 960,
+          elevator: true,
           midBoss: true,
           spawns: [
-            { type: 'ankylo', side: 'right', z: 435, delay: 0.15 },
-            { type: 'brawler', side: 'left', z: 382, delay: 0.65 },
-            { type: 'spitter', side: 'right', z: 410, delay: 1.4 },
-            { type: 'grenadier', side: 'left', z: 455, delay: 2.2 }
+            { type: 'phalanx', side: 'right', z: 435, delay: 0.2 },
+            { type: 'summoner', side: 'left', z: 382, delay: 0.8 },
+            { type: 'spitter', side: 'right', z: 410, delay: 1.5 },
+            { type: 'medic', side: 'left', z: 455, delay: 2.3 }
           ]
         },
         {
@@ -310,7 +376,7 @@ window.ROOK = window.ROOK || {};
           lockX: 1840,
           spawns: [
             { type: 'pterodactyl', side: 'right', z: 380, delay: 0.1 },
-            { type: 'shielder', side: 'right', z: 445, delay: 0.6 },
+            { type: 'phalanx', side: 'right', z: 445, delay: 0.6 },
             { type: 'ankylo', side: 'left', z: 412, delay: 1.3 },
             { type: 'gunner', side: 'right', z: 372, delay: 2.1 },
             { type: 'raptor', side: 'left', z: 458, delay: 2.8 }
@@ -323,6 +389,79 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'boss_fessenden', side: 'right', z: 415, delay: 0.5 },
             { type: 'raptor', side: 'left', z: 372, delay: 4.0 }
+          ]
+        }
+      ]
+    },
+    {
+      // #19 Postgame Stage 6: Neon Dino Zoo Escape (unlocked after clearing the game!)
+      id: 6,
+      code: 'STAGE 6',
+      title: 'NEON DINO ZOO',
+      subtitle: 'POSTGAME BIODOME ESCAPE & APEX CLONE',
+      theme: 'zoo',
+      mode: 'brawler',
+      music: 'zoo',
+      weather: 'rain',
+      postgame: true,
+      length: 3750,
+      civilians: [
+        { x: 640, z: 390 },
+        { x: 2100, z: 445 }
+      ],
+      traps: [
+        { type: 'lavaVent', x: 1460, z: 425 },
+        { type: 'mud', x: 2360, z: 415, w: 170 }
+      ],
+      props: [
+        { type: 'neonSign', x: 420, z: 342, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'chainCrate', x: 680, z: 452, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'gasPump', x: 1080, z: 375, drop: { kind: 'item', id: 'bbq' } },
+        { type: 'dinoCage', x: 1520, z: 460, drop: null },
+        { type: 'crate', x: 1860, z: 378, drop: { kind: 'weapon', id: 'flamethrower' } },
+        { type: 'neonSign', x: 2220, z: 344, drop: { kind: 'item', id: 'lore' } },
+        { type: 'flameBarrel', x: 2640, z: 448, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'crate', x: 3180, z: 382, drop: { kind: 'item', id: 'bbq' } }
+      ],
+      mounts: [{ x: 1740, z: 438 }],
+      zones: [
+        {
+          triggerX: 280,
+          lockX: 120,
+          spawns: [
+            { type: 'raptor', side: 'right', z: 385, delay: 0.1 },
+            { type: 'phalanx', side: 'right', z: 440, delay: 0.5 },
+            { type: 'summoner', side: 'left', z: 400, delay: 1.2 },
+            { type: 'pterodactyl', side: 'right', z: 375, delay: 1.9 }
+          ]
+        },
+        {
+          // #13 Rival Mirror Boss Ambush on Zoo Elevator!
+          triggerX: 1220,
+          lockX: 1020,
+          elevator: true,
+          midBoss: true,
+          spawns: [
+            { type: 'boss_rival', side: 'right', z: 410, delay: 0.35 }
+          ]
+        },
+        {
+          triggerX: 2120,
+          lockX: 1920,
+          spawns: [
+            { type: 'ankylo', side: 'right', z: 445, delay: 0.15 },
+            { type: 'medic', side: 'right', z: 385, delay: 0.6 },
+            { type: 'spitter', side: 'left', z: 415, delay: 1.25 },
+            { type: 'phalanx', side: 'right', z: 435, delay: 2.0 }
+          ]
+        },
+        {
+          triggerX: 2980,
+          lockX: 2780,
+          boss: true,
+          spawns: [
+            { type: 'boss_apex', side: 'right', z: 415, delay: 0.5 },
+            { type: 'raptor', side: 'left', z: 375, delay: 4.5 }
           ]
         }
       ]

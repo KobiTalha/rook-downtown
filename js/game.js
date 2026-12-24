@@ -30,7 +30,10 @@
   function isTouchActive() {
     if (touchMode === 'on') return true;
     if (touchMode === 'off') return false;
-    return detectedTouch;
+    const vw = window.innerWidth || 960;
+    const vh = window.innerHeight || 540;
+    const narrowMobile = (vw <= 600 && vh > vw) || (vh <= 500 && vw <= 940);
+    return detectedTouch || narrowMobile;
   }
 
   function applyTouchClass() {
@@ -62,16 +65,17 @@
     const isPortrait = vh > vw;
     const touchOn = isTouchActive();
 
+    applyTouchClass();
+
     const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight + 10 : 0;
     const rotH = rot && getComputedStyle(rot).display !== 'none' ? rot.offsetHeight + 10 : 0;
-    // In portrait touch mode, reserve comfortable vertical height for the docked controller deck below
-    const deckReserve = touchOn && isPortrait ? Math.max(195, Math.min(270, vh * 0.34)) : 0;
-    const padX = touchOn && !isPortrait && vh <= 540 ? 4 : 14;
+    const deckReserve = touchOn && isPortrait ? Math.max(210, Math.min(280, vh * 0.34)) : 0;
+    const padX = touchOn && isPortrait ? 12 : touchOn && !isPortrait && vh <= 540 ? 4 : 14;
     const padY = touchOn && !isPortrait && vh <= 540 ? 4 : 14;
 
     const availW = Math.max(260, vw - padX);
     const availH = Math.max(150, vh - padY - barH - rotH - deckReserve);
-    const w = Math.min(availW, (availH * 16) / 9, 1180);
+    const w = touchOn && isPortrait ? availW : Math.min(availW, (availH * 16) / 9, 1180);
 
     stage.style.width = Math.floor(w) + 'px';
     stage.style.height = Math.floor((w * 9) / 16) + 'px';
@@ -83,6 +87,12 @@
   fitCanvas();
   layout();
 
+  // #38 Auto-select Randomizer mode if launched via ?seed=XXXXXX share link!
+  if (R.Randomizer && R.Randomizer.fromUrl) {
+    const rIdx = R.MODES.findIndex((m) => m.id === 'randomizer');
+    if (rIdx >= 0) R.World.modeIdx = rIdx;
+  }
+
   const relayout = () => {
     fitCanvas();
     layout();
@@ -92,7 +102,6 @@
   window.addEventListener('orientationchange', () => setTimeout(relayout, 100));
   document.addEventListener('fullscreenchange', () => setTimeout(relayout, 80));
 
-  // Auto-enable touch controls immediately if any touch pointer interacts with the page
   window.addEventListener(
     'pointerdown',
     (e) => {
@@ -105,7 +114,6 @@
     { passive: true }
   );
 
-  // Prevent browser pull-to-refresh / accidental page bounce during mobile play
   document.addEventListener(
     'touchmove',
     (e) => {
@@ -125,13 +133,23 @@
     sprint: false,
     attackHeld: false,
     attackHoldTimer: 0,
+    blockHeld: false,
     jump: false,
     special: false
   };
-  const queued = { attack: false, jump: false, special: false, dash: false, rage: false, lift: false, tapDir: 0 };
+  const queued = {
+    attack: false,
+    heavy: false,
+    jump: false,
+    special: false,
+    dash: false,
+    rage: false,
+    lift: false,
+    taunt: false,
+    tapDir: 0
+  };
   let prevPadButtons = [];
 
-  // Fetch Global Online Leaderboard if cloud backend is configured
   R.Leaderboard.fetchCloud();
 
   function clearInputs() {
@@ -141,6 +159,7 @@
     touch.sprint = false;
     touch.attackHeld = false;
     touch.attackHoldTimer = 0;
+    touch.blockHeld = false;
     const knobEl = document.getElementById('tKnob');
     const padEl = document.getElementById('tPad');
     if (knobEl) knobEl.style.transform = 'translate(0px,0px)';
@@ -156,7 +175,18 @@
   applySettingsToDOM();
 
   function isSubModal(st) {
-    return st === 'moves' || st === 'medals' || st === 'jukebox' || st === 'stats' || st === 'settings';
+    return (
+      st === 'moves' ||
+      st === 'medals' ||
+      st === 'jukebox' ||
+      st === 'stats' ||
+      st === 'settings' ||
+      st === 'challenges' ||
+      st === 'skills' ||
+      st === 'charms' ||
+      st === 'palette' ||
+      st === 'codex'
+    );
   }
 
   function closeSubModal() {
@@ -167,8 +197,34 @@
     R.Audio.select();
   }
 
+  // #39 Save clean Photo Mode PNG snap!
+  function savePhotoSnap() {
+    try {
+      if (R.Renderer && R.Renderer.renderPhotoClean) R.Renderer.renderPhotoClean();
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rook-dino-streets-photo-' + Date.now() + '.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (R.Audio.cameraShutter) R.Audio.cameraShutter();
+      if (R.Achievements) {
+        const meta = R.Achievements.unlock('photo_pro');
+        if (meta) {
+          R.World.medalToasts.push({ name: meta.name, desc: meta.desc, color: meta.color, t: 0, life: 3.4 });
+        }
+      }
+      R.Renderer.render();
+    } catch (_) {}
+  }
+
   function togglePause() {
     const Wd = R.World;
+    if (Wd.photoMode) {
+      R.Engine.exitPhotoMode();
+      return;
+    }
     if (isSubModal(Wd.state)) {
       closeSubModal();
       return;
@@ -192,40 +248,59 @@
     } else if (idx === 1) {
       R.Engine.restartCurrentRun();
     } else if (idx === 2) {
+      R.Engine.enterPhotoMode();
+    } else if (idx === 3) {
       Wd.prevMenuState = 'paused';
       Wd.state = 'moves';
       R.Audio.confirm();
-    } else if (idx === 3) {
+    } else if (idx === 4) {
       Wd.prevMenuState = 'paused';
       Wd.state = 'medals';
       R.Audio.confirm();
-    } else if (idx === 4) {
+    } else if (idx === 5) {
       Wd.prevMenuState = 'paused';
       Wd.state = 'settings';
       Wd.remapAction = null;
       R.Audio.confirm();
-    } else if (idx === 5) {
+    } else if (idx === 6) {
       R.Engine.quitToMenu();
     }
   }
 
   function isHeroLocked(idx) {
     const h = R.HEROES[idx];
-    return !!(h && h.secret && !R.Unlocks.isCyberUnlocked());
+    if (!h) return false;
+    if (h.secret && !R.Unlocks.isCyberUnlocked()) return true;
+    if (h.secretKai && !(R.Progress && R.Progress.isKaiUnlocked())) return true;
+    return false;
   }
 
   function confirmScreenAction() {
     const Wd = R.World;
     R.Audio.init();
+    if (Wd.replayPlay) {
+      R.Engine.skipReplay();
+      return;
+    }
     if (Wd.state === 'title') {
       Wd.state = 'select';
       R.Audio.confirm();
     } else if (Wd.state === 'storyIntro' || Wd.state === 'worldMap') {
       R.Engine.skipStoryOrMap();
+    } else if (Wd.state === 'clashQte') {
+      R.Engine.mashClashQte();
+    } else if (Wd.state === 'mutatorDraft' && Wd.mutatorDraft) {
+      R.Engine.pickMutator(Wd.mutatorDraft.sel || 0);
     } else if (isSubModal(Wd.state)) {
       closeSubModal();
     } else if (Wd.state === 'select') {
       if (isHeroLocked(Wd.heroIdx)) {
+        R.Audio.hurt();
+        return;
+      }
+      const st = R.STAGES[Wd.stageIdx];
+      const mode = R.MODES[Wd.modeIdx];
+      if ((mode.id === 'arcade' || mode.id === 'timeattack') && st && st.postgame && !(R.Progress && R.Progress.isStage6Unlocked())) {
         R.Audio.hurt();
         return;
       }
@@ -267,6 +342,59 @@
     R.Audio.init();
 
     const Wd = R.World;
+
+    // #40 Skip Instant Replay
+    if (Wd.replayPlay) {
+      if (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape') {
+        R.Engine.skipReplay();
+      }
+      return;
+    }
+
+    // #39 Photo Mode Controls!
+    if (Wd.photoMode) {
+      if (e.code === 'Escape' || e.code === 'KeyP') {
+        R.Engine.exitPhotoMode();
+      } else if (e.code === 'KeyF' || e.code === 'ArrowRight') {
+        Wd.photoFilter = ((Wd.photoFilter || 0) + 1) % 5;
+        R.Audio.select();
+      } else if (e.code === 'KeyG' || e.code === 'ArrowUp') {
+        Wd.photoFrame = ((Wd.photoFrame || 0) + 1) % 3;
+        R.Audio.select();
+      } else if (e.code === 'KeyS' || e.code === 'Enter' || e.code === 'Space') {
+        savePhotoSnap();
+      }
+      return;
+    }
+
+    // #18 Boss Clash QTE Mash!
+    if (Wd.state === 'clashQte') {
+      if (e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'KeyX' || e.code === 'KeyU' || e.code === 'Space' || e.code === 'Enter') {
+        R.Engine.mashClashQte();
+      }
+      return;
+    }
+
+    // #36 Mutator Draft Picker!
+    if (Wd.state === 'mutatorDraft' && Wd.mutatorDraft) {
+      const len = Wd.mutatorDraft.picks.length || 3;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        Wd.mutatorDraft.sel = ((Wd.mutatorDraft.sel || 0) + len - 1) % len;
+        R.Audio.select();
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        Wd.mutatorDraft.sel = ((Wd.mutatorDraft.sel || 0) + 1) % len;
+        R.Audio.select();
+      } else if (e.code === 'Digit1') {
+        R.Engine.pickMutator(0);
+      } else if (e.code === 'Digit2') {
+        R.Engine.pickMutator(1);
+      } else if (e.code === 'Digit3') {
+        R.Engine.pickMutator(2);
+      } else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') {
+        R.Engine.pickMutator(Wd.mutatorDraft.sel || 0);
+      }
+      return;
+    }
 
     // Settings Key Remap Capture Mode!
     if (Wd.state === 'settings' && Wd.remapAction) {
@@ -331,6 +459,69 @@
         closeSubModal();
         return;
       }
+      if (Wd.state === 'medals') {
+        const pages = Math.max(1, Math.ceil((R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 8) / 8));
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          Wd.achPage = ((Wd.achPage || 0) + pages - 1) % pages;
+          R.Audio.select();
+          return;
+        }
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          Wd.achPage = ((Wd.achPage || 0) + 1) % pages;
+          R.Audio.select();
+          return;
+        }
+        if (e.code === 'Enter' || e.code === 'Space') {
+          closeSubModal();
+          return;
+        }
+        return;
+      }
+      if (Wd.state === 'skills') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+          Wd.skillSel = ((Wd.skillSel || 0) + 3) % 4;
+          R.Audio.select();
+        } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+          Wd.skillSel = ((Wd.skillSel || 0) + 1) % 4;
+          R.Audio.select();
+        } else if (e.code === 'Tab' || e.code === 'KeyQ') {
+          e.preventDefault();
+          Wd.heroIdx = (Wd.heroIdx + 1) % R.HEROES.length;
+          R.Audio.select();
+        } else if (e.code === 'Enter' || e.code === 'Space') {
+          const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+          const sk = R.SKILL_DEFS[Wd.skillSel || 0];
+          if (sk && R.SkillTree.upgrade(hero.id, sk.id)) R.Audio.buy();
+          else R.Audio.hurt();
+        }
+        return;
+      }
+      if (Wd.state === 'charms') {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') Wd.charmSel = ((Wd.charmSel || 0) + 7) % 8;
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') Wd.charmSel = ((Wd.charmSel || 0) + 1) % 8;
+        else if (e.code === 'Enter' || e.code === 'Space') {
+          const ch = R.CHARMS[Wd.charmSel || 0];
+          if (ch) { R.CharmLoadout.toggle(ch.id); R.Audio.confirm(); }
+        }
+        return;
+      }
+      if (Wd.state === 'codex') {
+        if (e.code === 'Tab' || e.code === 'KeyQ') {
+          e.preventDefault();
+          Wd.codexTab = Wd.codexTab ? 0 : 1;
+          Wd.codexSel = 0;
+          R.Audio.select();
+        } else if (e.code === 'ArrowDown' || e.code === 'ArrowRight') {
+          const maxL = Wd.codexTab ? R.DINO_CODEX.length : R.LORE_CARDS.length;
+          Wd.codexSel = ((Wd.codexSel || 0) + 1) % maxL;
+          R.Audio.select();
+        } else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') {
+          const maxL = Wd.codexTab ? R.DINO_CODEX.length : R.LORE_CARDS.length;
+          Wd.codexSel = ((Wd.codexSel || 0) + maxL - 1) % maxL;
+          R.Audio.select();
+        }
+        return;
+      }
       if (Wd.state === 'jukebox') {
         const tracks = (R.Audio && R.Audio.TRACK_LIST) || [];
         if (tracks.length > 0) {
@@ -359,12 +550,12 @@
       if (Wd.state === 'settings' && R.Settings && R.Settings.data) {
         const cfg = R.Settings.data;
         if (e.code === 'ArrowUp' || e.code === 'KeyW') {
-          Wd.settingsSel = ((Wd.settingsSel || 0) + 4) % 5;
+          Wd.settingsSel = ((Wd.settingsSel || 0) + 6) % 7;
           R.Audio.select();
           return;
         }
         if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-          Wd.settingsSel = ((Wd.settingsSel || 0) + 1) % 5;
+          Wd.settingsSel = ((Wd.settingsSel || 0) + 1) % 7;
           R.Audio.select();
           return;
         }
@@ -385,6 +576,12 @@
             R.Settings.set('reducedFlash', !cfg.reducedFlash);
           } else if (row === 4) {
             R.Settings.set('autoCombo', !cfg.autoCombo);
+          } else if (row === 5) {
+            R.Settings.set('showFps', !cfg.showFps);
+          } else if (row === 6) {
+            const qList = ['auto', 'high', 'low'];
+            const qi = Math.max(0, qList.indexOf(cfg.lowQuality || 'auto'));
+            R.Settings.set('lowQuality', qList[(qi + stepDir + qList.length) % qList.length]);
           }
           applySettingsToDOM();
           R.Audio.select();
@@ -392,7 +589,7 @@
         }
         return;
       }
-      if ((Wd.state === 'moves' || Wd.state === 'medals' || Wd.state === 'stats') && (e.code === 'Enter' || e.code === 'Space')) {
+      if ((Wd.state === 'moves' || Wd.state === 'stats' || Wd.state === 'challenges' || Wd.state === 'palette') && (e.code === 'Enter' || e.code === 'Space')) {
         closeSubModal();
         return;
       }
@@ -401,12 +598,12 @@
 
     if (Wd.state === 'paused') {
       if (e.code === 'ArrowUp' || e.code === 'KeyW') {
-        Wd.pauseSel = ((Wd.pauseSel || 0) + 5) % 6;
+        Wd.pauseSel = ((Wd.pauseSel || 0) + 6) % 7;
         R.Audio.select();
         return;
       }
       if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-        Wd.pauseSel = ((Wd.pauseSel || 0) + 1) % 6;
+        Wd.pauseSel = ((Wd.pauseSel || 0) + 1) % 7;
         R.Audio.select();
         return;
       }
@@ -494,6 +691,11 @@
         R.Audio.select();
         return;
       }
+      if (e.code === 'KeyN' && R.Progress && R.Progress.hasClearedGame()) {
+        Wd.ngPlus = !Wd.ngPlus;
+        R.Audio.select();
+        return;
+      }
       if (e.code === 'ArrowUp' || e.code === 'KeyW') {
         Wd.stageIdx = (Wd.stageIdx + R.STAGES.length - 1) % R.STAGES.length;
         R.Audio.select();
@@ -511,37 +713,13 @@
     }
 
     if (Wd.state === 'title') {
-      if (e.code === 'KeyH') {
-        Wd.prevMenuState = 'title';
-        Wd.state = 'moves';
-        R.Audio.confirm();
-        return;
-      }
-      if (e.code === 'KeyB') {
-        Wd.prevMenuState = 'title';
-        Wd.state = 'medals';
-        R.Audio.confirm();
-        return;
-      }
-      if (e.code === 'KeyU') {
-        Wd.prevMenuState = 'title';
-        Wd.state = 'jukebox';
-        R.Audio.confirm();
-        return;
-      }
-      if (e.code === 'KeyI') {
-        Wd.prevMenuState = 'title';
-        Wd.state = 'stats';
-        R.Audio.confirm();
-        return;
-      }
-      if (e.code === 'KeyO') {
-        Wd.prevMenuState = 'title';
-        Wd.state = 'settings';
-        Wd.remapAction = null;
-        R.Audio.confirm();
-        return;
-      }
+      if (e.code === 'KeyH') { Wd.prevMenuState = 'title'; Wd.state = 'moves'; R.Audio.confirm(); return; }
+      if (e.code === 'KeyB') { Wd.prevMenuState = 'title'; Wd.state = 'medals'; R.Audio.confirm(); return; }
+      if (e.code === 'KeyU') { Wd.prevMenuState = 'title'; Wd.state = 'jukebox'; R.Audio.confirm(); return; }
+      if (e.code === 'KeyI') { Wd.prevMenuState = 'title'; Wd.state = 'stats'; R.Audio.confirm(); return; }
+      if (e.code === 'KeyO') { Wd.prevMenuState = 'title'; Wd.state = 'settings'; Wd.remapAction = null; R.Audio.confirm(); return; }
+      if (e.code === 'KeyG') { Wd.prevMenuState = 'title'; Wd.state = 'challenges'; R.Audio.confirm(); return; }
+      if (e.code === 'KeyK') { Wd.prevMenuState = 'title'; Wd.state = 'skills'; R.Audio.confirm(); return; }
       if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ') {
         confirmScreenAction();
         return;
@@ -581,17 +759,23 @@
       if (e.code === 'Digit3') { R.Engine.dojoSpawn('enemy'); return; }
     }
 
-    // Gameplay combat triggers (custom keybinds from R.Settings + default fallbacks!)
+    // Gameplay combat triggers (v7.0.0 custom keybinds + Heavy, Block/Parry, Taunt!)
     const kb = (R.Settings && R.Settings.data && R.Settings.data.keys) || {};
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') queued.tapDir = -1;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') queued.tapDir = 1;
     if (e.code === (kb.attack || 'KeyJ') || e.code === 'KeyZ' || e.code === 'KeyX') queued.attack = true;
+    if (e.code === (kb.heavy || 'KeyU')) queued.heavy = true;
     if (e.code === (kb.jump || 'Space') || e.code === 'KeyK') queued.jump = true;
-    if (e.code === (kb.special || 'KeyL') || e.code === 'ShiftLeft' || e.code === 'ShiftRight') queued.special = true;
+    if (e.code === (kb.special || 'KeyL')) queued.special = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') queued.dash = true;
     if (e.code === (kb.rage || 'KeyR')) queued.rage = true;
+    if (e.code === (kb.taunt || 'KeyT')) queued.taunt = true;
     if (e.code === (kb.action || 'KeyE')) {
-      if (Wd.player && Wd.player.rage >= 100 && Wd.player.rageT <= 0 && !Wd.player.weapon && !Wd.player.carrying) queued.rage = true;
-      else queued.lift = true;
+      if (Wd.player && Wd.player.rage >= 100 && Wd.player.rageT <= 0 && !Wd.player.weapon && !Wd.player.carrying && !Wd.player.mountedRaptor) {
+        queued.rage = true;
+      } else {
+        queued.lift = true;
+      }
     }
   });
 
@@ -601,16 +785,16 @@
 
   window.addEventListener('blur', () => {
     clearInputs();
-    if (R.World.state === 'playing') togglePause();
+    if (R.World.state === 'playing' && !R.World.photoMode) togglePause();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInputs();
-      if (R.World.state === 'playing') togglePause();
+      if (R.World.state === 'playing' && !R.World.photoMode) togglePause();
     }
   });
 
-  // Canvas pointer click/tap: handles Title, Pause, Moves, Medals, Jukebox, Stats, Settings, Story, Map, Select, Shop, Initials & Share!
+  // Canvas pointer click/tap: handles ALL v7.0.0 screens!
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -619,6 +803,49 @@
     const cx = ((e.clientX - rect.left) / rect.width) * W;
     const cy = ((e.clientY - rect.top) / rect.height) * H;
 
+    if (Wd.replayPlay) {
+      haptic(8);
+      R.Engine.skipReplay();
+      return;
+    }
+
+    if (Wd.photoMode) {
+      haptic(8);
+      if (cy >= H - 52) {
+        if (cx < W * 0.35) { Wd.photoFilter = ((Wd.photoFilter || 0) + 1) % 5; R.Audio.select(); }
+        else if (cx < W * 0.65) { Wd.photoFrame = ((Wd.photoFrame || 0) + 1) % 3; R.Audio.select(); }
+        else if (cx < W * 0.85) savePhotoSnap();
+        else R.Engine.exitPhotoMode();
+      } else {
+        Wd.photoFilter = ((Wd.photoFilter || 0) + 1) % 5;
+        R.Audio.select();
+      }
+      return;
+    }
+
+    if (Wd.state === 'clashQte') {
+      haptic(14);
+      R.Engine.mashClashQte();
+      return;
+    }
+
+    if (Wd.state === 'mutatorDraft' && Wd.mutatorDraft) {
+      const cardW = 264;
+      const gap = 22;
+      const startX = (W - (cardW * 3 + gap * 2)) / 2;
+      if (cy >= 136 && cy <= 394) {
+        for (let i = 0; i < Wd.mutatorDraft.picks.length; i++) {
+          const x0 = startX + i * (cardW + gap);
+          if (cx >= x0 && cx <= x0 + cardW) {
+            haptic(14);
+            R.Engine.pickMutator(i);
+            return;
+          }
+        }
+      }
+      return;
+    }
+
     if (Wd.state === 'storyIntro' || Wd.state === 'worldMap') {
       haptic(10);
       R.Engine.skipStoryOrMap();
@@ -626,42 +853,33 @@
     }
 
     if (Wd.state === 'title') {
-      if (cy >= 444 && cy <= 488) {
-        if (cx >= 30 && cx <= 194) {
-          haptic(10);
-          Wd.prevMenuState = 'title';
-          Wd.state = 'moves';
-          R.Audio.confirm();
-          return;
+      // Row 1: CHALLENGES | SKILLS | PALETTE | CODEX
+      if (cy >= 410 && cy <= 448) {
+        const targets = ['challenges', 'skills', 'palette', 'codex'];
+        const xs = [40, 264, 488, 712];
+        for (let i = 0; i < 4; i++) {
+          if (cx >= xs[i] && cx <= xs[i] + 210) {
+            haptic(10);
+            Wd.prevMenuState = 'title';
+            Wd.state = targets[i];
+            R.Audio.confirm();
+            return;
+          }
         }
-        if (cx >= 202 && cx <= 374) {
-          haptic(10);
-          Wd.prevMenuState = 'title';
-          Wd.state = 'medals';
-          R.Audio.confirm();
-          return;
-        }
-        if (cx >= 382 && cx <= 554) {
-          haptic(10);
-          Wd.prevMenuState = 'title';
-          Wd.state = 'jukebox';
-          R.Audio.confirm();
-          return;
-        }
-        if (cx >= 562 && cx <= 734) {
-          haptic(10);
-          Wd.prevMenuState = 'title';
-          Wd.state = 'stats';
-          R.Audio.confirm();
-          return;
-        }
-        if (cx >= 742 && cx <= 930) {
-          haptic(10);
-          Wd.prevMenuState = 'title';
-          Wd.state = 'settings';
-          Wd.remapAction = null;
-          R.Audio.confirm();
-          return;
+      }
+      // Row 2: MOVES | ACHIEVEMENTS | JUKEBOX | SETTINGS
+      if (cy >= 452 && cy <= 492) {
+        const targets = ['moves', 'medals', 'jukebox', 'settings'];
+        const xs = [40, 264, 488, 712];
+        for (let i = 0; i < 4; i++) {
+          if (cx >= xs[i] && cx <= xs[i] + 210) {
+            haptic(10);
+            Wd.prevMenuState = 'title';
+            Wd.state = targets[i];
+            Wd.remapAction = null;
+            R.Audio.confirm();
+            return;
+          }
         }
       }
       haptic(10);
@@ -669,38 +887,229 @@
       return;
     }
 
-    if (Wd.state === 'jukebox') {
-      // Stop Music button
-      if (cy >= 442 && cy <= 492 && cx >= 276 && cx <= 470) {
-        haptic(10);
-        R.Audio.stopMusic();
-        return;
+    // #47 Challenges Hub clicks
+    if (Wd.state === 'challenges') {
+      if (cy >= 440 && cy <= 490) {
+        if (cx >= 136 && cx <= 354) {
+          if (R.Randomizer) R.Randomizer.reroll();
+          R.Audio.select();
+          return;
+        }
+        if (cx >= 372 && cx <= 590) {
+          if (R.Randomizer) R.Randomizer.copySeedUrl();
+          Wd.copyMsgT = 1.8;
+          R.Audio.confirm();
+          return;
+        }
+        if (cx >= 610 && cx <= 820) {
+          closeSubModal();
+          return;
+        }
       }
-      // Back button
-      if ((cy >= 442 && cy <= 492 && cx >= 490 && cx <= 684) || cx < 42 || cx > W - 42) {
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = 68 + col * 422;
+        const by = 92 + row * 162;
+        if (cx >= bx && cx <= bx + 402 && cy >= by && cy <= by + 144) {
+          Wd.chalSel = i;
+          haptic(12);
+          if (i === 0) {
+            const dIdx = R.MODES.findIndex((m) => m.id === 'daily');
+            if (dIdx >= 0) Wd.modeIdx = dIdx;
+            Wd.state = 'select';
+            R.Audio.confirm();
+          } else if (i === 1) {
+            const rIdx = R.MODES.findIndex((m) => m.id === 'randomizer');
+            if (rIdx >= 0) Wd.modeIdx = rIdx;
+            Wd.state = 'select';
+            R.Audio.confirm();
+          } else if (i === 2) {
+            if (R.Scorecard && R.Scorecard.copyChallenge) R.Scorecard.copyChallenge({ score: Wd.hi || 10000, player: { hero: R.HEROES[Wd.heroIdx] }, leaderboard: Wd.leaderboard });
+            Wd.copyMsgT = 1.9;
+            R.Audio.confirm();
+          } else if (i === 3) {
+            Wd.prevMenuState = 'challenges';
+            Wd.state = 'medals';
+            R.Audio.confirm();
+          }
+          return;
+        }
+      }
+      return;
+    }
+
+    // #28 Skill Tree clicks
+    if (Wd.state === 'skills') {
+      if (cy >= 440 && cy <= 492 && cx >= W / 2 - 110 && cx <= W / 2 + 110) {
         haptic(10);
         closeSubModal();
         return;
       }
-      // Left column: 7 Music Tracks
+      // Hero tabs
+      if (cy >= 96 && cy <= 138) {
+        for (let i = 0; i < R.HEROES.length; i++) {
+          const tx = 80 + i * 164;
+          if (cx >= tx && cx <= tx + 152) {
+            Wd.heroIdx = i;
+            R.Audio.select();
+            return;
+          }
+        }
+      }
+      // 4 Skill upgrade cards
+      if (cy >= 154 && cy <= 412) {
+        const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+        for (let i = 0; i < R.SKILL_DEFS.length; i++) {
+          const bx = 76 + i * 206;
+          if (cx >= bx && cx <= bx + 192) {
+            Wd.skillSel = i;
+            if (R.SkillTree.upgrade(hero.id, R.SKILL_DEFS[i].id)) {
+              haptic(14);
+              R.Audio.buy();
+            } else {
+              R.Audio.hurt();
+            }
+            return;
+          }
+        }
+      }
+      return;
+    }
+
+    // #29 Charm Loadout clicks
+    if (Wd.state === 'charms') {
+      if (cy >= 440 && cy <= 492 && cx >= W / 2 - 110 && cx <= W / 2 + 110) {
+        haptic(10);
+        closeSubModal();
+        return;
+      }
+      for (let i = 0; i < R.CHARMS.length; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = 66 + col * 422;
+        const by = 100 + row * 82;
+        if (cx >= bx && cx <= bx + 404 && cy >= by && cy <= by + 70) {
+          Wd.charmSel = i;
+          haptic(10);
+          R.CharmLoadout.toggle(R.CHARMS[i].id);
+          R.Audio.confirm();
+          return;
+        }
+      }
+      return;
+    }
+
+    // #30 Custom Palette Editor clicks
+    if (Wd.state === 'palette') {
+      const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+      const slotKeys = ['jacket', 'shirt', 'pants', 'accent', 'hair'];
+      if (cy >= 440 && cy <= 490) {
+        if (cx >= 236 && cx <= 454) {
+          R.CustomPalettes.resetHero(hero.id);
+          R.Audio.select();
+          return;
+        }
+        if (cx >= 492 && cx <= 710) {
+          Wd.skinIdx = 3; // Equip CUSTOM skin automatically!
+          closeSubModal();
+          return;
+        }
+      }
+      if (cy >= 72 && cy <= 112) {
+        for (let i = 0; i < R.HEROES.length; i++) {
+          const tx = 80 + i * 164;
+          if (cx >= tx && cx <= tx + 152) {
+            Wd.heroIdx = i;
+            R.Audio.select();
+            return;
+          }
+        }
+      }
+      if (cx >= 346 && cx <= 584) {
+        for (let i = 0; i < slotKeys.length; i++) {
+          const sy = 128 + i * 44;
+          if (cy >= sy && cy <= sy + 36) {
+            Wd.palSlot = i;
+            R.Audio.select();
+            return;
+          }
+        }
+      }
+      for (let i = 0; i < R.PALETTE_SWATCHES.length; i++) {
+        const c = i % 4;
+        const r = Math.floor(i / 4);
+        const sx = 608 + c * 68;
+        const sy = 160 + r * 68;
+        if (cx >= sx && cx <= sx + 54 && cy >= sy && cy <= sy + 54) {
+          const slot = slotKeys[Wd.palSlot || 0];
+          R.CustomPalettes.setSlot(hero.id, slot, R.PALETTE_SWATCHES[i]);
+          if (slot === 'hair' && hero.palette.cap) {
+            R.CustomPalettes.setSlot(hero.id, 'cap', R.PALETTE_SWATCHES[i]);
+          }
+          Wd.skinIdx = 3;
+          haptic(8);
+          R.Audio.confirm();
+          return;
+        }
+      }
+      return;
+    }
+
+    // #34 Codex & Lore clicks
+    if (Wd.state === 'codex') {
+      if (cy >= 440 && cy <= 492 && cx >= W / 2 - 110 && cx <= W / 2 + 110) {
+        haptic(10);
+        closeSubModal();
+        return;
+      }
+      if (cy >= 70 && cy <= 112) {
+        if (cx >= 176 && cx <= 464) { Wd.codexTab = 0; Wd.codexSel = 0; R.Audio.select(); return; }
+        if (cx >= 496 && cx <= 784) { Wd.codexTab = 1; Wd.codexSel = 0; R.Audio.select(); return; }
+      }
+      const list = Wd.codexTab ? R.DINO_CODEX : R.LORE_CARDS;
+      for (let i = 0; i < list.length; i++) {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const bx = 64 + col * 212;
+        const by = 122 + row * 48;
+        if (cx >= bx && cx <= bx + 202 && cy >= by && cy <= by + 41) {
+          Wd.codexSel = i;
+          R.Audio.select();
+          return;
+        }
+      }
+      return;
+    }
+
+    if (Wd.state === 'jukebox') {
+      if (cy >= 444 && cy <= 492 && cx >= 276 && cx <= 470) {
+        haptic(10);
+        R.Audio.stopMusic();
+        return;
+      }
+      if ((cy >= 444 && cy <= 492 && cx >= 490 && cx <= 684) || cx < 42 || cx > W - 42) {
+        haptic(10);
+        closeSubModal();
+        return;
+      }
       const tracks = R.Audio.TRACK_LIST || [];
       if (cx >= 68 && cx <= 468) {
         for (let i = 0; i < tracks.length; i++) {
-          const y = 106 + i * 46;
-          if (cy >= y && cy <= y + 38) {
+          const y = 98 + i * 42;
+          if (cy >= y && cy <= y + 35) {
             haptic(10);
             R.Audio.playMusic(tracks[i].id);
             return;
           }
         }
       }
-      // Right column: 12 SFX buttons
       const sfxList = R.Audio.SFX_LIST || [];
       for (let i = 0; i < sfxList.length; i++) {
         const col = i % 2;
         const row = Math.floor(i / 2);
         const bx = 492 + col * 204;
-        const by = 106 + row * 52;
+        const by = 98 + row * 52;
         if (cx >= bx && cx <= bx + 192 && cy >= by && cy <= by + 42) {
           haptic(8);
           sfxList[i].fn();
@@ -711,8 +1120,7 @@
     }
 
     if (Wd.state === 'settings') {
-      // Reset Defaults button
-      if (cy >= 440 && cy <= 490 && cx >= 260 && cx <= 478) {
+      if (cy >= 446 && cy <= 494 && cx >= 260 && cx <= 478) {
         haptic(12);
         R.Settings.reset();
         Wd.remapAction = null;
@@ -720,17 +1128,15 @@
         R.Audio.confirm();
         return;
       }
-      // Back button
-      if ((cy >= 440 && cy <= 490 && cx >= 492 && cx <= 692) || cx < 42 || cx > W - 42) {
+      if ((cy >= 446 && cy <= 494 && cx >= 492 && cx <= 692) || cx < 38 || cx > W - 38) {
         haptic(10);
         closeSubModal();
         return;
       }
-      // Left column: Touch & Accessibility toggles
-      if (cx >= 64 && cx <= 468) {
-        for (let i = 0; i < 5; i++) {
-          const y = 104 + i * 60;
-          if (cy >= y && cy <= y + 50) {
+      if (cx >= 58 && cx <= 466) {
+        for (let i = 0; i < 7; i++) {
+          const y = 94 + i * 48;
+          if (cy >= y && cy <= y + 41) {
             haptic(10);
             const cfg = R.Settings.data;
             if (i === 0) {
@@ -749,18 +1155,23 @@
               R.Settings.set('reducedFlash', !cfg.reducedFlash);
             } else if (i === 4) {
               R.Settings.set('autoCombo', !cfg.autoCombo);
+            } else if (i === 5) {
+              R.Settings.set('showFps', !cfg.showFps);
+            } else if (i === 6) {
+              const qList = ['auto', 'high', 'low'];
+              const qi = Math.max(0, qList.indexOf(cfg.lowQuality || 'auto'));
+              R.Settings.set('lowQuality', qList[(qi + 1) % qList.length]);
             }
             R.Audio.select();
             return;
           }
         }
       }
-      // Right column: Desktop Key Remap
-      if (cx >= 492 && cx <= 896) {
-        const actions = ['attack', 'jump', 'special', 'action', 'rage'];
-        for (let i = 0; i < 5; i++) {
-          const y = 104 + i * 60;
-          if (cy >= y && cy <= y + 50) {
+      if (cx >= 492 && cx <= 902) {
+        const actions = ['attack', 'heavy', 'jump', 'special', 'block', 'action', 'rage', 'taunt'];
+        for (let i = 0; i < actions.length; i++) {
+          const y = 94 + i * 42;
+          if (cy >= y && cy <= y + 36) {
             haptic(10);
             Wd.remapAction = Wd.remapAction === actions[i] ? null : actions[i];
             R.Audio.select();
@@ -771,8 +1182,19 @@
       return;
     }
 
-    if (Wd.state === 'moves' || Wd.state === 'medals' || Wd.state === 'stats') {
-      if ((cy >= 438 && cy <= 496 && cx >= W / 2 - 110 && cx <= W / 2 + 110) || cx < 52 || cx > W - 52 || cy < 26 || cy > H - 26) {
+    if (Wd.state === 'medals') {
+      const pages = Math.max(1, Math.ceil((R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 8) / 8));
+      if (cy >= 440 && cy <= 490) {
+        if (cx >= 136 && cx <= 294) { Wd.achPage = ((Wd.achPage || 0) + pages - 1) % pages; R.Audio.select(); return; }
+        if (cx >= 420 && cx <= 578) { Wd.achPage = ((Wd.achPage || 0) + 1) % pages; R.Audio.select(); return; }
+        if (cx >= 616 && cx <= 824) { haptic(10); closeSubModal(); return; }
+      }
+      if (cx < 40 || cx > W - 40 || cy < 20 || cy > H - 20) closeSubModal();
+      return;
+    }
+
+    if (Wd.state === 'moves' || Wd.state === 'stats') {
+      if ((cy >= 440 && cy <= 496 && cx >= W / 2 - 110 && cx <= W / 2 + 110) || cx < 44 || cx > W - 44 || cy < 20 || cy > H - 20) {
         haptic(10);
         closeSubModal();
       }
@@ -780,9 +1202,9 @@
     }
 
     if (Wd.state === 'paused') {
-      if (cx >= 320 && cx <= 640) {
-        for (let i = 0; i < 6; i++) {
-          const by = 122 + i * 52;
+      if (cx >= 306 && cx <= 654) {
+        for (let i = 0; i < 7; i++) {
+          const by = 98 + i * 52;
           if (cy >= by && cy <= by + 42) {
             Wd.pauseSel = i;
             haptic(12);
@@ -824,13 +1246,13 @@
     }
 
     if (Wd.state === 'gameover' || Wd.state === 'victory') {
-      if (cy >= 304 && cy <= 354 && cx >= W / 2 - 250 && cx <= W / 2 - 8) {
+      if (cy >= 304 && cy <= 376 && cx >= W / 2 - 250 && cx <= W / 2 - 8) {
         haptic(14);
         R.Scorecard.download(Wd);
         R.Audio.buy();
         return;
       }
-      if (cy >= 304 && cy <= 354 && cx >= W / 2 + 6 && cx <= W / 2 + 250) {
+      if (cy >= 304 && cy <= 376 && cx >= W / 2 + 6 && cx <= W / 2 + 250) {
         haptic(14);
         if (R.Scorecard && R.Scorecard.copyChallenge) R.Scorecard.copyChallenge(Wd);
         Wd.copyMsgT = 1.9;
@@ -869,39 +1291,74 @@
     }
 
     if (Wd.state === 'select') {
-      // Top-right SKIN palette pill
-      if (cy >= 14 && cy <= 60 && cx >= 676 && cx <= 930) {
-        Wd.skinIdx = (Wd.skinIdx + 1) % (R.SKIN_PRESETS ? R.SKIN_PRESETS.length : 1);
-        R.Audio.select();
-        haptic(8);
-        return;
+      // Top-right quick pills: CHARMS | SKILLS | NG+ | SKIN
+      if (cy >= 12 && cy <= 56) {
+        if (cx >= 420 && cx <= 554) {
+          Wd.prevMenuState = 'select';
+          Wd.state = 'charms';
+          R.Audio.confirm();
+          haptic(8);
+          return;
+        }
+        if (cx >= 558 && cx <= 680) {
+          Wd.prevMenuState = 'select';
+          Wd.state = 'skills';
+          R.Audio.confirm();
+          haptic(8);
+          return;
+        }
+        if (cx >= 684 && cx <= 780) {
+          if (R.Progress && R.Progress.hasClearedGame()) {
+            Wd.ngPlus = !Wd.ngPlus;
+            R.Audio.select();
+          } else {
+            R.Audio.hurt();
+          }
+          haptic(8);
+          return;
+        }
+        if (cx >= 784 && cx <= 936) {
+          Wd.skinIdx = (Wd.skinIdx + 1) % (R.SKIN_PRESETS ? R.SKIN_PRESETS.length : 1);
+          R.Audio.select();
+          haptic(8);
+          return;
+        }
       }
-      // Bottom 3 config pills: MODE | DIFFICULTY | STAGE
-      if (cy >= 418 && cy <= 468) {
-        if (cx >= 30 && cx <= 290) {
+      // Bottom 3 config pills: MODE | DIFFICULTY | STAGE / SEED
+      if (cy >= 414 && cy <= 466) {
+        if (cx >= 24 && cx <= 286) {
           Wd.modeIdx = (Wd.modeIdx + 1) % R.MODES.length;
           R.Audio.select();
           haptic(8);
           return;
         }
-        if (cx >= 298 && cx <= 530) {
+        if (cx >= 292 && cx <= 508) {
           Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
           R.Audio.select();
           haptic(8);
           return;
         }
-        if (cx >= 538 && cx <= 930 && R.MODES[Wd.modeIdx].id === 'arcade') {
-          Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
-          R.Audio.select();
-          haptic(8);
-          return;
+        if (cx >= 514 && cx <= 936) {
+          const curMode = R.MODES[Wd.modeIdx].id;
+          if (curMode === 'arcade' || curMode === 'timeattack') {
+            Wd.stageIdx = (Wd.stageIdx + 1) % R.STAGES.length;
+            R.Audio.select();
+            haptic(8);
+            return;
+          }
+          if (curMode === 'randomizer' && R.Randomizer) {
+            R.Randomizer.reroll();
+            R.Audio.select();
+            haptic(8);
+            return;
+          }
         }
       }
-      // 4 Hero Cards
-      if (cy >= 84 && cy <= 410) {
-        const cardW = 212;
-        const gap = 16;
-        const startX = (W - (cardW * 4 + gap * 3)) / 2;
+      // 5 Hero Cards
+      if (cy >= 76 && cy <= 404) {
+        const cardW = 172;
+        const gap = 10;
+        const startX = (W - (cardW * R.HEROES.length + gap * (R.HEROES.length - 1))) / 2;
         for (let i = 0; i < R.HEROES.length; i++) {
           const x0 = startX + i * (cardW + gap);
           if (cx >= x0 && cx <= x0 + cardW) {
@@ -1031,7 +1488,7 @@
     padEl.addEventListener('lostpointercapture', () => resetPad(null));
   }
 
-  // 4-Button Capcom Action Cluster + Top Utility Buttons
+  // 6-Button Capcom Action Cluster + Top Utility Buttons
   bindTouchBtn(
     'tAtk',
     () => {
@@ -1055,12 +1512,9 @@
       touch.jump = false;
     }
   );
-  bindTouchBtn(
-    'tDash',
-    () => {
-      queued.dash = true;
-    }
-  );
+  bindTouchBtn('tDash', () => {
+    queued.dash = true;
+  });
   bindTouchBtn(
     'tSpec',
     () => {
@@ -1071,6 +1525,19 @@
       touch.special = false;
     }
   );
+  bindTouchBtn(
+    'tBlk',
+    () => {
+      touch.blockHeld = true;
+    },
+    () => {
+      touch.blockHeld = false;
+    }
+  );
+  bindTouchBtn('tHvy', () => {
+    queued.heavy = true;
+    if (R.World.state === 'clashQte') R.Engine.mashClashQte();
+  });
   bindTouchBtn('tPause', () => togglePause());
   bindTouchBtn('tVol', () => toggleVolPopover());
   bindTouchBtn('tFull', () => toggleFullscreen(true));
@@ -1201,7 +1668,7 @@
   if (typeof applySettingsToDOM === 'function') applySettingsToDOM();
 
   /* ------------------------------------------------------------------------
-     POLL GAMEPAD + MERGE INPUTS EACH FRAME
+     POLL GAMEPAD + MERGE INPUTS EACH FRAME (v7.0.0)
      ------------------------------------------------------------------------ */
   let desktopAutoComboT = 0.22;
   function readInput(dt) {
@@ -1213,7 +1680,6 @@
     const heldWeaponId = R.World.player && R.World.player.weapon && R.World.player.weapon.id;
     const isRapidWeapon = heldWeaponId === 'uzi' || heldWeaponId === 'flamethrower';
 
-    // Hold-to-combo / auto-fire comfort on touch (faster rate for UZI & Flamethrower!)
     if (touch.attackHeld && R.World.state === 'playing') {
       touch.attackHoldTimer -= dt;
       if (touch.attackHoldTimer <= 0) {
@@ -1222,9 +1688,10 @@
       }
     }
 
-    // Desktop Auto-Combo Hold setting (Settings -> AUTO-COMBO HOLD)
     const cfg = R.Settings && R.Settings.data;
-    const atkKey = (cfg && cfg.keys && cfg.keys.attack) || 'KeyJ';
+    const kb = (cfg && cfg.keys) || {};
+    const atkKey = kb.attack || 'KeyJ';
+    const blkKey = kb.block || 'KeyQ';
     const desktopAtkHeld = !!(keys[atkKey] || keys.KeyZ || keys.KeyX);
     if (cfg && cfg.autoCombo && desktopAtkHeld && R.World.state === 'playing') {
       desktopAutoComboT -= dt;
@@ -1237,19 +1704,24 @@
     }
 
     let attackPressed = queued.attack;
+    let heavyPressed = queued.heavy;
     let jumpPressed = queued.jump;
     let specialPressed = queued.special;
     let dashPressed = queued.dash;
     let ragePressed = queued.rage;
     let liftPressed = queued.lift;
+    let tauntPressed = queued.taunt;
+    let blockHeld = !!(keys[blkKey] || touch.blockHeld);
     const tapDir = queued.tapDir;
 
     queued.attack = false;
+    queued.heavy = false;
     queued.jump = false;
     queued.special = false;
     queued.dash = false;
     queued.rage = false;
     queued.lift = false;
+    queued.taunt = false;
     queued.tapDir = 0;
 
     try {
@@ -1262,11 +1734,14 @@
         if (Math.abs(ay) > 0.25) dz = ay;
         const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
         const just = (i) => btn(i) && !prevPadButtons[i];
-        if (just(2) || just(1)) attackPressed = true;
+        if (just(2)) attackPressed = true;
+        if (just(1)) heavyPressed = true;
         if (just(0)) jumpPressed = true;
-        if (just(3) || just(5)) specialPressed = true;
-        if (just(4)) dashPressed = true;
+        if (just(3)) specialPressed = true;
+        if (btn(4)) blockHeld = true;
+        if (just(5)) dashPressed = true;
         if (just(6) || just(7)) ragePressed = true;
+        if (just(8)) tauntPressed = true;
         if (just(9)) togglePause();
         prevPadButtons = gp.buttons.map((b) => !!b.pressed);
       }
@@ -1276,28 +1751,58 @@
       dx,
       dz,
       attackPressed,
+      heavyPressed,
       jumpPressed,
       specialPressed,
       dashPressed,
       ragePressed,
       liftPressed,
+      tauntPressed,
+      blockHeld,
       touchSprint: touch.sprint,
       tapDir
     };
   }
 
   /* ------------------------------------------------------------------------
-     MAIN ANIMATION LOOP
+     MAIN ANIMATION LOOP + #50 FPS METER & AUTO LOW-QUALITY FALLBACK
      ------------------------------------------------------------------------ */
   let last = performance.now();
+  let fpsAccum = 0;
+  let fpsFrames = 0;
+
   function frame(now) {
     requestAnimationFrame(frame);
-    let dt = (now - last) / 1000;
+    const rawDt = Math.max(0.001, (now - last) / 1000);
     last = now;
-    dt = Math.min(dt, 1 / 30);
+    let dt = Math.min(rawDt, 1 / 30);
 
     const Wd = R.World;
+
+    // #50 Smoothed FPS Meter & Auto Low-Quality Mode
+    fpsAccum += rawDt;
+    fpsFrames++;
+    if (fpsAccum >= 0.45) {
+      Wd.fps = Math.round(fpsFrames / fpsAccum);
+      const qPref = (R.Settings && R.Settings.data && R.Settings.data.lowQuality) || 'auto';
+      if (qPref === 'low') {
+        Wd.lowQualityActive = true;
+      } else if (qPref === 'high') {
+        Wd.lowQualityActive = false;
+      } else {
+        if (Wd.fps < 42) {
+          Wd.lowFpsTimer = (Wd.lowFpsTimer || 0) + fpsAccum;
+          if (Wd.lowFpsTimer >= 2.5) Wd.lowQualityActive = true;
+        } else {
+          Wd.lowFpsTimer = Math.max(0, (Wd.lowFpsTimer || 0) - fpsAccum);
+        }
+      }
+      fpsAccum = 0;
+      fpsFrames = 0;
+    }
+
     const isMenu =
+      Wd.photoMode ||
       Wd.state === 'title' ||
       Wd.state === 'select' ||
       Wd.state === 'storyIntro' ||
@@ -1305,12 +1810,9 @@
       Wd.state === 'shop' ||
       Wd.state === 'nameEntry' ||
       Wd.state === 'bossDialogue' ||
+      Wd.state === 'mutatorDraft' ||
       Wd.state === 'paused' ||
-      Wd.state === 'moves' ||
-      Wd.state === 'medals' ||
-      Wd.state === 'jukebox' ||
-      Wd.state === 'stats' ||
-      Wd.state === 'settings';
+      isSubModal(Wd.state);
     document.body.classList.toggle('menu-screen', isMenu);
 
     if (Wd.hitStop > 0) {
@@ -1322,6 +1824,9 @@
     } else if (Wd.parrySlowT > 0) {
       Wd.parrySlowT = Math.max(0, Wd.parrySlowT - dt);
       dt *= 0.32;
+    } else if (Wd.counterSlowT > 0) {
+      Wd.counterSlowT = Math.max(0, Wd.counterSlowT - dt);
+      dt *= 0.45;
     }
 
     const input = readInput(dt);

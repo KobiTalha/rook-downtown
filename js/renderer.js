@@ -533,6 +533,160 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  // #19 Postgame Stage 6: NEON DINO ZOO BIODOME!
+  function drawZooBG(camX, t) {
+    const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
+    sky.addColorStop(0, '#09031f');
+    sky.addColorStop(0.5, '#1e1048');
+    sky.addColorStop(1, '#3b0764');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, Z_MIN);
+
+    // Distant geodesic dome glass arches
+    const domeOff = (camX * 0.22) % 240;
+    ctx.strokeStyle = 'rgba(34,211,238,0.28)';
+    ctx.lineWidth = 3;
+    for (let x = -domeOff - 240; x < W + 240; x += 240) {
+      ctx.beginPath();
+      ctx.arc(x + 120, Z_MIN, 130, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    // Mid-layer Neon Containment Enclosures & Holographic Dino Tanks!
+    const midOff = camX * 0.62;
+    const pw = 240;
+    for (let i = Math.floor(midOff / pw) - 1; i < Math.floor(midOff / pw) + 7; i++) {
+      const x = i * pw - midOff;
+      rect(x + 10, Z_MIN - 178, 200, 178, '#130b2e');
+      ctx.strokeStyle = i % 2 === 0 ? '#e879f9' : '#22d3ee';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x + 14, Z_MIN - 170, 192, 162);
+      // Glowing bio-glass window
+      const pulse = 0.25 + Math.sin(t * 4 + i) * 0.1;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(232,121,249,' + pulse.toFixed(2) + ')' : 'rgba(34,211,238,' + pulse.toFixed(2) + ')';
+      ctx.fillRect(x + 26, Z_MIN - 132, 168, 92);
+      ptext(i % 2 === 0 ? 'BIODOME' : 'APEX ZOO', x + 110, Z_MIN - 160, 1.5, i % 2 === 0 ? '#f0abfc' : '#67e8f9', 'center', false);
+    }
+
+    // Neon Grid Walkway Floor
+    const floorGrad = ctx.createLinearGradient(0, Z_MIN, 0, H);
+    floorGrad.addColorStop(0, '#1e1b4b');
+    floorGrad.addColorStop(0.55, '#0f172a');
+    floorGrad.addColorStop(1, '#090d1a');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, Z_MIN, W, H - Z_MIN);
+    rect(0, Z_MIN, W, 5, '#e879f9');
+    rect(0, Z_MAX + 4, W, 4, '#22d3ee');
+
+    const tileOff = camX % 96;
+    ctx.strokeStyle = 'rgba(34,211,238,0.22)';
+    ctx.lineWidth = 2;
+    for (let x = -tileOff; x < W; x += 96) {
+      ctx.beginPath();
+      ctx.moveTo(x, Z_MIN + 5);
+      ctx.lineTo(x - 28, H);
+      ctx.stroke();
+    }
+  }
+
+  // #22 Moving Cargo Elevator Vertical Shaft Overlay
+  function drawElevatorOverlay(scroll, t) {
+    // Left & right moving elevator girders & cables
+    const off = scroll % 80;
+    for (let side = 0; side < 2; side++) {
+      const sx = side === 0 ? 0 : W - 26;
+      rect(sx, 0, 26, H, '#0f172a');
+      rect(sx + 8, 0, 4, H, '#64748b');
+      for (let y = -80 + off; y < H + 80; y += 80) {
+        rect(sx + 2, y, 22, 18, '#facc15');
+        rect(sx + 2, y + 6, 22, 6, '#111827');
+      }
+    }
+    // Bottom steel platform edge
+    rect(0, H - 18, W, 18, '#334155');
+    for (let x = 0; x < W; x += 48) {
+      rect(x, H - 18, 24, 5, (Math.floor(t * 6) & 1) ? '#facc15' : '#f97316');
+    }
+  }
+
+  // #43 Foreground Parallax Silhouettes + Wet-Street Reflections (skipped in Low Quality)
+  function drawForegroundAndReflections(camX, t, theme, weather) {
+    if (R.World && R.World.lowQualityActive) return;
+
+    // Wet-street puddle neon shimmer reflections on rain/downtown/zoo
+    if (weather === 'rain' || theme === 'downtown' || theme === 'zoo') {
+      ctx.save();
+      const reflOff = (camX * 0.92) % 210;
+      for (let x = -reflOff; x < W + 60; x += 210) {
+        const col = theme === 'zoo' ? 'rgba(232,121,249,0.14)' : 'rgba(56,189,248,0.12)';
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(x + 60, Z_MAX + 12, 56 + Math.sin(t * 3 + x) * 6, 9, 0, 0, TAU);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Foreground fast parallax street silhouettes (lamp bases, girders, ferns)
+    ctx.save();
+    ctx.fillStyle = 'rgba(4,7,16,0.72)';
+    const fgOff = (camX * 1.48) % 520;
+    for (let x = -fgOff + 180; x < W + 120; x += 520) {
+      if (theme === 'jungle') {
+        ctx.beginPath();
+        ctx.moveTo(x - 40, H);
+        ctx.lineTo(x - 10, H - 56);
+        ctx.lineTo(x + 18, H - 36);
+        ctx.lineTo(x + 48, H);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, H - 48, 22, 48);
+        ctx.fillRect(x - 8, H - 54, 38, 8);
+      }
+    }
+    ctx.restore();
+  }
+
+  // #25 Weather Visual Effects & #44 Wave Palette/Day-Cycle Atmospheric Tint
+  function drawWeatherOverlay(weather, t, dayProg, playerScreenX, playerScreenY) {
+    const lowQ = R.World && R.World.lowQualityActive;
+    // #44 Subtle palette warmth/dusk shift across waves
+    if (dayProg > 0.05 && !lowQ) {
+      ctx.fillStyle = 'rgba(30,27,75,' + (dayProg * 0.14).toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (weather === 'rain') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(186,230,253,0.34)';
+      ctx.lineWidth = 1.5;
+      const count = lowQ ? 18 : 44;
+      for (let i = 0; i < count; i++) {
+        const rx = ((hash(i * 17) * W - t * 210) % W + W) % W;
+        const ry = (hash(i * 31) * H + t * 580) % H;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 6, ry + 18);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (weather === 'fog') {
+      ctx.save();
+      const px = clamp(playerScreenX || W / 2, 100, W - 100);
+      const py = clamp(playerScreenY || 380, 140, H - 60);
+      const fg = ctx.createRadialGradient(px, py, 140, px, py, 460);
+      fg.addColorStop(0, 'rgba(15,23,42,0)');
+      fg.addColorStop(1, 'rgba(15,23,42,0.58)');
+      ctx.fillStyle = fg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    } else if (weather === 'heat') {
+      const a = 0.08 + Math.sin(t * 4) * 0.03;
+      ctx.fillStyle = 'rgba(249,115,22,' + a.toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
   // Environmental Stage Traps: Stage 4 Quicksand Mud & Stage 5 Lava Vents!
   function drawTraps(t) {
     const traps = R.World.traps || [];
@@ -749,6 +903,27 @@ window.ROOK = window.ROOK || {};
       rect(-20, -44, 40, 6, '#e2e8f0');
       rect(-20, -18, 40, 6, '#e2e8f0');
       ptext('OIL', 0, -35, 1.3, '#fde047', 'center', false);
+    } else if (pr.type === 'gasPump') {
+      orect(-18, -62, 36, 62, '#dc2626', '#fde047');
+      orect(-12, -52, 24, 16, '#0f172a');
+      rect(-9, -49, 18, 10, '#4ade80');
+      ptext('GAS', 0, -28, 1.35, '#fde047', 'center', false);
+      limb(18, -42, 24, -18, 4, '#111827');
+    } else if (pr.type === 'neonSign') {
+      orect(-22, -78, 44, 78, '#1e293b', '#e879f9');
+      const blink = (Math.floor(t * 7) & 1) === 0;
+      rect(-16, -68, 32, 36, blink ? '#e879f9' : '#38bdf8');
+      ptext('ZAP!', 0, -56, 1.3, '#090d16', 'center', false);
+    } else if (pr.type === 'chainCrate') {
+      orect(-24, -50, 48, 50, '#b45309', '#facc15');
+      rect(-24, -34, 48, 8, '#ef4444');
+      ptext('BOOM', 0, -20, 1.2, '#fde047', 'center', false);
+    } else if (pr.type === 'secretVault') {
+      orect(-30, -68, 60, 68, '#334155', '#fde047');
+      orect(-22, -58, 44, 48, '#1e293b', '#facc15');
+      ocirc(0, -34, 14, '#475569', '#fde047');
+      const pulse = (Math.floor(t * 5) & 1) === 0;
+      ptext('?', 0, -42, 2.2, pulse ? '#fde047' : '#38bdf8', 'center', false);
     } else {
       orect(-23, -48, 46, 48, '#92400e');
       ctx.strokeStyle = '#451a03';
@@ -816,6 +991,9 @@ window.ROOK = window.ROOK || {};
       } else if (pk.id === 'dynamite') {
         orect(-12, -6, 24, 10, '#ef4444');
         circ(15, -6, 4, '#fde047');
+      } else if (pk.id === 'cryo_bomb') {
+        ocirc(0, -1, 10, '#06b6d4', '#e0f2fe');
+        circ(0, -1, 4, '#ffffff');
       } else {
         orect(-18, -5, 32, 7, '#475569');
         orect(-14, 1, 9, 9, '#78350f');
@@ -823,7 +1001,13 @@ window.ROOK = window.ROOK || {};
       ptext(wp.short, 0, -25, 1.35, wp.accent || '#7dd3fc', 'center');
     } else {
       const item = R.ITEMS[pk.id];
-      if (pk.id === 'bbq') {
+      if (pk.id === 'lore') {
+        orect(-13, -16, 26, 30, '#0ea5e9', '#fde047');
+        rect(-9, -10, 18, 4, '#e0f2fe');
+        rect(-9, -3, 14, 3, '#bae6fd');
+        rect(-9, 3, 16, 3, '#bae6fd');
+        ptext('LORE', 0, -28, 1.25, '#67e8f9', 'center');
+      } else if (pk.id === 'bbq') {
         ctx.fillStyle = '#c2410c';
         ctx.beginPath();
         ctx.ellipse(-3, 0, 16, 10, -0.2, 0, TAU);
@@ -840,7 +1024,7 @@ window.ROOK = window.ROOK || {};
         orect(-7, -12, 14, 22, '#0284c7');
         rect(-6, -4, 12, 5, '#f8fafc');
       } else {
-        orect(-14, -7, 28, 14, item.color);
+        orect(-14, -7, 28, 14, item ? item.color : '#facc15');
         rect(-10, -4, 20, 4, '#fef9c3');
       }
     }
@@ -980,9 +1164,12 @@ window.ROOK = window.ROOK || {};
 
     ctx.save();
     ctx.translate(80, H - 40);
-    if (d.type === 'boss_rex') {
+    if (d.type === 'boss_rex' || d.type === 'boss_apex') {
       ctx.scale(0.8, 0.8);
-      drawDinosaur({ type: 'boss_rex', def: R.ENEMY_TYPES.boss_rex, anim: 0, state: 'telegraph', flash: 0 });
+      drawDinosaur({ type: d.type, def: R.ENEMY_TYPES[d.type], anim: 0, state: 'telegraph', flash: 0 });
+    } else if (d.type === 'boss_secret' && R.Sprites && R.Sprites.drawMechaTriceratops) {
+      ctx.scale(0.68, 0.68);
+      R.Sprites.drawMechaTriceratops(ctx, { anim: 0, state: 'idle', flash: 0 }, ptext);
     } else if (d.type === 'boss_fessenden' && R.Sprites && R.Sprites.drawFessenden) {
       ctx.scale(0.82, 0.82);
       R.Sprites.drawFessenden(ctx, { type: 'boss_fessenden', def: R.ENEMY_TYPES.boss_fessenden, anim: 0, state: 'idle', flash: 0, mutated: false }, ptext);
@@ -991,14 +1178,197 @@ window.ROOK = window.ROOK || {};
       drawWarRig({ x: 0, z: 0, flash: 0 }, R.World.time);
     } else {
       const def = R.ENEMY_TYPES[d.type] || R.ENEMY_TYPES.boss_vice;
-      drawFighterBody(def.colors || def.palette, { anim: 0, state: 'idle', scale: 0.9, flash: 0, isBoss: true, isFlamer: !!def.flamer });
+      drawFighterBody(def.colors || def.palette, { anim: 0, state: 'idle', scale: 0.9, flash: 0, isBoss: true, isFlamer: !!def.flamer, isRival: d.type === 'boss_rival' });
     }
     ctx.restore();
 
     ptext(d.role, 154, H - 124, 1.7, '#f87171');
     ptext(d.name, 154, H - 102, 2.8, '#fde047');
     ptext('"' + d.quote + '"', 154, H - 64, 2.1, '#ffffff');
-    ptext('TAP OR ENTER TO FIGHT', W - 26, H - 28, 1.4, '#94a3b8', 'right');
+    ptext('TAP OR ENTER TO CLASH!', W - 26, H - 28, 1.4, '#94a3b8', 'right');
+  }
+
+  // #18 Interactive Boss-Intro Clash QTE Overlay!
+  function drawClashQTE() {
+    const q = R.World.clashQte;
+    if (!q) return;
+    rect(0, 0, W, H, 'rgba(4,7,18,0.62)');
+    const shakeX = q.mashPulse > 0 ? Math.sin(R.World.time * 80) * 8 * q.mashPulse : 0;
+    ctx.save();
+    ctx.translate(shakeX, 0);
+
+    rr(150, 148, W - 300, 232, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ptext('BOSS CLASH QTE!!', W / 2, 170, 3.6, '#fde047', 'center');
+    ptext('VS ' + q.bossName, W / 2, 214, 1.85, '#f87171', 'center');
+
+    // Tug-of-war clash bar
+    const bx = 210;
+    const bw = W - 420;
+    const by = 256;
+    rect(bx - 3, by - 3, bw + 6, 30, '#020617');
+    const pW = bw * clamp(q.power / 100, 0, 1);
+    rect(bx, by, pW, 24, '#38bdf8');
+    rect(bx + pW, by, bw - pW, 24, '#dc2626');
+    // Win threshold marker at 56%
+    rect(bx + bw * 0.56 - 2, by - 6, 4, 36, '#fde047');
+    // Sparks at clash point
+    ocirc(bx + pW, by + 12, 12 + q.mashPulse * 6, '#fde047', '#ffffff');
+
+    const blink = (Math.floor(R.World.time * 12) & 1) === 0;
+    ptext('MASH ATTACK / SPACE / TAP!!', W / 2, 304, 2.1, blink ? '#fde047' : '#ffffff', 'center');
+    ptext('WIN FOR +2500 & FULL RAGE · ' + q.t.toFixed(1) + 'S', W / 2, 344, 1.35, '#94a3b8', 'center');
+    ctx.restore();
+  }
+
+  // #36 Endless Survival Mutator Draft Screen (Pick 1 of 3!)
+  function drawMutatorDraft() {
+    const d = R.World.mutatorDraft;
+    if (!d) return;
+    rect(0, 0, W, H, 'rgba(4,7,18,0.88)');
+    ptext('WAVE ' + R.World.endlessWave + ' CLEARED · PICK A MUTATOR!', W / 2, 52, 2.9, '#fde047', 'center');
+    ptext('LEFT/RIGHT + ENTER OR CLICK A CARD', W / 2, 94, 1.45, '#94a3b8', 'center');
+
+    const cardW = 264;
+    const gap = 22;
+    const startX = (W - (cardW * 3 + gap * 2)) / 2;
+
+    d.picks.forEach((m, i) => {
+      const cx = startX + i * (cardW + gap);
+      const cy = 140;
+      const sel = i === (d.sel || 0);
+      rr(cx, cy, cardW, 250, 14);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : m.color;
+      ctx.lineWidth = sel ? 4 : 2.2;
+      ctx.stroke();
+
+      ocirc(cx + cardW / 2, cy + 56, 26, m.color, '#fde047');
+      ptext(String(i + 1), cx + cardW / 2, cy + 45, 2.6, '#090d16', 'center', false);
+      ptext(m.name, cx + cardW / 2, cy + 108, 1.75, m.color, 'center');
+      ptext(m.desc, cx + cardW / 2, cy + 150, 1.25, '#e2e8f0', 'center');
+
+      rr(cx + 42, cy + 194, cardW - 84, 34, 8);
+      ctx.fillStyle = sel ? '#16a34a' : '#334155';
+      ctx.fill();
+      ptext(sel ? 'SELECT >' : 'PICK', cx + cardW / 2, cy + 205, 1.45, '#ffffff', 'center', false);
+    });
+
+    const activeNames = (R.World.activeMutators || []).map((x) => x.name).join(' · ');
+    if (activeNames) {
+      ptext('ACTIVE: ' + activeNames, W / 2, 434, 1.25, '#4ade80', 'center');
+    }
+  }
+
+  // #39 Photo Mode Overlay (Filters, Frames & Clean Capture!)
+  function drawPhotoModeOverlay(hideHelp) {
+    const Wd = R.World;
+    const fIdx = Wd.photoFilter || 0;
+    const frIdx = Wd.photoFrame || 0;
+
+    // Color Filters: 0=NONE, 1=ARCADE WARM, 2=CYBER NOIR, 3=CRT SEPIA, 4=NEON PULSE
+    if (fIdx === 1) {
+      ctx.fillStyle = 'rgba(245,158,11,0.16)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (fIdx === 2) {
+      ctx.fillStyle = 'rgba(14,165,233,0.2)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (fIdx === 3) {
+      ctx.fillStyle = 'rgba(120,53,15,0.28)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (fIdx === 4) {
+      ctx.fillStyle = 'rgba(192,38,211,0.18)';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Frames: 0=NONE, 1=CINEMA BARS, 2=ARCADE BEZEL
+    if (frIdx === 1) {
+      rect(0, 0, W, 52, '#020617');
+      rect(0, H - 52, W, 52, '#020617');
+      ptext('ROOK: DINO STREETS · PHOTO SNAP', W - 20, H - 30, 1.35, '#fde047', 'right');
+    } else if (frIdx === 2) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, W - 10, H - 10);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, W - 28, H - 28);
+      ptext('ROOK: DINO STREETS v7.0', 26, H - 34, 1.4, '#fde047');
+    }
+
+    if (!hideHelp) {
+      const filterNames = ['NONE', 'WARM', 'CYBER', 'SEPIA', 'NEON'];
+      const frameNames = ['NONE', 'CINEMA', 'ARCADE'];
+      rr(W / 2 - 360, H - 44, 720, 34, 8);
+      ctx.fillStyle = 'rgba(4,7,18,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ptext(
+        'PHOTO MODE · F:FILTER(' + filterNames[fIdx] + ') · G:FRAME(' + frameNames[frIdx] + ') · S:SAVE PNG · ESC:EXIT',
+        W / 2,
+        H - 33,
+        1.15,
+        '#fde047',
+        'center',
+        false
+      );
+    }
+  }
+
+  // #40 KO Instant Replay Slow-Motion Playback!
+  function drawInstantReplay() {
+    const rp = R.World.replayPlay;
+    if (!rp || !rp.frames || !rp.frames.length) return;
+    const fr = rp.frames[clamp(rp.idx, 0, rp.frames.length - 1)];
+    const st = R.STAGES[R.World.stageIdx] || R.STAGES[0];
+    const camX = fr.camX || 0;
+
+    if (st.theme === 'downtown') drawDowntownBG(camX, R.World.time * 0.4, R.World.dayProgress);
+    else if (st.theme === 'train') drawTrainBG(camX, R.World.trainScroll, R.World.time * 0.4);
+    else if (st.theme === 'volcano') drawVolcanoBG(camX, R.World.time * 0.4);
+    else if (st.theme === 'zoo') drawZooBG(camX, R.World.time * 0.4);
+    else drawJungleBG(camX, R.World.time * 0.4, 0, 480);
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+    // Hero in replay frame
+    if (R.World.player) {
+      const pal = R.getHeroPalette ? R.getHeroPalette(R.World.player.hero, R.World.skinIdx) : R.World.player.hero.palette;
+      ctx.save();
+      ctx.translate(fr.px, fr.pz - fr.py);
+      ctx.scale(fr.pf || 1, 1);
+      drawFighterBody(pal, { anim: rp.idx * 0.8, state: fr.ps || 'attack', comboStep: 4, scale: 1.08, flash: 0, rageOn: true });
+      ctx.restore();
+    }
+    // Enemies/Bosses in replay frame
+    for (const e of fr.enemies || []) {
+      const def = R.ENEMY_TYPES[e.type];
+      if (!def) continue;
+      ctx.save();
+      ctx.translate(e.x, e.z - e.y);
+      ctx.scale(e.facing || -1, 1);
+      if (e.type === 'boss_fessenden' && R.Sprites) R.Sprites.drawFessenden(ctx, { type: e.type, def, anim: rp.idx, state: 'hurt', flash: e.flash, mutated: e.mutated }, null);
+      else if (e.type === 'boss_secret' && R.Sprites) R.Sprites.drawMechaTriceratops(ctx, { anim: rp.idx, state: 'hurt', flash: e.flash }, null);
+      else if (def.dino) drawDinosaur({ type: e.type, def, anim: rp.idx, state: 'hurt', flash: e.flash });
+      else drawFighterBody(def.colors || def.palette, { anim: rp.idx, state: 'hurt', scale: def.scale || 1, flash: e.flash, isBoss: !!def.boss });
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Cinema replay bars & blinking REC indicator
+    rect(0, 0, W, 44, 'rgba(4,7,18,0.88)');
+    rect(0, H - 44, W, 44, 'rgba(4,7,18,0.88)');
+    if ((Math.floor(R.World.time * 4) & 1) === 0) circ(36, 22, 7, '#ef4444');
+    ptext('KO INSTANT REPLAY · SLOW-MO', 54, 15, 1.75, '#fde047');
+    ptext('ENTER / TAP TO SKIP', W - 20, 16, 1.35, '#94a3b8', 'right');
   }
 
   // Boss Phase 2 Diagonal Comic Enraged Cut-In Banner!
@@ -1029,76 +1399,108 @@ window.ROOK = window.ROOK || {};
     const maxHp = st.mode === 'cadillac' && Wd.car ? Wd.car.maxHp : p.maxHp;
 
     drawHeroPortrait(44, 42, 24, p.hero);
-    ptext(p.hero.name, 78, 16, 2.2, '#fde047');
-    ptext(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 212, 17, 2.1, mode.id === 'dojo' ? '#38bdf8' : '#ffffff');
-    drawBar(78, 38, 210, 14, hp / maxHp, hp > maxHp * 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
+    ptext(p.hero.name + (Wd.ngPlus ? ' NG+' : ''), 78, 16, 2.0, '#fde047');
+    ptext(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 232, 17, 2.0, mode.id === 'dojo' ? '#38bdf8' : '#ffffff');
+    drawBar(78, 38, 210, 13, hp / maxHp, hp > maxHp * 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
 
     if (st.mode === 'cadillac' && Wd.car) {
-      ptext('TURBO', 78, 59, 1.4, '#38bdf8');
-      drawBar(138, 58, 150, 9, Wd.car.nitro / 100, '#22d3ee', '#082f49');
+      ptext('TURBO', 78, 58, 1.35, '#38bdf8');
+      drawBar(138, 57, 150, 9, Wd.car.nitro / 100, '#22d3ee', '#082f49');
+    } else if (st.mode === 'raptorChase' && Wd.raptorChase) {
+      const rc = Wd.raptorChase;
+      ptext('CHASE', 78, 58, 1.3, '#4ade80');
+      drawBar(138, 57, 150, 9, clamp(rc.dist / rc.goal, 0, 1), '#4ade80', '#052e16');
+      ptext('HIT:BITE · JUMP:LOG · SP:SPRINT', 78, 74, 1.15, '#fde047');
     } else {
       const rageFrac = p.rageT > 0 ? p.rageT / 8.0 : p.rage / 100;
       const rageCol = p.rageT > 0 ? '#fde047' : p.rage >= 100 ? '#f97316' : '#ea580c';
-      ptext(p.rageT > 0 ? 'OVERDRIVE' : 'RAGE', 78, 59, p.rageT > 0 ? 1.1 : 1.35, p.rageT > 0 ? '#fde047' : '#fb923c');
-      drawBar(154, 58, 108, 9, rageFrac, rageCol, '#431407');
+      ptext(p.rageT > 0 ? 'OVERDRIVE' : 'RAGE', 78, 56, p.rageT > 0 ? 1.05 : 1.25, p.rageT > 0 ? '#fde047' : '#fb923c');
+      drawBar(150, 56, 110, 8, rageFrac, rageCol, '#431407');
       if (p.rage >= 100 && p.rageT <= 0 && Math.floor(Wd.time * 5) % 2 === 0) {
-        ptext('SUPER!', 268, 58, 1.2, '#fde047');
+        ptext('SUPER!', 266, 56, 1.15, '#fde047');
       }
+      // #1 Guard Meter Bar right below Rage!
+      const gFrac = p.maxGuard > 0 ? clamp(p.guard / p.maxGuard, 0, 1) : 1;
+      ptext('GUARD', 78, 70, 1.1, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8');
+      drawBar(150, 70, 110, 6, gFrac, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8', '#082f49');
+
+      // #49 Mounted Raptor Clear Controls Hint / Weapon / Carrying Status
       if (p.mountedRaptor) {
-        ptext('RAPTOR MOUNT HP ' + p.mountedRaptor.hp + '/3', 78, 76, 1.45, '#4ade80');
+        ptext('RAPTOR HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · HIT:BITE · SP:TAIL · E:DISMOUNT', 78, 84, 1.15, '#4ade80');
       } else if (p.weapon) {
         const wp = R.WEAPONS[p.weapon.id];
         const maxU = p.weapon.maxUses || (wp ? wp.uses : 10);
-        ptext(wp.short + ' x' + p.weapon.uses, 78, 76, 1.45, wp.accent || '#38bdf8');
-        drawBar(176, 78, 86, 7, p.weapon.uses / maxU, wp.accent || '#38bdf8', '#0f172a');
+        ptext(wp.short + ' x' + p.weapon.uses, 78, 84, 1.3, wp.accent || '#38bdf8');
+        drawBar(176, 86, 86, 6, p.weapon.uses / maxU, wp.accent || '#38bdf8', '#0f172a');
       } else if (p.carrying) {
-        ptext('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 78, 76, 1.35, '#fbbf24');
+        ptext('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 78, 84, 1.25, '#fbbf24');
       }
     }
 
     if (Wd.lastHitEnemy && !Wd.lastHitEnemy.def.boss && Wd.lastHitEnemy.hp > 0) {
       const e = Wd.lastHitEnemy;
-      ptext(e.def.name, 78, 96, 1.5, '#fca5a5');
-      drawBar(78, 111, 156, 8, e.hp / e.maxHp, '#f97316', '#450a0a');
+      const eName = (e.elite ? e.elite.toUpperCase() + ' ' : '') + e.def.name;
+      ptext(eName, 78, 102, 1.35, e.elite === 'gold' ? '#fde047' : '#fca5a5');
+      drawBar(78, 116, 156, 7, e.hp / e.maxHp, '#f97316', '#450a0a');
     }
 
-    // Center Header (Mode-specific!)
-    if (mode.id === 'bossrush') {
+    // Center Header (All 8 Modes + Secret Vault!)
+    if (Wd.inSecretRoute) {
+      ptext('SECRET VAULT · MECHA-TRICERATOPS', W / 2, 16, 1.7, '#fde047', 'center');
+    } else if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
       const mins = Math.floor(Wd.rushTimer / 60);
       const secs = (Wd.rushTimer % 60).toFixed(1).padStart(4, '0');
-      ptext('BOSS RUSH ' + (Wd.rushIdx + 1) + '/4 · ' + mins + ':' + secs, W / 2, 16, 1.75, '#fca5a5', 'center');
+      const totalB = R.Engine && R.Engine.getRushRoster ? R.Engine.getRushRoster().length : 4;
+      const tag = mode.id === 'bossrushex' ? 'BOSS RUSH EX ' : 'BOSS RUSH ';
+      ptext(tag + (Wd.rushIdx + 1) + '/' + totalB + ' · ' + mins + ':' + secs, W / 2, 16, 1.65, mode.id === 'bossrushex' ? '#f43f5e' : '#fca5a5', 'center');
     } else if (mode.id === 'endless') {
       ptext('ENDLESS SURVIVAL · WAVE ' + Wd.endlessWave, W / 2, 16, 1.75, '#4ade80', 'center');
     } else if (mode.id === 'daily') {
       const modName = Wd.dailyMod ? Wd.dailyMod.name : 'DAILY RUN';
       ptext('DAILY: ' + modName + ' · WAVE ' + Wd.endlessWave, W / 2, 16, 1.65, '#f43f5e', 'center');
+    } else if (mode.id === 'timeattack') {
+      const best = Wd.taGhostBest ? ' · BEST ' + Wd.taGhostBest.time.toFixed(1) + 'S' : '';
+      ptext('TIME ATTACK · ' + Wd.taTimer.toFixed(2) + 'S' + best, W / 2, 16, 1.65, '#facc15', 'center');
+    } else if (mode.id === 'randomizer') {
+      const seed = R.Randomizer ? R.Randomizer.seed : 'SEED';
+      ptext('RANDOMIZER #' + seed + ' · ' + st.code, W / 2, 16, 1.65, '#c084fc', 'center');
     } else if (mode.id === 'dojo') {
-      ptext('TRAINING DOJO · 1:WPN 2:RAPTOR 3:FOE', W / 2, 16, 1.65, '#38bdf8', 'center');
+      ptext('DOJO · Q:PARRY U:HEAVY T:TAUNT 1:WPN 2:RAPTOR 3:FOE', W / 2, 16, 1.35, '#38bdf8', 'center');
     } else {
       ptext(st.code + ' · ' + st.title, W / 2, 16, 1.7, '#e2e8f0', 'center');
+    }
+
+    // #25 Weather Gameplay Effect Tag!
+    if (Wd.weather) {
+      const wMap = { rain: 'RAIN: SLIPPERY', fog: 'FOG: LOW VIS', heat: 'HEAT: +35% RAGE' };
+      const wCol = { rain: '#7dd3fc', fog: '#cbd5e1', heat: '#fb923c' };
+      ptext(wMap[Wd.weather] || '', W / 2, 34, 1.15, wCol[Wd.weather] || '#94a3b8', 'center');
     }
 
     if (R.Challenge && R.Challenge.active) {
       const ch = R.Challenge.active;
       if (Wd.challengeBannerT > 0) {
-        rr(W / 2 - 190, 34, 380, 24, 6);
+        rr(W / 2 - 190, 48, 380, 24, 6);
         ctx.fillStyle = 'rgba(22,163,74,0.92)';
         ctx.fill();
-        ptext('CHALLENGE BEATEN!! +2000', W / 2, 41, 1.45, '#ffffff', 'center', false);
+        ptext('CHALLENGE BEATEN!! +2000', W / 2, 55, 1.45, '#ffffff', 'center', false);
       } else if (!ch.beaten) {
-        ptext('TARGET ' + ch.name + ': ' + ch.score, W / 2, 36, 1.35, '#facc15', 'center');
+        ptext('TARGET ' + ch.name + ': ' + ch.score, W / 2, 48, 1.25, '#facc15', 'center');
       }
     }
 
-    // Right Score, HI & Gold (or Dojo Damage Tracker!)
+    // Right Score, HI, Gold & Life Shards (or Dojo Damage Tracker!)
     if (mode.id === 'dojo') {
       ptext('COMBO DMG ' + Wd.dojoDmg, W - 20, 16, 2.0, '#fde047', 'right');
       ptext('BEST DMG  ' + Wd.dojoMaxDmg, W - 20, 38, 1.55, '#4ade80', 'right');
-      ptext('UP+ATK: LAUNCH · E: THROW', W - 20, 56, 1.2, '#94a3b8', 'right');
+      ptext('L-H / L-L-H: BRANCH · Q:PARRY', W - 20, 56, 1.15, '#94a3b8', 'right');
     } else {
       ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 20, 16, 2.1, '#ffffff', 'right');
       ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 20, 38, 1.55, '#94a3b8', 'right');
-      if (mode.id === 'arcade') ptext('GOLD ' + Wd.gold + 'G', W - 20, 56, 1.55, '#facc15', 'right');
+      if (mode.id === 'arcade' || mode.id === 'randomizer') {
+        const shardTxt = Wd.lifeShards > 0 ? '  SHARD ' + Wd.lifeShards + '/3' : '';
+        ptext('GOLD ' + Wd.gold + 'G' + shardTxt, W - 20, 56, 1.4, '#facc15', 'right');
+      }
     }
 
     if (st.mode === 'bonusCar' && Wd.bonusCar) {
@@ -1145,14 +1547,29 @@ window.ROOK = window.ROOK || {};
       ptext('GO!', gx - 8, gy - 9, 2.4, '#991b1b', 'center', false);
     }
 
-    const activeBoss = Wd.roadBoss || (Wd.bossRef && Wd.bossRef.hp > 0 ? Wd.bossRef : null);
+    const activeBoss = Wd.roadBoss || (Wd.raptorChase && Wd.raptorChase.boss) || (Wd.bossRef && Wd.bossRef.hp > 0 ? Wd.bossRef : null);
     if (activeBoss) {
-      const bName = activeBoss.mutated ? 'MUTANT FESSENDEN' : (activeBoss.name || activeBoss.def.name);
+      const bName = activeBoss.mutated
+        ? 'MUTANT FESSENDEN'
+        : activeBoss.rivalHero
+          ? 'DARK ' + activeBoss.rivalHero.name
+          : (activeBoss.name || (activeBoss.def && activeBoss.def.name) || 'BOSS');
       const bw = 360;
       const bx = W / 2 - bw / 2;
-      const by = 66;
-      ptext(bName, W / 2, by - 18, 1.9, activeBoss.mutated ? '#c084fc' : '#fca5a5', 'center');
-      drawBar(bx, by, bw, 13, activeBoss.hp / activeBoss.maxHp, activeBoss.mutated ? '#a855f7' : activeBoss.hp < activeBoss.maxHp * 0.45 ? '#ef4444' : '#f97316', '#450a0a');
+      const by = 68;
+      ptext(bName + (activeBoss.desperation ? ' [DESPERATION]' : ''), W / 2, by - 16, 1.75, activeBoss.mutated ? '#c084fc' : activeBoss.desperation ? '#ef4444' : '#fca5a5', 'center');
+      drawBar(bx, by, bw, 12, activeBoss.hp / activeBoss.maxHp, activeBoss.mutated ? '#a855f7' : activeBoss.hp < activeBoss.maxHp * 0.35 ? '#ef4444' : '#f97316', '#450a0a');
+      // #8 Visible Boss Stagger / Armor Meter!
+      if (activeBoss.maxArmor > 0) {
+        drawBar(bx + 40, by + 16, bw - 80, 5, (activeBoss.armor || 0) / activeBoss.maxArmor, activeBoss.staggerBrokenT > 0 ? '#ef4444' : '#38bdf8', '#082f49');
+      }
+    }
+
+    // #50 FPS Counter & Auto Low-Quality Indicator!
+    const cfg = R.Settings && R.Settings.data;
+    if ((cfg && cfg.showFps) || Wd.lowQualityActive) {
+      const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [LOW-Q]' : '');
+      ptext(fpsTxt, W - 14, H - 18, 1.2, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
     }
   }
 
@@ -1208,12 +1625,11 @@ window.ROOK = window.ROOK || {};
     ptext('TAP OR PRESS ENTER TO SKIP >', W / 2, 434, 1.7, '#fde047', 'center');
   }
 
-  // Retro Stage World Route Map Cutscene!
+  // Retro Stage World Route Map Cutscene (All 9 Stages!)
   function drawWorldMap() {
     const Wd = R.World;
     const target = clamp(Wd.nextStageTarget || 0, 0, R.STAGES.length - 1);
     rect(0, 0, W, H, '#070d1c');
-    // Subtle retro grid
     ctx.strokeStyle = 'rgba(56,189,248,0.12)';
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 40) {
@@ -1231,18 +1647,19 @@ window.ROOK = window.ROOK || {};
 
     ptext('OPERATION ROUTE MAP', W / 2, 34, 3.6, '#fde047', 'center');
     const nodes = [
-      { x: 110, y: 310, label: 'CITY SEA' },
-      { x: 225, y: 220, label: 'CAR SMASH' },
-      { x: 350, y: 310, label: 'HIGHWAY' },
-      { x: 480, y: 210, label: 'SUBWAY' },
-      { x: 605, y: 310, label: 'DRONES' },
-      { x: 730, y: 220, label: 'SWAMP' },
-      { x: 850, y: 300, label: 'VOLCANO' }
+      { x: 74, y: 300, label: 'CITY' },
+      { x: 174, y: 215, label: 'CAR' },
+      { x: 274, y: 300, label: 'HWY' },
+      { x: 374, y: 210, label: 'SUBWAY' },
+      { x: 478, y: 300, label: 'CHASE' },
+      { x: 580, y: 215, label: 'DRONES' },
+      { x: 682, y: 300, label: 'SWAMP' },
+      { x: 784, y: 210, label: 'VOLCANO' },
+      { x: 886, y: 295, label: 'ZOO EX' }
     ];
 
-    // Connect route lines
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
     nodes.forEach((n, i) => {
       if (i === 0) ctx.moveTo(n.x, n.y);
@@ -1253,21 +1670,21 @@ window.ROOK = window.ROOK || {};
     nodes.forEach((n, i) => {
       const done = i < target;
       const cur = i === target;
-      const r = cur ? 20 + Math.sin(Wd.time * 12) * 3 : 14;
+      const r = cur ? 19 + Math.sin(Wd.time * 12) * 3 : 13;
       ocirc(n.x, n.y, r, cur ? '#fde047' : done ? '#22c55e' : '#1e293b', cur ? '#ef4444' : '#38bdf8');
-      ptext(String(i + 1), n.x, n.y - 7, 1.8, cur || done ? '#090d16' : '#94a3b8', 'center', false);
-      ptext(n.label, n.x, n.y + 30, 1.2, cur ? '#fde047' : '#cbd5e1', 'center');
+      ptext(String(i + 1), n.x, n.y - 7, 1.65, cur || done ? '#090d16' : '#94a3b8', 'center', false);
+      ptext(n.label, n.x, n.y + 28, 1.1, cur ? '#fde047' : '#cbd5e1', 'center');
     });
 
     const st = R.STAGES[target] || R.STAGES[0];
-    rr(180, 396, W - 360, 76, 12);
+    rr(140, 392, W - 280, 78, 12);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ptext('NEXT: ' + st.code + ' · ' + st.title, W / 2, 412, 2.0, '#fde047', 'center');
-    ptext(st.subtitle, W / 2, 444, 1.35, '#38bdf8', 'center');
+    ptext('NEXT: ' + st.code + ' · ' + st.title, W / 2, 410, 2.0, '#fde047', 'center');
+    ptext(st.subtitle, W / 2, 442, 1.35, '#38bdf8', 'center');
     ptext('ENTER OR TAP TO LAUNCH', W / 2, 496, 1.4, '#94a3b8', 'center');
   }
 
@@ -1366,125 +1783,128 @@ window.ROOK = window.ROOK || {};
     ptext('UP/DOWN: LETTER · LEFT/RIGHT: SLOT · ENTER: SAVE', W / 2, 438, 1.35, '#94a3b8', 'center');
   }
 
-  // Interactive Pause Menu (6 clickable buttons including SETTINGS!)
+  // Interactive Pause Menu (7 buttons incl. #39 PHOTO MODE & #33 ACHIEVEMENTS!)
   function drawPauseMenu() {
     const Wd = R.World;
-    const unlockedCount = R.Medals ? R.Medals.load().length : 0;
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 32;
     rect(0, 0, W, H, 'rgba(4,7,18,0.78)');
 
-    rr(286, 48, 388, 434, 16);
+    rr(276, 30, 408, 468, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('PAUSED', W / 2, 68, 4.0, '#fde047', 'center');
+    ptext('PAUSED', W / 2, 48, 3.8, '#fde047', 'center');
 
     const items = [
       { label: 'RESUME', col: '#4ade80' },
       { label: 'RESTART', col: '#38bdf8' },
+      { label: 'PHOTO MODE', col: '#f472b6' },
       { label: 'MOVE LIST', col: '#fbbf24' },
-      { label: 'MEDALS (' + unlockedCount + '/8)', col: '#c084fc' },
+      { label: 'ACHIEVEMENTS (' + achCount + '/' + achTotal + ')', col: '#c084fc' },
       { label: 'SETTINGS', col: '#22d3ee' },
       { label: 'MAIN MENU', col: '#f87171' }
     ];
 
     items.forEach((it, idx) => {
-      const by = 122 + idx * 52;
+      const by = 98 + idx * 52;
       const sel = idx === (Wd.pauseSel || 0);
-      rr(324, by, 312, 42, 10);
+      rr(310, by, 340, 42, 10);
       ctx.fillStyle = sel ? 'rgba(30,58,138,0.94)' : 'rgba(15,23,42,0.88)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : it.col;
       ctx.lineWidth = sel ? 3 : 1.8;
       ctx.stroke();
-      ptext((sel ? '> ' : '') + it.label, W / 2, by + 13, 1.9, sel ? '#fde047' : it.col, 'center');
+      ptext((sel ? '> ' : '') + it.label, W / 2, by + 13, 1.7, sel ? '#fde047' : it.col, 'center');
     });
 
-    ptext('UP/DOWN + ENTER OR CLICK · ESC TO RESUME', W / 2, 452, 1.2, '#94a3b8', 'center');
+    ptext('UP/DOWN + ENTER OR CLICK · ESC TO RESUME', W / 2, 474, 1.15, '#94a3b8', 'center');
   }
 
-  // In-Game Move List Reference Modal (v6.0.0 expanded combat moves!)
+  // In-Game Move List Reference Modal (v7.0.0 Combat Depth + #49 Mounted Raptor Moves!)
   function drawMoveList() {
     rect(0, 0, W, H, '#070b16');
-    rr(52, 24, W - 104, H - 48, 16);
+    rr(42, 18, W - 84, H - 36, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('COMBAT MOVE LIST (v6.0)', W / 2, 42, 3.2, '#fde047', 'center');
+    ptext('COMBAT MOVE LIST (v7.0)', W / 2, 34, 3.0, '#fde047', 'center');
 
     const leftMoves = [
-      ['4-HIT COMBO', 'J / Z / ATK x4'],
-      ['AIR LAUNCHER', 'UP + ATTACK -> AIR JUGGLE!'],
-      ['WEAPON THROW', 'E OR DOWN + ATTACK W/ WPN'],
-      ['BLITZ & GRAB', 'SHIFT+J OR WALK INTO FOE'],
-      ['KICK GRENADE', 'ATTACK NEAR TICKING GRENADE']
+      ['BRANCHING COMBOS', 'L-H GUARD CRUSH · L-L-H SLAM · L-L-L-H BOUNCE'],
+      ['BLOCK & TIMED PARRY', 'HOLD Q / BLK · TAP RIGHT BEFORE HIT = PARRY!'],
+      ['DASH-CANCEL & BACK', 'SHIFT MID-COMBO CANCEL · ATK FOE BEHIND YOU'],
+      ['OTG & GRAB FINISHER', 'HEAVY ON DOWNED FOE · GRAB+ATK = HERO SLAM'],
+      ['TAUNT & COUNTER-HIT', 'PRESS T (+RAGE!) · HIT WHIFFING FOE = SLOW-MO'],
+      ['WEAPON FINISHERS', '3RD HIT: MELEE SPIN / GUN FAN / HEAVY SALVO']
     ];
     const rightMoves = [
-      ['PERFECT DODGE', 'TAP E OR DASH AS HIT LANDS'],
-      ['CINEMATIC SUPER', 'R OR SP AT 100% RAGE'],
-      ['WALL BOUNCE', 'LAUNCH FOES INTO SCREEN EDGE'],
-      ['RAPTOR MOUNT', 'WALK ONTO FRIENDLY RAPTOR'],
-      ['DOJO SPAWN', 'KEYS 1:WPN 2:RAPTOR 3:FOE']
+      ['AIR LAUNCHER & WALL', 'UP+ATK LAUNCH · SMASH FOES INTO SCREEN EDGE'],
+      ['CINEMATIC SUPER', 'R / SP AT 100% RAGE (5 HERO SUPERS!)'],
+      ['MOUNT RAPTOR (#49)', 'WALK TO RAPTOR OR PRESS E NEARBY TO MOUNT'],
+      ['MOUNTED: BITE / TAIL', 'MOUNTED HIT = BITE · MOUNTED SP = TAIL SWEEP'],
+      ['MOUNTED: DISMOUNT', 'PRESS E / ACTION WHILE RIDING TO DISMOUNT'],
+      ['TRAINING DOJO KEYS', '1:WEAPON · 2:RAPTOR · 3:FOE · PHOTO IN PAUSE']
     ];
 
     leftMoves.forEach((m, i) => {
-      const y = 100 + i * 62;
-      rr(78, y, 386, 52, 8);
-      ctx.fillStyle = 'rgba(30,41,59,0.72)';
+      const y = 84 + i * 58;
+      rr(62, y, 408, 49, 8);
+      ctx.fillStyle = 'rgba(30,41,59,0.75)';
       ctx.fill();
-      ptext(m[0], 94, y + 10, 1.65, '#fde047');
-      ptext(m[1], 94, y + 32, 1.25, '#e2e8f0');
+      ptext(m[0], 76, y + 8, 1.45, '#fde047');
+      ptext(m[1], 76, y + 29, 1.05, '#e2e8f0');
     });
 
     rightMoves.forEach((m, i) => {
-      const y = 100 + i * 62;
-      rr(496, y, 386, 52, 8);
-      ctx.fillStyle = 'rgba(30,41,59,0.72)';
+      const y = 84 + i * 58;
+      rr(490, y, 408, 49, 8);
+      ctx.fillStyle = 'rgba(30,41,59,0.75)';
       ctx.fill();
-      ptext(m[0], 512, y + 10, 1.65, '#38bdf8');
-      ptext(m[1], 512, y + 32, 1.25, '#e2e8f0');
+      ptext(m[0], 504, y + 8, 1.45, '#38bdf8');
+      ptext(m[1], 504, y + 29, 1.05, '#e2e8f0');
     });
 
-    rr(W / 2 - 96, 444, 192, 42, 10);
+    rr(W / 2 - 96, 452, 192, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', W / 2, 458, 2.1, '#ffffff', 'center', false);
+    ptext('BACK', W / 2, 465, 2.0, '#ffffff', 'center', false);
   }
 
-  // Arcade Jukebox / Sound Test Room!
+  // Arcade Jukebox / Sound Test Room (8 Chiptune Tracks!)
   function drawJukebox() {
-    const Wd = R.World;
     rect(0, 0, W, H, '#070b16');
-    rr(42, 22, W - 84, H - 44, 16);
+    rr(42, 20, W - 84, H - 40, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#c084fc';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('ARCADE JUKEBOX & SOUND TEST', W / 2, 38, 3.1, '#fde047', 'center');
-    ptext('MUSIC TRACKS (CLICK TO PLAY)', 268, 82, 1.5, '#38bdf8', 'center');
-    ptext('CLASSIC SFX SAMPLES', 690, 82, 1.5, '#f97316', 'center');
+    ptext('ARCADE JUKEBOX & SOUND TEST', W / 2, 34, 3.0, '#fde047', 'center');
+    ptext('MUSIC TRACKS (CLICK TO PLAY)', 268, 76, 1.4, '#38bdf8', 'center');
+    ptext('CLASSIC SFX SAMPLES', 690, 76, 1.4, '#f97316', 'center');
 
     const tracks = R.Audio.TRACK_LIST || [];
     tracks.forEach((tr, i) => {
-      const y = 106 + i * 46;
+      const y = 98 + i * 42;
       const active = R.Audio.currentTrack === tr.id;
-      rr(68, y, 400, 38, 8);
+      rr(68, y, 400, 35, 8);
       ctx.fillStyle = active ? 'rgba(88,28,135,0.88)' : 'rgba(30,41,59,0.75)';
       ctx.fill();
       ctx.strokeStyle = active ? '#fde047' : '#475569';
       ctx.lineWidth = active ? 2.5 : 1.5;
       ctx.stroke();
-      ptext((active ? '> ' : '') + (i + 1) + '. ' + tr.title, 84, y + 12, 1.45, active ? '#fde047' : '#e2e8f0');
+      ptext((active ? '> ' : '') + (i + 1) + '. ' + tr.title, 84, y + 11, 1.35, active ? '#fde047' : '#e2e8f0');
     });
 
     const sfxList = R.Audio.SFX_LIST || [];
@@ -1492,7 +1912,7 @@ window.ROOK = window.ROOK || {};
       const col = i % 2;
       const row = Math.floor(i / 2);
       const bx = 492 + col * 204;
-      const by = 106 + row * 52;
+      const by = 98 + row * 52;
       rr(bx, by, 192, 42, 8);
       ctx.fillStyle = 'rgba(30,41,59,0.82)';
       ctx.fill();
@@ -1502,27 +1922,29 @@ window.ROOK = window.ROOK || {};
       ptext(sx.label, bx + 96, by + 14, 1.4, '#fef08a', 'center');
     });
 
-    rr(280, 446, 186, 42, 10);
+    rr(280, 448, 186, 40, 10);
     ctx.fillStyle = '#dc2626';
     ctx.fill();
     ctx.strokeStyle = '#fca5a5';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('STOP MUSIC', 373, 460, 1.7, '#ffffff', 'center', false);
+    ptext('STOP MUSIC', 373, 461, 1.65, '#ffffff', 'center', false);
 
-    rr(494, 446, 186, 42, 10);
+    rr(494, 448, 186, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', 587, 460, 1.9, '#ffffff', 'center', false);
+    ptext('BACK', 587, 461, 1.85, '#ffffff', 'center', false);
   }
 
   // Lifetime Career Stats Screen!
   function drawStats() {
     const st = R.Stats ? R.Stats.load() : { totalKOs: 0, maxCombo: 0, totalDodges: 0, stagesCleared: 0, runs: 0, bestGrade: 'C', heroPicks: {} };
-    const medCount = R.Medals ? R.Medals.load().length : 0;
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 32;
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
     let favHero = 'ROOK';
     let bestPick = 0;
     Object.keys(st.heroPicks || {}).forEach((k) => {
@@ -1540,7 +1962,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('LIFETIME CAREER STATS', W / 2, 42, 3.3, '#fde047', 'center');
+    ptext('LIFETIME CAREER STATS · ' + sp + ' SP', W / 2, 42, 3.1, '#fde047', 'center');
 
     const cards = [
       ['TOTAL ENEMIES KO', String(st.totalKOs || 0), '#f97316'],
@@ -1550,7 +1972,7 @@ window.ROOK = window.ROOK || {};
       ['ARCADE RUNS PLAYED', String(st.runs || 0), '#fde047'],
       ['BEST STAGE GRADE', st.bestGrade || 'C', '#f43f5e'],
       ['FAVORITE FIGHTER', favHero, '#c084fc'],
-      ['ARCADE MEDALS', medCount + ' / 8', '#facc15']
+      ['ACHIEVEMENTS', achCount + ' / ' + achTotal, '#facc15']
     ];
 
     cards.forEach((c, i) => {
@@ -1565,7 +1987,7 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = 2;
       ctx.stroke();
       ptext(c[0], bx + 18, by + 16, 1.45, '#cbd5e1');
-      ptext(c[1], bx + 374, by + 24, 2.4, c[2], 'right');
+      ptext(c[1], bx + 374, by + 24, 2.3, c[2], 'right');
     });
 
     rr(W / 2 - 96, 446, 192, 42, 10);
@@ -1577,125 +1999,574 @@ window.ROOK = window.ROOK || {};
     ptext('BACK', W / 2, 460, 2.1, '#ffffff', 'center', false);
   }
 
-  // Settings Menu: Touch Size/Opacity, Accessibility & Desktop Key Remapping!
+  // Settings Menu: Touch, Accessibility, FPS/Quality (#50) & 8 Key Remaps!
   function drawSettings() {
     const Wd = R.World;
-    const cfg = R.Settings ? R.Settings.data : { touchScale: 1, touchOpacity: 0.9, screenShake: true, reducedFlash: false, autoCombo: false, keys: {} };
+    const cfg = R.Settings ? R.Settings.data : { touchScale: 1, touchOpacity: 0.9, screenShake: true, reducedFlash: false, autoCombo: false, showFps: false, lowQuality: 'auto', keys: {} };
 
     rect(0, 0, W, H, '#070b16');
-    rr(42, 22, W - 84, H - 44, 16);
+    rr(38, 18, W - 76, H - 36, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('SETTINGS & CONTROLS', W / 2, 38, 3.2, '#fde047', 'center');
-    ptext('TOUCH & ACCESSIBILITY (CLICK)', 266, 80, 1.4, '#38bdf8', 'center');
-    ptext('KEY REMAP (CLICK THEN PRESS KEY)', 694, 80, 1.4, '#fbbf24', 'center');
+    ptext('SETTINGS & CONTROLS', W / 2, 32, 3.0, '#fde047', 'center');
+    ptext('OPTIONS & PERFORMANCE (CLICK)', 262, 72, 1.35, '#38bdf8', 'center');
+    ptext('KEY REMAP (CLICK THEN PRESS KEY)', 696, 72, 1.35, '#fbbf24', 'center');
 
     const leftRows = [
       ['TOUCH SIZE', Math.round((cfg.touchScale || 1) * 100) + '%', '#38bdf8'],
       ['TOUCH OPACITY', Math.round((cfg.touchOpacity || 0.9) * 100) + '%', '#38bdf8'],
       ['SCREEN SHAKE', cfg.screenShake ? 'ON' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
       ['REDUCED FLASH', cfg.reducedFlash ? 'ON' : 'OFF', cfg.reducedFlash ? '#4ade80' : '#94a3b8'],
-      ['AUTO-COMBO HOLD', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8']
+      ['AUTO-COMBO HOLD', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
+      ['FPS COUNTER', cfg.showFps ? 'ON' : 'OFF', cfg.showFps ? '#4ade80' : '#94a3b8'],
+      ['GRAPHICS QUALITY', String(cfg.lowQuality || 'auto').toUpperCase(), '#facc15']
     ];
 
     leftRows.forEach((row, i) => {
-      const y = 104 + i * 60;
+      const y = 94 + i * 48;
       const focused = (Wd.settingsSel || 0) === i;
-      rr(64, y, 404, 50, 8);
+      rr(58, y, 408, 41, 8);
       ctx.fillStyle = focused ? 'rgba(51,65,85,0.92)' : 'rgba(30,41,59,0.8)';
       ctx.fill();
       ctx.strokeStyle = focused ? '#fde047' : row[2];
-      ctx.lineWidth = focused ? 2.6 : 1.8;
+      ctx.lineWidth = focused ? 2.6 : 1.6;
       ctx.stroke();
-      ptext((focused ? '> ' : '') + row[0], 82, y + 18, 1.55, focused ? '#fde047' : '#e2e8f0');
-      ptext(row[1], 450, y + 17, 1.8, row[2], 'right');
+      ptext((focused ? '> ' : '') + row[0], 74, y + 14, 1.4, focused ? '#fde047' : '#e2e8f0');
+      ptext(row[1], 450, y + 14, 1.55, row[2], 'right');
     });
 
     const keyRows = [
-      ['attack', 'ATTACK'],
+      ['attack', 'LIGHT ATTACK'],
+      ['heavy', 'HEAVY / OTG'],
       ['jump', 'JUMP'],
       ['special', 'SPECIAL'],
-      ['action', 'ACTION / THROW'],
-      ['rage', 'RAGE / SUPER']
+      ['block', 'BLOCK / PARRY'],
+      ['action', 'ACTION / MOUNT'],
+      ['rage', 'RAGE / SUPER'],
+      ['taunt', 'TAUNT (+RAGE)']
     ];
 
     keyRows.forEach((kr, i) => {
-      const y = 104 + i * 60;
+      const y = 94 + i * 42;
       const listening = Wd.remapAction === kr[0];
-      rr(492, y, 404, 50, 8);
+      rr(492, y, 410, 36, 7);
       ctx.fillStyle = listening ? 'rgba(180,83,9,0.88)' : 'rgba(30,41,59,0.8)';
       ctx.fill();
       ctx.strokeStyle = listening ? '#fde047' : '#fbbf24';
-      ctx.lineWidth = listening ? 2.8 : 1.6;
+      ctx.lineWidth = listening ? 2.6 : 1.5;
       ctx.stroke();
-      ptext(kr[1], 510, y + 18, 1.5, '#e2e8f0');
+      ptext(kr[1], 508, y + 12, 1.35, '#e2e8f0');
       const code = (cfg.keys && cfg.keys[kr[0]]) || '';
       const disp = listening ? 'PRESS KEY...' : code.replace(/^Key/, '').replace(/^Digit/, '');
-      ptext(disp, 878, y + 17, 1.65, listening ? '#fde047' : '#38bdf8', 'right');
+      ptext(disp, 886, y + 12, 1.45, listening ? '#fde047' : '#38bdf8', 'right');
     });
 
-    rr(264, 444, 210, 42, 10);
+    rr(264, 450, 210, 40, 10);
     ctx.fillStyle = '#475569';
     ctx.fill();
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('RESET DEFAULTS', 369, 458, 1.6, '#ffffff', 'center', false);
+    ptext('RESET DEFAULTS', 369, 463, 1.55, '#ffffff', 'center', false);
 
-    rr(496, 444, 192, 42, 10);
+    rr(496, 450, 192, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', 592, 458, 1.9, '#ffffff', 'center', false);
+    ptext('BACK', 592, 463, 1.85, '#ffffff', 'center', false);
   }
 
-  // 8 Arcade Achievements / Medals Showcase Screen
+  // #33 Expanded 32 Achievements Showcase (4 Pages x 8 Cards + SP Rewards!)
   function drawMedals() {
-    const unlocked = R.Medals ? R.Medals.load() : [];
+    const Wd = R.World;
+    const all = R.ACHIEVEMENT_LIST || R.MEDALS;
+    const unlocked = R.Achievements ? R.Achievements.load() : (R.Medals ? R.Medals.load() : []);
+    const perPage = 8;
+    const pages = Math.max(1, Math.ceil(all.length / perPage));
+    const page = clamp(Wd.achPage || 0, 0, pages - 1);
+    const slice = all.slice(page * perPage, page * perPage + perPage);
+
     rect(0, 0, W, H, '#070b16');
-    rr(46, 24, W - 92, H - 48, 16);
+    rr(40, 20, W - 80, H - 40, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('ARCADE MEDALS (' + unlocked.length + '/8)', W / 2, 42, 3.3, '#fde047', 'center');
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+    ptext('ACHIEVEMENTS (' + unlocked.length + '/' + all.length + ') · ' + sp + ' SP', W / 2, 36, 2.8, '#fde047', 'center');
 
-    R.MEDALS.forEach((m, i) => {
+    slice.forEach((m, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const bx = 76 + col * 412;
-      const by = 96 + row * 82;
+      const bx = 66 + col * 422;
+      const by = 88 + row * 84;
       const has = unlocked.includes(m.id);
 
-      rr(bx, by, 392, 70, 10);
+      rr(bx, by, 404, 72, 10);
       ctx.fillStyle = has ? 'rgba(30,58,138,0.68)' : 'rgba(15,23,42,0.85)';
       ctx.fill();
       ctx.strokeStyle = has ? m.color : '#334155';
       ctx.lineWidth = has ? 2.5 : 1.5;
       ctx.stroke();
 
-      ocirc(bx + 36, by + 35, 20, has ? m.color : '#1e293b', has ? '#fde047' : '#475569');
-      ptext(has ? '*' : '?', bx + 36, by + 26, 2.5, has ? '#090d16' : '#64748b', 'center', false);
+      ocirc(bx + 32, by + 36, 18, has ? m.color : '#1e293b', has ? '#fde047' : '#475569');
+      ptext(has ? '*' : '?', bx + 32, by + 28, 2.2, has ? '#090d16' : '#64748b', 'center', false);
 
-      ptext(m.name, bx + 70, by + 16, 1.7, has ? m.color : '#64748b');
-      ptext(m.desc, bx + 70, by + 42, 1.2, has ? '#e2e8f0' : '#475569');
+      ptext(m.name, bx + 62, by + 13, 1.5, has ? m.color : '#94a3b8');
+      if (m.reward) ptext(m.reward, bx + 392, by + 13, 1.2, has ? '#4ade80' : '#facc15', 'right');
+      ptext(m.desc, bx + 62, by + 40, 1.15, has ? '#e2e8f0' : '#64748b');
     });
 
-    rr(W / 2 - 96, 446, 192, 42, 10);
+    // Pagination + Back buttons
+    rr(140, 444, 150, 40, 10);
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('< PREV', 215, 457, 1.65, '#ffffff', 'center', false);
+
+    ptext('PAGE ' + (page + 1) + ' / ' + pages, 360, 457, 1.55, '#fde047', 'center');
+
+    rr(424, 444, 150, 40, 10);
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('NEXT >', 499, 457, 1.65, '#ffffff', 'center', false);
+
+    rr(620, 444, 200, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', W / 2, 460, 2.1, '#ffffff', 'center', false);
+    ptext('BACK', 720, 457, 1.9, '#ffffff', 'center', false);
+  }
+
+  // #47 CHALLENGES HUB SCREEN (Daily Run, Friend Challenge Links, Randomizer Seed, Achievements!)
+  function drawChallengesHub() {
+    const Wd = R.World;
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const daily = R.Daily || { dateKey: 'TODAY', mod: { name: 'HYPER RUSH', desc: 'FAST ARCADE CHALLENGE' } };
+    const seed = R.Randomizer ? R.Randomizer.seed : 'DINO77';
+    const activeCh = R.Challenge && R.Challenge.active;
+
+    rect(0, 0, W, H, '#070b16');
+    rr(42, 20, W - 84, H - 40, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('CHALLENGES & SEED HUB', W / 2, 36, 3.2, '#fde047', 'center');
+
+    const cards = [
+      {
+        title: 'DAILY CHALLENGE (' + daily.dateKey + ')',
+        sub: daily.mod.name + ' · ' + (daily.mod.desc || 'DAILY SEED'),
+        btn: 'PLAY DAILY RUN >',
+        col: '#f43f5e'
+      },
+      {
+        title: 'RANDOMIZER SEED #' + seed,
+        sub: 'SCRAMBLED FOES, WEAPONS & MUSIC · CLICK TO PLAY',
+        btn: 'PLAY RANDOMIZER >',
+        col: '#c084fc'
+      },
+      {
+        title: activeCh ? 'FRIEND TARGET: ' + activeCh.name + ' (' + activeCh.score + ')' : 'FRIEND CHALLENGE LINK',
+        sub: activeCh ? (activeCh.beaten ? 'BEATEN! SHARE YOUR OWN NEW SCORE!' : 'BEAT THIS SCORE IN ANY MODE!') : 'COPY A SERVERLESS LINK WITH YOUR HIGH SCORE!',
+        btn: Wd.copyMsgT > 0 ? 'LINK COPIED!' : 'COPY FRIEND LINK',
+        col: '#facc15'
+      },
+      {
+        title: 'ACHIEVEMENTS & REWARDS (' + achCount + '/32)',
+        sub: 'EARN SKILL POINTS (SP) & UNLOCK 5TH HERO KAI!',
+        btn: 'OPEN ACHIEVEMENTS >',
+        col: '#4ade80'
+      }
+    ];
+
+    cards.forEach((c, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const bx = 68 + col * 422;
+      const by = 92 + row * 162;
+      const sel = (Wd.chalSel || 0) === i;
+      rr(bx, by, 402, 144, 12);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.85)' : 'rgba(30,41,59,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : c.col;
+      ctx.lineWidth = sel ? 3.5 : 2;
+      ctx.stroke();
+
+      ptext(c.title, bx + 201, by + 22, 1.45, c.col, 'center');
+      ptext(c.sub, bx + 201, by + 56, 1.05, '#e2e8f0', 'center');
+
+      rr(bx + 56, by + 92, 290, 34, 8);
+      ctx.fillStyle = c.col;
+      ctx.fill();
+      ptext(c.btn, bx + 201, by + 102, 1.35, '#090d16', 'center', false);
+    });
+
+    // Reroll Seed + Copy Seed + Back
+    rr(140, 444, 210, 40, 10);
+    ctx.fillStyle = '#7e22ce';
+    ctx.fill();
+    ctx.strokeStyle = '#e9d5ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('REROLL SEED', 245, 457, 1.55, '#ffffff', 'center', false);
+
+    rr(376, 444, 210, 40, 10);
+    ctx.fillStyle = '#d97706';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('COPY SEED LINK', 481, 457, 1.5, '#ffffff', 'center', false);
+
+    rr(614, 444, 200, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', 714, 457, 1.9, '#ffffff', 'center', false);
+  }
+
+  // #28 PERMANENT HERO SKILL TREE SCREEN!
+  function drawSkillTree() {
+    const Wd = R.World;
+    const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+    const data = R.SkillTree ? R.SkillTree.load() : { sp: 0 };
+    const levels = R.SkillTree ? R.SkillTree.getHeroLevels(hero.id) : { vitality: 0, power: 0, rage: 0, guard: 0 };
+
+    rect(0, 0, W, H, '#070b16');
+    rr(42, 20, W - 84, H - 40, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('HERO SKILL TREE · ' + hero.name, W / 2, 34, 3.0, '#fde047', 'center');
+    ptext('AVAILABLE SKILL POINTS: ' + data.sp + ' SP   (EARNED BY CLEARS & ACHIEVEMENTS)', W / 2, 74, 1.35, '#4ade80', 'center');
+
+    // Hero switch tabs
+    R.HEROES.forEach((h, i) => {
+      const tx = 80 + i * 164;
+      const active = i === Wd.heroIdx;
+      rr(tx, 100, 152, 34, 8);
+      ctx.fillStyle = active ? '#1d4ed8' : 'rgba(30,41,59,0.85)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#fde047' : '#475569';
+      ctx.lineWidth = active ? 2.5 : 1.5;
+      ctx.stroke();
+      ptext(h.name, tx + 76, 111, 1.35, active ? '#fde047' : '#cbd5e1', 'center');
+    });
+
+    (R.SKILL_DEFS || []).forEach((sk, i) => {
+      const bx = 76 + i * 206;
+      const by = 158;
+      const lv = levels[sk.id] || 0;
+      const maxed = lv >= sk.maxLv;
+      const cost = maxed ? 0 : sk.cost[lv];
+      const canBuy = !maxed && data.sp >= cost;
+      const sel = (Wd.skillSel || 0) === i;
+
+      rr(bx, by, 192, 250, 12);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.88)' : 'rgba(30,41,59,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : sk.color;
+      ctx.lineWidth = sel ? 3.5 : 2;
+      ctx.stroke();
+
+      ptext(sk.name, bx + 96, by + 22, 1.6, sk.color, 'center');
+      ptext(sk.desc, bx + 96, by + 56, 1.05, '#e2e8f0', 'center');
+
+      // Level pips
+      for (let p = 0; p < sk.maxLv; p++) {
+        orect(bx + 32 + p * 46, by + 102, 36, 18, p < lv ? sk.color : '#0f172a', '#fde047');
+      }
+      ptext('LV ' + lv + ' / ' + sk.maxLv, bx + 96, by + 136, 1.6, '#ffffff', 'center');
+
+      rr(bx + 24, by + 188, 144, 38, 8);
+      ctx.fillStyle = maxed ? '#475569' : canBuy ? '#16a34a' : '#7f1d1d';
+      ctx.fill();
+      ptext(maxed ? 'MAXED' : 'UPGRADE (' + cost + 'SP)', bx + 96, by + 201, 1.25, '#ffffff', 'center', false);
+    });
+
+    rr(W / 2 - 96, 444, 192, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 457, 2.0, '#ffffff', 'center', false);
+  }
+
+  // #29 CHARM / LOADOUT SCREEN (Equip 2 of 8 Perks before a Run!)
+  function drawCharms() {
+    const Wd = R.World;
+    const equipped = R.CharmLoadout ? R.CharmLoadout.load() : [];
+
+    rect(0, 0, W, H, '#070b16');
+    rr(42, 20, W - 84, H - 40, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('CHARM LOADOUT (' + equipped.length + '/2 EQUIPPED)', W / 2, 36, 3.0, '#fde047', 'center');
+    ptext('CLICK ANY CHARM TO EQUIP OR UNEQUIP (ACTIVE IN ALL RUNS)', W / 2, 74, 1.25, '#94a3b8', 'center');
+
+    (R.CHARMS || []).forEach((ch, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const bx = 66 + col * 422;
+      const by = 100 + row * 82;
+      const on = equipped.includes(ch.id);
+      const sel = (Wd.charmSel || 0) === i;
+
+      rr(bx, by, 404, 70, 10);
+      ctx.fillStyle = on ? 'rgba(22,101,52,0.72)' : sel ? 'rgba(30,58,138,0.72)' : 'rgba(30,41,59,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = on ? '#4ade80' : sel ? '#fde047' : ch.color;
+      ctx.lineWidth = on || sel ? 3 : 1.6;
+      ctx.stroke();
+
+      ocirc(bx + 32, by + 35, 16, ch.color, on ? '#ffffff' : '#090d16');
+      ptext(on ? 'ON' : '+', bx + 32, by + 29, 1.35, '#090d16', 'center', false);
+      ptext(ch.name, bx + 62, by + 14, 1.55, ch.color);
+      ptext(ch.desc, bx + 62, by + 40, 1.15, '#e2e8f0');
+      if (on) ptext('EQUIPPED', bx + 390, by + 14, 1.2, '#4ade80', 'right');
+    });
+
+    rr(W / 2 - 96, 444, 192, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 457, 2.0, '#ffffff', 'center', false);
+  }
+
+  // #30 CUSTOM COSTUME PALETTE EDITOR PER HERO!
+  function drawPaletteEditor() {
+    const Wd = R.World;
+    const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+    const pal = R.getHeroPalette ? R.getHeroPalette(hero, 3) : hero.palette; // index 3 = CUSTOM skin
+    const slots = [
+      { key: 'jacket', label: 'JACKET' },
+      { key: 'shirt', label: 'SHIRT' },
+      { key: 'pants', label: 'PANTS' },
+      { key: 'accent', label: 'ACCENT' },
+      { key: 'hair', label: 'HAIR / CAP' }
+    ];
+
+    rect(0, 0, W, H, '#070b16');
+    rr(42, 20, W - 84, H - 40, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('CUSTOM PALETTE STUDIO · ' + hero.name, W / 2, 34, 2.9, '#fde047', 'center');
+
+    // Hero tabs
+    R.HEROES.forEach((h, i) => {
+      const tx = 80 + i * 164;
+      const active = i === Wd.heroIdx;
+      rr(tx, 76, 152, 32, 8);
+      ctx.fillStyle = active ? '#7e22ce' : 'rgba(30,41,59,0.85)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#fde047' : '#475569';
+      ctx.lineWidth = active ? 2.5 : 1.5;
+      ctx.stroke();
+      ptext(h.name, tx + 76, 86, 1.3, active ? '#fde047' : '#cbd5e1', 'center');
+    });
+
+    // Live Animated Preview Stage on Left
+    rr(72, 126, 250, 294, 12);
+    ctx.fillStyle = 'rgba(9,13,26,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#e879f9';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(197, 340);
+    shadow(0, 6, 36, 0.5);
+    drawFighterBody(pal, { anim: Wd.time * 8, state: 'walk', scale: 1.85, flash: 0 });
+    ctx.restore();
+    ptext('EQUIPS ON CUSTOM SKIN', 197, 392, 1.15, '#c084fc', 'center');
+
+    // Slot Selector on Right-Top
+    slots.forEach((sl, i) => {
+      const sy = 128 + i * 44;
+      const active = (Wd.palSlot || 0) === i;
+      rr(350, sy, 230, 36, 8);
+      ctx.fillStyle = active ? 'rgba(88,28,135,0.88)' : 'rgba(30,41,59,0.82)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#fde047' : '#475569';
+      ctx.lineWidth = active ? 2.5 : 1.5;
+      ctx.stroke();
+      orect(364, sy + 8, 24, 20, pal[sl.key] || '#ffffff', '#ffffff');
+      ptext(sl.label, 400, sy + 12, 1.35, active ? '#fde047' : '#e2e8f0');
+    });
+
+    // 12 Color Swatches Grid
+    ptext('PICK COLOR', 740, 130, 1.4, '#38bdf8', 'center');
+    (R.PALETTE_SWATCHES || []).forEach((col, i) => {
+      const c = i % 4;
+      const r = Math.floor(i / 4);
+      const sx = 608 + c * 68;
+      const sy = 160 + r * 68;
+      orect(sx, sy, 54, 54, col, '#fde047');
+    });
+
+    rr(240, 444, 210, 40, 10);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('RESET HERO', 345, 457, 1.6, '#ffffff', 'center', false);
+
+    rr(496, 444, 210, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('USE & BACK', 601, 457, 1.7, '#ffffff', 'center', false);
+  }
+
+  // #34 COLLECTIBLE LORE CARDS & DINOSAUR ENCYCLOPEDIA (CODEX)!
+  function drawCodex() {
+    const Wd = R.World;
+    const tab = Wd.codexTab || 0; // 0 = LORE CARDS, 1 = DINO CODEX
+    const ownedLore = R.Codex ? R.Codex.loadLore() : [];
+    const seenDinos = R.Codex ? R.Codex.loadSeen() : [];
+
+    rect(0, 0, W, H, '#070b16');
+    rr(42, 20, W - 84, H - 40, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('LORE ARCHIVE & DINO ENCYCLOPEDIA', W / 2, 34, 2.8, '#fde047', 'center');
+
+    // Tabs
+    rr(180, 74, 280, 34, 8);
+    ctx.fillStyle = tab === 0 ? '#0284c7' : '#1e293b';
+    ctx.fill();
+    ctx.strokeStyle = tab === 0 ? '#fde047' : '#475569';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('LORE CARDS (' + ownedLore.length + '/12)', 320, 85, 1.35, '#ffffff', 'center', false);
+
+    rr(500, 74, 280, 34, 8);
+    ctx.fillStyle = tab === 1 ? '#16a34a' : '#1e293b';
+    ctx.fill();
+    ctx.strokeStyle = tab === 1 ? '#fde047' : '#475569';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('DINO CODEX (' + seenDinos.length + '/10)', 640, 85, 1.35, '#ffffff', 'center', false);
+
+    const list = tab === 0 ? (R.LORE_CARDS || []) : (R.DINO_CODEX || []);
+    const sel = clamp(Wd.codexSel || 0, 0, Math.max(0, list.length - 1));
+
+    // Left scrollable/grid list (2 columns x 6 rows)
+    list.forEach((item, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const bx = 64 + col * 212;
+      const by = 122 + row * 48;
+      const unlocked = tab === 0 ? ownedLore.includes(item.id) : (seenDinos.includes(item.id) || i < 3);
+      const active = i === sel;
+      rr(bx, by, 202, 41, 7);
+      ctx.fillStyle = active ? 'rgba(30,58,138,0.92)' : 'rgba(30,41,59,0.78)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#fde047' : unlocked ? '#38bdf8' : '#334155';
+      ctx.lineWidth = active ? 2.5 : 1.4;
+      ctx.stroke();
+      const label = unlocked ? (item.title || item.name) : '??? LOCKED ???';
+      ptext(label.slice(0, 17), bx + 10, by + 14, 1.15, active ? '#fde047' : unlocked ? '#e2e8f0' : '#64748b');
+    });
+
+    // Right Detail Panel
+    const cur = list[sel];
+    rr(500, 122, 396, 294, 12);
+    ctx.fillStyle = 'rgba(9,13,26,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    if (cur) {
+      const unlocked = tab === 0 ? ownedLore.includes(cur.id) : (seenDinos.includes(cur.id) || sel < 3);
+      if (!unlocked) {
+        ptext('ENCRYPTED DATA', 698, 224, 2.0, '#64748b', 'center');
+        ptext(tab === 0 ? 'COLLECT LORE CARDS IN STAGES' : 'ENCOUNTER IN BATTLE TO SCAN', 698, 266, 1.15, '#94a3b8', 'center');
+      } else if (tab === 0) {
+        ptext(cur.tag, 698, 146, 1.35, '#38bdf8', 'center');
+        ptext(cur.title, 698, 176, 1.9, '#fde047', 'center');
+        const words = cur.text.split(' ');
+        let line = '';
+        let ly = 228;
+        words.forEach((w) => {
+          if ((line + ' ' + w).length > 29) {
+            ptext(line.trim(), 522, ly, 1.25, '#e2e8f0');
+            line = w;
+            ly += 24;
+          } else {
+            line += ' ' + w;
+          }
+        });
+        if (line.trim()) ptext(line.trim(), 522, ly, 1.25, '#e2e8f0');
+      } else {
+        ptext(cur.kind + ' · HP ' + cur.hp, 698, 144, 1.35, '#4ade80', 'center');
+        ptext(cur.name, 698, 174, 2.0, '#fde047', 'center');
+        ptext('WEAKNESS: ' + cur.weak, 698, 212, 1.25, '#f97316', 'center');
+        const words = cur.desc.split(' ');
+        let line = '';
+        let ly = 252;
+        words.forEach((w) => {
+          if ((line + ' ' + w).length > 29) {
+            ptext(line.trim(), 522, ly, 1.25, '#e2e8f0');
+            line = w;
+            ly += 24;
+          } else {
+            line += ' ' + w;
+          }
+        });
+        if (line.trim()) ptext(line.trim(), 522, ly, 1.25, '#e2e8f0');
+      }
+    }
+
+    rr(W / 2 - 96, 444, 192, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 457, 2.0, '#ffffff', 'center', false);
   }
 
   function drawMedalToasts() {
@@ -1753,24 +2624,48 @@ window.ROOK = window.ROOK || {};
     }
   }
 
-  // Title Screen v6.0.0 with 5 Clean Bottom Action Buttons!
+  // #45 Animated Title Screen (Logo Slam + Playable Attract-Mode Fight + #47 Challenges Hub!)
   function drawTitle() {
     const Wd = R.World;
-    const cycle = Wd.titleIdle % 16;
-    drawDowntownBG(Wd.time * 36, Wd.time, (Math.sin(Wd.time * 0.25) + 1) * 0.45);
-    drawCadillac({ x: 250, z: 455, y: 0, boostT: 0, invuln: 0, hurtT: 0 }, R.HEROES[0], Wd.time);
-    ctx.save();
-    ctx.translate(720, 462);
-    ctx.scale(-1, 1);
-    drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: Wd.time * 7, state: 'approach', flash: 0 });
-    ctx.restore();
+    const cycle = Wd.titleIdle % 18;
+    drawDowntownBG(Wd.time * 42, Wd.time, (Math.sin(Wd.time * 0.25) + 1) * 0.45);
+    drawForegroundAndReflections(Wd.time * 42, Wd.time, 'downtown', 'rain');
 
-    ctx.fillStyle = 'rgba(4,7,18,0.44)';
+    // #45 Live Playable Attract-Mode Fight behind the Title Menu!
+    const at = Wd.attract;
+    if (at && at.hero) {
+      shadow(at.hero.x, at.hero.z + 4, 24, 0.45);
+      ctx.save();
+      ctx.translate(at.hero.x, at.hero.z);
+      ctx.scale(at.hero.facing, 1);
+      drawFighterBody(R.HEROES[0].palette, { anim: at.hero.anim, state: at.hero.state, comboStep: 2, scale: 1.04, flash: 0 });
+      ctx.restore();
+      for (const f of at.foes || []) {
+        shadow(f.x, f.z + 4, 24, 0.42);
+        ctx.save();
+        ctx.translate(f.x, f.z);
+        ctx.scale(f.facing, 1);
+        if (f.type === 'raptor') drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: f.anim, state: 'approach', flash: f.flash });
+        else drawFighterBody(R.ENEMY_TYPES.punk.colors, { anim: f.anim, state: 'walk', scale: 1.0, flash: f.flash });
+        ctx.restore();
+      }
+      for (const sp of at.sparks || []) {
+        const a = clamp(1 - sp.t / sp.life, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ocirc(sp.x, sp.y, 16 * a + 4, '#fde047', '#f97316');
+        ctx.restore();
+      }
+    } else {
+      drawCadillac({ x: 250, z: 455, y: 0, boostT: 0, invuln: 0, hurtT: 0 }, R.HEROES[0], Wd.time);
+    }
+
+    ctx.fillStyle = 'rgba(4,7,18,0.42)';
     ctx.fillRect(0, 0, W, H);
 
     if (R.Challenge && R.Challenge.active) {
       const ch = R.Challenge.active;
-      rr(W / 2 - 255, 8, 510, 28, 8);
+      rr(W / 2 - 255, 6, 510, 26, 8);
       ctx.fillStyle = ch.beaten ? 'rgba(22,163,74,0.92)' : 'rgba(180,83,9,0.94)';
       ctx.fill();
       ctx.strokeStyle = '#fde047';
@@ -1779,94 +2674,122 @@ window.ROOK = window.ROOK || {};
       const chTxt = ch.beaten
         ? 'CHALLENGE BEATEN! YOU BEAT ' + ch.name + ' (' + ch.score + ')'
         : 'FRIEND CHALLENGE: BEAT ' + ch.name + ' SCORE ' + ch.score + '!';
-      ptext(chTxt, W / 2, 16, 1.4, '#ffffff', 'center', false);
+      ptext(chTxt, W / 2, 13, 1.35, '#ffffff', 'center', false);
     }
 
-    if (cycle >= 6 && cycle < 11) {
-      rr(165, 58, W - 330, 320, 14);
+    if (cycle >= 8 && cycle < 13) {
+      rr(165, 44, W - 330, 310, 14);
       ctx.fillStyle = 'rgba(6,10,24,0.9)';
       ctx.fill();
       ctx.strokeStyle = '#fde047';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ptext('ARCADE ATTRACT · TOP FIGHTERS', W / 2, 82, 2.1, '#38bdf8', 'center');
-      drawLeaderboardTable(W / 2, 128, 7);
-    } else if (cycle >= 11) {
-      rr(90, 56, W - 180, 324, 14);
+      ptext('ARCADE ATTRACT · TOP FIGHTERS', W / 2, 66, 2.0, '#38bdf8', 'center');
+      drawLeaderboardTable(W / 2, 110, 7);
+    } else if (cycle >= 13) {
+      rr(72, 44, W - 144, 310, 14);
       ctx.fillStyle = 'rgba(6,10,24,0.9)';
       ctx.fill();
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 2.5;
       ctx.stroke();
-      ptext('WANTED: SYNDICATE BOSSES', W / 2, 80, 2.5, '#f87171', 'center');
+      ptext('WANTED: SYNDICATE BOSSES', W / 2, 66, 2.4, '#f87171', 'center');
       const bosses = [
-        { type: 'boss_vice', x: 205, label: 'VICE' },
-        { type: 'boss_conductor', x: 390, label: 'CONDUCTOR' },
-        { type: 'boss_rex', x: 575, label: 'REX-MECH' },
-        { type: 'boss_fessenden', x: 760, label: 'FESSENDEN' }
+        { type: 'boss_vice', x: 185, label: 'VICE' },
+        { type: 'boss_rex', x: 380, label: 'REX-MECH' },
+        { type: 'boss_fessenden', x: 575, label: 'FESSENDEN' },
+        { type: 'boss_apex', x: 770, label: 'APEX-REX' }
       ];
       bosses.forEach((b) => {
         ctx.save();
-        ctx.translate(b.x, 286);
-        if (b.type === 'boss_rex') {
-          ctx.scale(-0.72, 0.72);
-          drawDinosaur({ type: 'boss_rex', def: R.ENEMY_TYPES.boss_rex, anim: Wd.time * 5, state: 'approach', flash: 0 });
+        ctx.translate(b.x, 266);
+        if (b.type === 'boss_rex' || b.type === 'boss_apex') {
+          ctx.scale(-0.68, 0.68);
+          drawDinosaur({ type: b.type, def: R.ENEMY_TYPES[b.type], anim: Wd.time * 5, state: 'approach', flash: 0 });
         } else if (b.type === 'boss_fessenden' && R.Sprites && R.Sprites.drawFessenden) {
-          ctx.scale(0.86, 0.86);
+          ctx.scale(0.84, 0.84);
           R.Sprites.drawFessenden(ctx, { type: 'boss_fessenden', def: R.ENEMY_TYPES.boss_fessenden, anim: Wd.time * 4, state: 'idle', flash: 0, mutated: false }, ptext);
         } else {
           const def = R.ENEMY_TYPES[b.type];
-          drawFighterBody(def.colors, { anim: Wd.time * 4, state: 'idle', scale: 0.92, flash: 0, isBoss: true, isFlamer: !!def.flamer });
+          drawFighterBody(def.colors, { anim: Wd.time * 4, state: 'idle', scale: 0.9, flash: 0, isBoss: true });
         }
         ctx.restore();
-        ptext(b.label, b.x, 314, 1.6, '#fde047', 'center');
+        ptext(b.label, b.x, 294, 1.5, '#fde047', 'center');
       });
     } else {
-      rr(72, 44, W - 144, 152, 14);
-      ctx.fillStyle = 'rgba(6,10,24,0.84)';
+      // #45 Animated Logo Slam entrance!
+      const slam = Wd.titleSlamT || 0;
+      const logoScale = 1 + slam * 0.55;
+      const logoYOff = -slam * 90;
+      ctx.save();
+      ctx.translate(W / 2, 114 + logoYOff);
+      ctx.scale(logoScale, logoScale);
+      rr(-412, -74, 824, 148, 14);
+      ctx.fillStyle = 'rgba(6,10,24,0.86)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(253,224,71,0.65)';
+      ctx.strokeStyle = 'rgba(253,224,71,0.72)';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ptext('ROOK: DINO STREETS', W / 2, 62, 6.0, '#fde047', 'center');
-      ptext('HYPER v6.0 · 7 STAGES · DAILY RUN · DOJO · SUPERS', W / 2, 122, 1.65, '#38bdf8', 'center');
-      ptext('AIR JUGGLES · STYLE RANKS · VOLCANO LAB · JUKEBOX', W / 2, 158, 1.35, '#e2e8f0', 'center');
+      ptext('ROOK: DINO STREETS', 0, -56, 5.9, '#fde047', 'center');
+      ptext('ULTIMATE v7.0 · 5 HEROES · 9 STAGES · 8 MODES', 0, 2, 1.65, '#38bdf8', 'center');
+      ptext('PARRY · SKILL TREE · CHARMS · CLASH QTE · ZOO EX', 0, 36, 1.35, '#e2e8f0', 'center');
+      ctx.restore();
     }
 
     if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-      ptext('PRESS ENTER OR TAP TO START', W / 2, 404, 3.0, '#fbbf24', 'center');
+      ptext('PRESS ENTER OR TAP TO START', W / 2, 372, 2.8, '#fbbf24', 'center');
     }
 
-    // 5 Clean Bottom Utility Buttons!
-    const medCount = R.Medals ? R.Medals.load().length : 0;
-    const btns = [
-      { x: 34, w: 156, label: 'MOVES', col: '#38bdf8' },
-      { x: 206, w: 164, label: 'MEDALS ' + medCount + '/8', col: '#fde047' },
-      { x: 386, w: 164, label: 'JUKEBOX', col: '#c084fc' },
-      { x: 566, w: 164, label: 'STATS', col: '#4ade80' },
-      { x: 746, w: 180, label: 'SETTINGS', col: '#22d3ee' }
+    // Two clean rows of 4 Title Utility Buttons (zero overlap! #47 CHALLENGES HUB prominent!)
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+    const row1 = [
+      { x: 40, w: 210, label: 'CHALLENGES', col: '#facc15' },
+      { x: 264, w: 210, label: 'SKILLS (' + sp + 'SP)', col: '#4ade80' },
+      { x: 488, w: 210, label: 'PALETTE', col: '#e879f9' },
+      { x: 712, w: 208, label: 'CODEX & LORE', col: '#38bdf8' }
     ];
-    btns.forEach((b) => {
-      rr(b.x, 448, b.w, 34, 8);
+    const row2 = [
+      { x: 40, w: 210, label: 'MOVES', col: '#fbbf24' },
+      { x: 264, w: 210, label: 'ACHIEV (' + achCount + '/32)', col: '#fde047' },
+      { x: 488, w: 210, label: 'JUKEBOX', col: '#c084fc' },
+      { x: 712, w: 208, label: 'SETTINGS', col: '#22d3ee' }
+    ];
+    row1.forEach((b) => {
+      rr(b.x, 412, b.w, 34, 8);
       ctx.fillStyle = 'rgba(15,23,42,0.92)';
       ctx.fill();
       ctx.strokeStyle = b.col;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptext(b.label, b.x + b.w / 2, 459, 1.35, b.col, 'center');
+      ptext(b.label, b.x + b.w / 2, 423, 1.35, b.col, 'center');
+    });
+    row2.forEach((b) => {
+      rr(b.x, 454, b.w, 34, 8);
+      ctx.fillStyle = 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = b.col;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ptext(b.label, b.x + b.w / 2, 465, 1.3, b.col, 'center');
     });
 
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     if (champ) {
-      ptext('TOP CHAMPION: ' + champ.name + ' · ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ')', W / 2, 500, 1.65, '#f59e0b', 'center');
+      ptext('TOP CHAMPION: ' + champ.name + ' · ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ')', W / 2, 502, 1.45, '#f59e0b', 'center');
     }
   }
 
-  // 4-Hero Character Select + Skin Selector + 5 Modes / Difficulty / 7 Stages!
+  // 5-Hero Character Select + Charms + Skills + NG+ + Skin + 8 Modes / 9 Stages!
   function drawCharSelect() {
     const Wd = R.World;
     const cyberUnlocked = R.Unlocks.isCyberUnlocked();
+    const kaiUnlocked = R.Progress ? R.Progress.isKaiUnlocked() : false;
+    const cleared = R.Progress ? R.Progress.hasClearedGame() : false;
+    const eqCharms = R.CharmLoadout ? R.CharmLoadout.load().length : 0;
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+
     rect(0, 0, W, H, '#080e1d');
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#172554');
@@ -1874,32 +2797,56 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ptext('SELECT FIGHTER & MODE', 36, 22, 3.0, '#fde047');
-    ptext('LEFT/RIGHT: HERO · ENTER OR DOUBLE-TAP CARD: FIGHT', 36, 56, 1.35, '#94a3b8');
+    ptext('SELECT FIGHTER', 28, 18, 2.7, '#fde047');
+    ptext('LEFT/RIGHT: HERO · ENTER OR DOUBLE-TAP: FIGHT', 28, 50, 1.2, '#94a3b8');
 
-    // Clickable Unlockable Skin Palette Pill (Top-Right!)
+    // Top-Right Quick Action Pills: CHARMS, SKILLS, NG+, SKIN
+    rr(424, 16, 128, 36, 8);
+    ctx.fillStyle = 'rgba(15,23,42,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('CHARMS ' + eqCharms + '/2', 488, 28, 1.15, '#fdba74', 'center');
+
+    rr(560, 16, 118, 36, 8);
+    ctx.fillStyle = 'rgba(15,23,42,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('SKILLS ' + sp, 619, 28, 1.15, '#86efac', 'center');
+
+    rr(686, 16, 92, 36, 8);
+    ctx.fillStyle = Wd.ngPlus ? '#991b1b' : 'rgba(15,23,42,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = cleared ? (Wd.ngPlus ? '#fde047' : '#f87171') : '#334155';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext(Wd.ngPlus ? 'NG+ ON' : 'NG+ OFF', 732, 28, 1.15, cleared ? '#fde047' : '#64748b', 'center');
+
     const skin = (R.SKIN_PRESETS && R.SKIN_PRESETS[Wd.skinIdx]) || { name: 'CLASSIC', reqMedals: 0 };
     const skinUnlocked = R.isSkinUnlocked ? R.isSkinUnlocked(Wd.skinIdx) : true;
-    rr(680, 18, 246, 38, 8);
+    rr(786, 16, 146, 36, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = skinUnlocked ? '#c084fc' : '#64748b';
     ctx.lineWidth = 2;
     ctx.stroke();
-    const skinText = skinUnlocked ? 'SKIN: ' + skin.name : 'SKIN: ' + skin.name + ' (' + skin.reqMedals + 'M)';
-    ptext(skinText, 803, 31, skinUnlocked ? 1.45 : 1.2, skinUnlocked ? '#e9d5ff' : '#94a3b8', 'center');
+    ptext('SKIN:' + skin.name, 859, 28, 1.15, skinUnlocked ? '#e9d5ff' : '#94a3b8', 'center');
 
-    const cardW = 212;
-    const gap = 16;
-    const startX = (W - (cardW * 4 + gap * 3)) / 2;
+    // 5 Hero Cards neatly centered across 960px (5*172 + 4*10 = 900px)
+    const cardW = 172;
+    const gap = 10;
+    const startX = (W - (cardW * R.HEROES.length + gap * (R.HEROES.length - 1))) / 2;
 
     R.HEROES.forEach((h, i) => {
       const cx = startX + i * (cardW + gap);
-      const cy = 88;
-      const locked = h.secret && !cyberUnlocked;
+      const cy = 78;
+      const locked = (h.secret && !cyberUnlocked) || (h.secretKai && !kaiUnlocked);
       const sel = i === Wd.heroIdx;
       const pal = R.getHeroPalette ? R.getHeroPalette(h, Wd.skinIdx) : h.palette;
-      rr(cx, cy, cardW, 316, 12);
+      rr(cx, cy, cardW, 322, 12);
       ctx.fillStyle = locked ? 'rgba(9,13,26,0.92)' : sel ? 'rgba(30,58,138,0.88)' : 'rgba(15,23,42,0.84)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : locked ? '#334155' : 'rgba(148,163,184,0.34)';
@@ -1907,79 +2854,83 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ctx.save();
-      ctx.translate(cx + cardW / 2, cy + 150);
-      shadow(0, 4, 24, 0.45);
+      ctx.translate(cx + cardW / 2, cy + 146);
+      shadow(0, 4, 22, 0.45);
       if (locked) ctx.globalAlpha = 0.25;
       drawFighterBody(pal, {
         anim: Wd.time * (sel && !locked ? 10 : 3),
         state: sel && !locked ? 'walk' : 'idle',
-        scale: 1.32,
+        scale: 1.24,
         flash: 0
       });
       ctx.restore();
 
       if (locked) {
-        ptext('LOCKED', cx + cardW / 2, cy + 104, 2.6, '#f87171', 'center');
-        ptext('CYBER-ROOK', cx + cardW / 2, cy + 178, 2.1, '#64748b', 'center');
-        ptext('CLEAR GAME OR', cx + cardW / 2, cy + 216, 1.35, '#94a3b8', 'center');
-        ptext('15,000 SCORE', cx + cardW / 2, cy + 236, 1.5, '#fde047', 'center');
-        ptext('TO UNLOCK', cx + cardW / 2, cy + 258, 1.35, '#94a3b8', 'center');
+        ptext('LOCKED', cx + cardW / 2, cy + 104, 2.2, '#f87171', 'center');
+        ptext(h.name, cx + cardW / 2, cy + 174, 1.7, '#64748b', 'center');
+        ptext(h.secretKai ? '6 ACHIEVEMENTS' : 'CLEAR GAME OR', cx + cardW / 2, cy + 212, 1.1, '#94a3b8', 'center');
+        ptext(h.secretKai ? 'OR SECRET BOSS' : '15,000 SCORE', cx + cardW / 2, cy + 232, 1.15, '#fde047', 'center');
+        ptext('TO UNLOCK', cx + cardW / 2, cy + 254, 1.1, '#94a3b8', 'center');
       } else {
-        ptext(h.name, cx + cardW / 2, cy + 172, 2.35, sel ? '#fde047' : '#ffffff', 'center');
-        ptext(h.title, cx + cardW / 2, cy + 202, 1.25, pal.accent, 'center');
+        ptext(h.name, cx + cardW / 2, cy + 168, 1.85, sel ? '#fde047' : '#ffffff', 'center');
+        ptext(h.title, cx + cardW / 2, cy + 196, 1.05, pal.accent, 'center');
         const labels = [
           ['SPD', h.stats.speed, '#38bdf8'],
           ['PWR', h.stats.power, '#f97316'],
           ['TEC', h.stats.tech, '#4ade80']
         ];
         labels.forEach((row, rIdx) => {
-          const sy = cy + 230 + rIdx * 22;
-          ptext(row[0], cx + 16, sy, 1.35, '#cbd5e1');
-          for (let b = 0; b < 5; b++) rect(cx + 62 + b * 27, sy, 22, 10, b < row[1] ? row[2] : '#1e293b');
+          const sy = cy + 226 + rIdx * 22;
+          ptext(row[0], cx + 12, sy, 1.2, '#cbd5e1');
+          for (let b = 0; b < 5; b++) rect(cx + 52 + b * 22, sy, 18, 10, b < row[1] ? row[2] : '#1e293b');
         });
+        ptext(h.superName.slice(0, 15), cx + cardW / 2, cy + 296, 0.95, '#fde047', 'center');
       }
     });
 
     const mode = R.MODES[Wd.modeIdx] || R.MODES[0];
     const diff = R.DIFFICULTIES[Wd.diffIdx] || R.DIFFICULTIES[1];
     const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
+    const stageLocked = st.postgame && !(R.Progress && R.Progress.isStage6Unlocked());
 
-    rr(34, 422, 252, 42, 8);
+    rr(28, 418, 256, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('MODE: ' + mode.name, 160, 437, 1.55, '#7dd3fc', 'center');
+    ptext('MODE: ' + mode.name, 156, 433, 1.45, '#7dd3fc', 'center');
 
-    rr(302, 422, 224, 42, 8);
+    rr(296, 418, 210, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = diff.color;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('DIFF: ' + diff.name, 414, 437, 1.55, diff.color, 'center');
+    ptext('DIFF: ' + diff.name, 401, 433, 1.45, diff.color, 'center');
 
-    rr(542, 422, 384, 42, 8);
+    rr(518, 418, 414, 42, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
-    ctx.strokeStyle = mode.id === 'arcade' ? '#fde047' : mode.id === 'daily' ? '#f43f5e' : '#475569';
+    ctx.strokeStyle = mode.id === 'arcade' || mode.id === 'timeattack' ? '#fde047' : mode.id === 'randomizer' ? '#c084fc' : mode.id === 'daily' ? '#f43f5e' : '#475569';
     ctx.lineWidth = 2;
     ctx.stroke();
-    const stageTxt = mode.id === 'arcade'
-      ? st.code + ': ' + st.title
-      : mode.id === 'daily' && R.Daily
-        ? R.Daily.dateKey + ' · ' + R.Daily.mod.name
-        : mode.desc;
-    ptext(stageTxt, 734, 437, 1.4, mode.id === 'arcade' ? '#fde047' : mode.id === 'daily' ? '#fda4af' : '#94a3b8', 'center');
+    let stageTxt = mode.desc;
+    if (mode.id === 'arcade' || mode.id === 'timeattack') {
+      stageTxt = st.code + ': ' + st.title + (stageLocked ? ' [LOCKED]' : '');
+    } else if (mode.id === 'randomizer' && R.Randomizer) {
+      stageTxt = 'SEED #' + R.Randomizer.seed + ' · CLICK TO REROLL';
+    } else if (mode.id === 'daily' && R.Daily) {
+      stageTxt = R.Daily.dateKey + ' · ' + R.Daily.mod.name;
+    }
+    ptext(stageTxt, 725, 433, 1.3, stageLocked ? '#f87171' : mode.id === 'randomizer' ? '#e9d5ff' : '#fde047', 'center');
 
-    ptext('CLICK ANY PILL · Q:MODE · E:DIFF · V:SKIN · UP/DOWN:STAGE', W / 2, 486, 1.3, '#94a3b8', 'center');
+    ptext('CLICK ANY PILL · Q:MODE · E:DIFF · V:SKIN · UP/DOWN:STAGE', W / 2, 484, 1.25, '#94a3b8', 'center');
   }
 
   // Side-by-side DOWNLOAD SCORECARD & COPY CHALLENGE LINK buttons
   function drawShareButton(y) {
     const Wd = R.World;
-    // Left button: Download PNG Scorecard
     rr(W / 2 - 246, y, 236, 38, 8);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
@@ -1988,7 +2939,6 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
     ptext('DOWNLOAD SCORECARD', W / 2 - 128, y + 13, 1.45, '#ffffff', 'center', false);
 
-    // Right button: Copy Serverless Friend Challenge Link
     const copied = Wd.copyMsgT > 0;
     rr(W / 2 + 10, y, 236, 38, 8);
     ctx.fillStyle = copied ? '#16a34a' : '#d97706';
@@ -2044,14 +2994,20 @@ window.ROOK = window.ROOK || {};
   }
 
   /* ------------------------------------------------------------------------
-     MAIN FRAME RENDER
+     MAIN FRAME RENDER (v7.0.0)
      ------------------------------------------------------------------------ */
-  function render() {
+  function render(photoClean) {
     const Wd = R.World;
     ctx.save();
 
-    if (Wd.shake > 0.2) {
+    if (Wd.shake > 0.2 && !Wd.photoMode) {
       ctx.translate((Math.random() * 2 - 1) * Wd.shake, (Math.random() * 2 - 1) * Wd.shake * 0.65);
+    }
+
+    if (Wd.replayPlay) {
+      drawInstantReplay();
+      ctx.restore();
+      return;
     }
 
     if (Wd.state === 'title') {
@@ -2070,6 +3026,16 @@ window.ROOK = window.ROOK || {};
       drawMoveList();
     } else if (Wd.state === 'medals') {
       drawMedals();
+    } else if (Wd.state === 'challenges') {
+      drawChallengesHub();
+    } else if (Wd.state === 'skills') {
+      drawSkillTree();
+    } else if (Wd.state === 'charms') {
+      drawCharms();
+    } else if (Wd.state === 'palette') {
+      drawPaletteEditor();
+    } else if (Wd.state === 'codex') {
+      drawCodex();
     } else if (Wd.state === 'jukebox') {
       drawJukebox();
     } else if (Wd.state === 'stats') {
@@ -2077,14 +3043,15 @@ window.ROOK = window.ROOK || {};
     } else if (Wd.state === 'settings') {
       drawSettings();
     } else {
-      const st = R.STAGES[Wd.stageIdx];
-      const camX = st.mode === 'cadillac' ? 0 : Wd.camX;
+      const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
+      const camX = st.mode === 'cadillac' || st.mode === 'raptorChase' ? 0 : Wd.camX;
 
       if (st.theme === 'downtown') drawDowntownBG(camX, Wd.time, Wd.dayProgress);
       else if (st.theme === 'highway') drawHighwayBG(Wd.roadDist, Wd.time);
       else if (st.theme === 'train') drawTrainBG(camX, Wd.trainScroll, Wd.time);
       else if (st.theme === 'volcano') drawVolcanoBG(camX, Wd.time);
-      else drawJungleBG(camX, Wd.time, Wd.lightning, Wd.lightningX);
+      else if (st.theme === 'zoo') drawZooBG(camX, Wd.time);
+      else drawJungleBG(st.mode === 'raptorChase' ? Wd.raptorChase.dist : camX, Wd.time, Wd.lightning, Wd.lightningX);
 
       if (st.mode === 'cadillac') {
         const list = [];
@@ -2142,6 +3109,78 @@ window.ROOK = window.ROOK || {};
           }
         }
         drawParticlesAndPopups(0);
+      } else if (st.mode === 'raptorChase' && Wd.raptorChase) {
+        // #23 Mounted Raptor Chase Stage Renderer!
+        const rc = Wd.raptorChase;
+        const p = Wd.player;
+        const list = [];
+        for (const ob of rc.obstacles) {
+          list.push({
+            z: ob.z,
+            draw: () => {
+              shadow(ob.x, ob.z + 6, 22, 0.4);
+              ctx.save();
+              ctx.translate(ob.x, ob.z);
+              if (ob.kind === 'meat') {
+                orect(-16, -24, 32, 16, '#c2410c', '#fde047');
+                ptext('HP+', 0, -38, 1.3, '#4ade80', 'center');
+              } else {
+                orect(-26, -24, 52, 24, '#78350f', '#090d16');
+                rect(-22, -20, 44, 6, '#92400e');
+                ptext('JUMP!', 0, -38, 1.15, '#fde047', 'center');
+              }
+              ctx.restore();
+            }
+          });
+        }
+        for (const r of rc.riders) {
+          if (r.dead) continue;
+          list.push({
+            z: r.z,
+            draw: () => {
+              shadow(r.x, r.z + 6, 30, 0.44);
+              ctx.save();
+              ctx.translate(r.x, r.z);
+              ctx.scale(-1, 1);
+              drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: r.anim, state: 'approach', flash: r.flash });
+              ctx.translate(-2, -32);
+              drawFighterBody(R.ENEMY_TYPES.punk.colors, { anim: r.anim, state: 'idle', scale: 0.85, flash: r.flash });
+              ctx.restore();
+            }
+          });
+        }
+        if (rc.boss && rc.boss.hp > 0) {
+          const b = rc.boss;
+          list.push({
+            z: b.z,
+            draw: () => {
+              shadow(b.x, b.z + 6, 42, 0.5);
+              ctx.save();
+              ctx.translate(b.x, b.z);
+              ctx.scale(-1.2, 1.2);
+              drawDinosaur({ type: 'raptor', def: { scale: 1.25, colors: { body: '#dc2626', bodyDark: '#7f1d1d', belly: '#fde047', stripe: '#090d16', eye: '#38bdf8' } }, anim: b.anim, state: 'charge', flash: b.flash });
+              ctx.translate(-2, -32);
+              drawFighterBody(R.ENEMY_TYPES.boss_vice.colors, { anim: b.anim, state: 'attack', scale: 0.9, flash: b.flash, isBoss: true });
+              ctx.restore();
+            }
+          });
+        }
+        if (p) {
+          list.push({
+            z: p.z,
+            draw: () => {
+              shadow(p.x, p.z + 6, 36, 0.45);
+              ctx.save();
+              ctx.translate(p.x, p.z - p.y);
+              if (R.Sprites) R.Sprites.drawMountedHero(ctx, p, { anim: p.anim, state: 'walk', scale: 1.0, flash: p.flash, rageOn: rc.boostT > 0 });
+              ctx.restore();
+            }
+          });
+        }
+        list.sort((a, b) => a.z - b.z);
+        list.forEach((o) => o.draw());
+        if (R.Sprites) for (const sl of Wd.slashes) R.Sprites.drawSlash(ctx, sl);
+        drawParticlesAndPopups(0);
       } else {
         ctx.save();
         ctx.translate(-camX, 0);
@@ -2154,12 +3193,57 @@ window.ROOK = window.ROOK || {};
           for (const rt of Wd.reticles) R.Sprites.drawReticle(ctx, rt, Wd.time);
         }
 
+        // #20 Branching Route Mid-Stage Signpost!
+        if (Wd.branchPrompt && !Wd.branchPrompt.triggered) {
+          const bx = Wd.branchPrompt.x;
+          orect(bx - 6, Z_MIN - 92, 12, 92, '#475569');
+          orect(bx - 76, Z_MIN - 98, 152, 24, '#1e293b', '#fde047');
+          ptext('UP: ' + Wd.branchPrompt.labels.upper.slice(0, 14), bx, Z_MIN - 91, 1.05, '#fde047', 'center', false);
+          orect(bx - 76, Z_MIN - 70, 152, 24, '#1e293b', '#4ade80');
+          ptext('DN: ' + Wd.branchPrompt.labels.lower.slice(0, 14), bx, Z_MIN - 63, 1.05, '#4ade80', 'center', false);
+        }
+
+        // #26 Glowing Secret Vault Portal!
+        if (Wd.secretPortal) {
+          const sp = Wd.secretPortal;
+          const pulse = 1 + Math.sin(Wd.time * 9) * 0.14;
+          ctx.save();
+          ctx.translate(sp.x, sp.z - 34);
+          ctx.fillStyle = 'rgba(168,85,247,0.45)';
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 26 * pulse, 44 * pulse, 0, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+          ptext('SECRET VAULT!', 0, -60, 1.4, '#fde047', 'center');
+          ctx.restore();
+        }
+
+        // #35 Time Attack Local Best-Time Ghost!
+        if (Wd.taGhostBest && Wd.taGhostBest.ghost && Wd.taGhostBest.ghost.length > 0 && R.MODES[Wd.modeIdx].id === 'timeattack') {
+          const gIdx = Math.min(Wd.taGhostBest.ghost.length - 1, Math.floor(Wd.taTimer / 0.16));
+          const gf = Wd.taGhostBest.ghost[gIdx];
+          if (gf) {
+            ctx.save();
+            ctx.globalAlpha = 0.36;
+            ctx.translate(gf[0], gf[1] - gf[2]);
+            ctx.scale(gf[3] || 1, 1);
+            drawFighterBody({ skin: '#67e8f9', jacket: '#06b6d4', shirt: '#e0f2fe', pants: '#0e7490', boots: '#164e63', hair: '#22d3ee', accent: '#fde047' }, { anim: Wd.time * 10, state: 'walk', scale: 1.02, flash: 0 });
+            ctx.restore();
+            ptext('BEST GHOST', gf[0], gf[1] - gf[2] - 106, 1.1, '#67e8f9', 'center');
+          }
+        }
+
         const drawables = [];
         for (const pr of Wd.props) drawables.push({ z: pr.z, draw: () => drawProp(pr, Wd.time) });
         for (const g of Wd.geysers) drawables.push({ z: g.z + 1, draw: () => drawGeyser(g, Wd.time) });
         for (const pk of Wd.pickups) drawables.push({ z: pk.z, draw: () => drawPickup(pk) });
         for (const a of Wd.allies) drawables.push({ z: a.z, draw: () => drawTriceratops(a) });
         if (R.Sprites) {
+          for (const c of Wd.civilians || []) {
+            drawables.push({ z: c.z, draw: () => R.Sprites.drawCivilian(ctx, c, Wd.time, ptext) });
+          }
           for (const m of Wd.mounts) {
             drawables.push({ z: m.z, draw: () => R.Sprites.drawWildMount(ctx, m, Wd.time, ptext) });
           }
@@ -2189,13 +3273,22 @@ window.ROOK = window.ROOK || {};
           drawables.push({
             z: p.z,
             draw: () => {
+              const pal = R.getHeroPalette ? R.getHeroPalette(p.hero, Wd.skinIdx) : p.hero.palette;
+              // #3 Dash-Cancel Afterimage Ghosts!
+              for (const ai of p.afterimages || []) {
+                ctx.save();
+                ctx.globalAlpha = clamp((1 - ai.t / 0.24) * 0.42, 0, 0.42);
+                ctx.translate(ai.x, ai.z - ai.y);
+                ctx.scale(ai.facing, 1);
+                drawFighterBody(pal, { anim: p.anim, state: 'dash', scale: 1.04, flash: 0 });
+                ctx.restore();
+              }
               const airScale = clamp(1 - p.y / 280, 0.55, 1);
               shadow(p.x, p.z + 4, (p.mountedRaptor ? 38 : 24) * airScale, 0.44 * airScale);
               if (p.invuln > 0 && Math.floor(Wd.time * 18) % 2 === 0 && p.state !== 'special') ctx.globalAlpha = 0.45;
               ctx.save();
               ctx.translate(p.x, p.z - p.y);
               ctx.scale(p.facing, 1);
-              const pal = R.getHeroPalette ? R.getHeroPalette(p.hero, Wd.skinIdx) : p.hero.palette;
               const fOpts = {
                 anim: p.anim,
                 state: p.state,
@@ -2204,6 +3297,8 @@ window.ROOK = window.ROOK || {};
                 scale: 1.05,
                 flash: p.flash,
                 rageOn: p.rageT > 0,
+                parryWindow: p.parryWindow,
+                statuses: p.statuses,
                 carrying: p.carrying,
                 ptext
               };
@@ -2230,6 +3325,8 @@ window.ROOK = window.ROOK || {};
               ctx.scale(e.facing, 1);
               if (e.type === 'boss_fessenden' && R.Sprites && R.Sprites.drawFessenden) {
                 R.Sprites.drawFessenden(ctx, e, ptext);
+              } else if (e.type === 'boss_secret' && R.Sprites && R.Sprites.drawMechaTriceratops) {
+                R.Sprites.drawMechaTriceratops(ctx, e, ptext);
               } else if (e.def.flying && R.Sprites && R.Sprites.drawPterodactyl) {
                 R.Sprites.drawPterodactyl(ctx, e, ptext);
               } else if (e.def.spikyTop && R.Sprites && R.Sprites.drawAnkylo) {
@@ -2237,21 +3334,35 @@ window.ROOK = window.ROOK || {};
               } else if (e.def.dino) {
                 drawDinosaur(e);
               } else {
-                drawFighterBody(e.def.colors || e.def.palette, {
+                const pal = e.rivalHero ? Object.assign({}, e.rivalHero.palette, { jacket: '#312e81', accent: '#c084fc', shirt: '#1e1b4b' }) : (e.def.colors || e.def.palette);
+                drawFighterBody(pal, {
                   anim: e.anim,
                   state: e.state,
                   comboStep: 2,
-                  weaponId: e.def.ranged ? 'revolver' : null,
+                  weaponId: e.heldWeapon || (e.def.ranged ? 'revolver' : null),
                   scale: e.def.scale || 1,
                   flash: e.flash,
                   isBoss: !!e.def.boss,
                   isKnife: !!e.def.hasKnife,
                   isFlamer: !!e.def.flamer,
                   isShield: !!e.def.shield,
-                  stunned: e.stunT > 0
+                  isPhalanx: !!e.def.phalanx,
+                  isSummoner: !!e.def.summoner,
+                  isMedic: !!e.def.medic,
+                  isRival: e.type === 'boss_rival',
+                  stunned: e.stunT > 0,
+                  statuses: e.statuses,
+                  elite: e.elite
                 });
               }
               ctx.restore();
+              // #8 Non-boss Visible Armor / Stagger Meter above armored enemies!
+              if (!e.def.boss && e.maxArmor > 0 && e.state !== 'dead' && R.Sprites && R.Sprites.drawArmorBar) {
+                ctx.save();
+                ctx.translate(e.x, e.z - e.y);
+                R.Sprites.drawArmorBar(ctx, e.armor, e.maxArmor, e.staggerBrokenT, -104 * (e.def.scale || 1));
+                ctx.restore();
+              }
               ctx.globalAlpha = 1;
             }
           });
@@ -2286,6 +3397,9 @@ window.ROOK = window.ROOK || {};
             const blink = (Math.floor(Wd.time * 18) & 1) === 0;
             ocirc(pr.x, py, 9, pr.from === 'player' ? '#38bdf8' : '#15803d', '#090d16');
             circ(pr.x, py - 8, 4, blink ? '#ef4444' : '#fde047');
+          } else if (pr.kind === 'cryo_bomb') {
+            ocirc(pr.x, py, 10, '#06b6d4', '#e0f2fe');
+            circ(pr.x, py, 4, '#ffffff');
           } else if (pr.kind === 'flame') {
             circ(pr.x, py, 14, 'rgba(249,115,22,0.8)');
             circ(pr.x, py, 8, '#fde047');
@@ -2316,6 +3430,12 @@ window.ROOK = window.ROOK || {};
 
         ctx.restore();
 
+        // #43 Foreground Parallax Silhouettes + Wet-Street Reflections
+        drawForegroundAndReflections(camX, Wd.time, st.theme, Wd.weather);
+
+        // #22 Elevator Moving Shaft Overlay
+        if (Wd.elevatorActive) drawElevatorOverlay(Wd.elevatorScroll, Wd.time);
+
         // Screen-space Cinematic Hero Super FX, Tunnel Warning & Offscreen Danger Arrows!
         if (R.Sprites) {
           for (const fx of Wd.superFX) R.Sprites.drawSuperFX(ctx, fx, camX);
@@ -2326,19 +3446,41 @@ window.ROOK = window.ROOK || {};
             if (e.x < camX - 10) leftWarn = clamp(e.z - 40, 120, H - 56);
             else if (e.x > camX + W + 10) rightWarn = clamp(e.z - 40, 120, H - 56);
           }
-          if (leftWarn != null) R.Sprites.drawOffscreenAlert(ctx, 'left', leftWarn, Wd.time, ptext);
-          if (rightWarn != null) R.Sprites.drawOffscreenAlert(ctx, 'right', rightWarn, Wd.time, ptext);
+          if (leftWarn != null && !Wd.photoMode) R.Sprites.drawOffscreenAlert(ctx, 'left', leftWarn, Wd.time, ptext);
+          if (rightWarn != null && !Wd.photoMode) R.Sprites.drawOffscreenAlert(ctx, 'right', rightWarn, Wd.time, ptext);
         }
         drawTunnelSign(Wd.time);
-        drawParticlesAndPopups(camX);
+        if (!Wd.photoMode) drawParticlesAndPopups(camX);
       }
 
-      drawEnrageCutIn();
-      drawKOAndParryOverlays();
-      drawHUD();
+      // #25 Weather Overlay + #44 Day/Wave Atmospheric Shift
+      const pScreenX = Wd.player ? Wd.player.x - camX : W / 2;
+      const pScreenY = Wd.player ? Wd.player.z - Wd.player.y : 380;
+      drawWeatherOverlay(Wd.weather, Wd.time, Wd.dayProgress, pScreenX, pScreenY);
+
+      // #42 RGB Chromatic Flash on Supers (respects Reduced Flash!)
+      if (Wd.chromaticT > 0 && !(R.Settings && R.Settings.data && R.Settings.data.reducedFlash)) {
+        const ca = clamp(Wd.chromaticT / 0.35, 0, 1) * 0.24;
+        ctx.fillStyle = 'rgba(239,68,68,' + ca.toFixed(2) + ')';
+        ctx.fillRect(0, 0, W * 0.5, H);
+        ctx.fillStyle = 'rgba(34,211,238,' + ca.toFixed(2) + ')';
+        ctx.fillRect(W * 0.5, 0, W * 0.5, H);
+      }
+
+      if (Wd.photoMode) {
+        drawPhotoModeOverlay(!!photoClean);
+      } else {
+        drawEnrageCutIn();
+        drawKOAndParryOverlays();
+        drawHUD();
+      }
 
       if (Wd.state === 'bossDialogue') {
         drawBossDialogue();
+      } else if (Wd.state === 'clashQte') {
+        drawClashQTE();
+      } else if (Wd.state === 'mutatorDraft') {
+        drawMutatorDraft();
       } else if (Wd.state === 'stageIntro') {
         rect(0, 184, W, 134, 'rgba(4,7,18,0.78)');
         rect(0, 184, W, 4, '#fde047');
@@ -2360,11 +3502,9 @@ window.ROOK = window.ROOK || {};
         } else if (Wd.stageGrade) {
           const g = Wd.stageGrade;
           const gCol = g.grade === 'S' ? '#fde047' : g.grade === 'A' ? '#4ade80' : g.grade === 'B' ? '#38bdf8' : '#94a3b8';
-          // Big Arcade Grade Seal on left
           ocirc(246, 268, 56, '#0f172a', gCol);
           ptext('GRADE', 246, 224, 1.35, '#cbd5e1', 'center', false);
           ptext(g.grade, 246, 248, 6.2, gCol, 'center', false);
-          // Breakdown stats on right
           ptext('CLEAR TIME:    ' + g.timeSec + 'S', 346, 204, 1.75, '#e2e8f0');
           ptext('MAX COMBO:     ' + g.maxCombo + ' HITS', 346, 236, 1.75, '#38bdf8');
           ptext('DODGES:        ' + g.dodges, 346, 268, 1.75, '#22d3ee');
@@ -2388,29 +3528,57 @@ window.ROOK = window.ROOK || {};
           ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 388, 2.2, '#fde047', 'center');
         }
       } else if (Wd.state === 'victory') {
-        rect(0, 0, W, H, 'rgba(4,7,18,0.88)');
-        ptext('MISSION COMPLETE!', W / 2, 38, 4.6, '#fde047', 'center');
-        ptext('FINAL SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0') + '  ·  KOS ' + Wd.kos, W / 2, 98, 2.2, '#4ade80', 'center');
-        drawLeaderboardTable(W / 2, 138, 5);
-        drawShareButton(312);
+        // #31 Hero-Specific Ending & Epilogue Card!
+        const hero = (Wd.player && Wd.player.hero) || R.HEROES[0];
+        const epi = (R.HERO_EPILOGUES && R.HERO_EPILOGUES[hero.id]) || R.HERO_EPILOGUES.rook;
+        rect(0, 0, W, H, 'rgba(4,7,18,0.92)');
+        ptext('MISSION COMPLETE!', W / 2, 26, 4.2, '#fde047', 'center');
+        ptext('FINAL SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0') + ' · KOS ' + Wd.kos + ' · +2 SP', W / 2, 78, 1.85, '#4ade80', 'center');
+
+        // Hero Epilogue Card
+        rr(62, 114, W - 124, 198, 14);
+        ctx.fillStyle = 'rgba(15,23,42,0.95)';
+        ctx.fill();
+        ctx.strokeStyle = epi.accent || '#fde047';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(154, 266);
+        shadow(0, 6, 30, 0.5);
+        const pal = R.getHeroPalette ? R.getHeroPalette(hero, Wd.skinIdx) : hero.palette;
+        drawFighterBody(pal, { anim: Wd.time * 5, state: 'taunt', scale: 1.45, flash: 0, rageOn: true });
+        ctx.restore();
+
+        ptext(epi.headline, 248, 134, 2.0, epi.accent || '#fde047');
+        ptext(epi.quote, 248, 174, 1.45, '#ffffff');
+        ptext(epi.lines[0], 248, 214, 1.2, '#cbd5e1');
+        ptext(epi.lines[1], 248, 242, 1.2, '#cbd5e1');
+        ptext('STAGE 6 NEON ZOO & NG+ UNLOCKED!', 248, 278, 1.25, '#38bdf8');
+
+        drawShareButton(332);
         if (Math.floor(Wd.time * 2.5) % 2 === 0) {
-          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 384, 2.2, '#fbbf24', 'center');
+          ptext('PRESS ENTER OR TAP TO PLAY AGAIN', W / 2, 412, 2.1, '#fbbf24', 'center');
         }
       }
     }
 
-    drawMedalToasts();
+    if (!Wd.photoMode) drawMedalToasts();
 
-    if (Wd.flash > 0) {
+    if (Wd.flash > 0 && !Wd.photoMode) {
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
       ctx.fillRect(0, 0, W, H);
     }
-    if (vignetteGrad) {
+    if (vignetteGrad && !Wd.photoMode) {
       ctx.fillStyle = vignetteGrad;
       ctx.fillRect(0, 0, W, H);
     }
     ctx.restore();
   }
 
-  R.Renderer = { init, render };
+  R.Renderer = {
+    init,
+    render: () => render(false),
+    renderPhotoClean: () => render(true)
+  };
 })(window.ROOK);

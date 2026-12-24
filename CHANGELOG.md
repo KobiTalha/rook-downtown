@@ -1,5 +1,69 @@
 # Changelog
 
+## v7.0.0 — 2026-12-24 (Ultimate CPS-1 Masterpiece Edition — 50 Improvements)
+
+### Combat Depth (1–10)
+- **Block, Timed Parry & Guard-Break Meter (`Q` / `BLK`)**: Hold to guard frontal hits; tap within `0.18s` of impact for a `PERFECT PARRY!!` slow-mo stun & `+22` RAGE; guard depletion triggers `GUARD BREAK!`
+- **Back Attack**: Attacking when an enemy stands closely behind you automatically fires a turn-around `BACK STRIKE!`
+- **Dash-Cancel & Branching Light/Heavy Combos (`U` / `HVY`)**: Mix Light (`J`) and Heavy (`U`) attacks for distinct finishers, and double-tap dash mid-combo to Dash-Cancel with cyan afterimages
+- **Hero-Specific Grab Finishers & Bowling Throws**: Unique grab finishers per hero (*Suplex*, *Piledriver*, *Hurricane Flip*, *Plasma Slam*, *Dino Chomp Toss*) that bowl through enemy lines
+- **Ground-Bounce & OTG Pickup**: Heavy slams bounce downed foes (`GROUND BOUNCE!`); press `U` or `Down + J` on downed foes for `OTG PICKUP!` extensions
+- **Per-Weapon-Class Finishers**: Distinct combo finishers for Melee (*Cleave/Shockwave*), Guns (*Power Burst*), and Heavy weapons (*Mega Blast / Cryo Nova*), plus new **Cryo Bomb** weapon
+- **Elemental Status Effects**: *Burn* (DoT), *Freeze* (ice lock), *Shock* (electro-stun), and *Poison* (toxic DoT) with clear sprite overlays & timers
+- **Enemy Super-Armor & Visible Stagger Meter**: Heavy foes & bosses carry a visible cyan Stagger bar under HP that breaks into a stun window
+- **Counter-Hit Bonus & Micro Slow-Motion**: Punishing enemy attack windups triggers `1.35× COUNTER-HIT!` bonus damage + micro slow-mo
+- **Risky Taunt (`T`)**: Taunting rapidly builds RAGE (`+18/s`) but is cancelable on getting hit
+
+### Enemies & Bosses (11–18)
+- **Enemy AI Director**: Coordinates flanking/surrounding, wounded retreats, backup calls, and enemies picking up dropped weapons
+- **Rare Golden & Silver Elites**: Shimmering aura variants dropping bonus gold & score
+- **Rival Mirror Boss (`boss_rival`)**: Dark mirror version of your currently selected hero with matching silhouette & moveset
+- **Boss Desperation Phases**: Every boss enters a final `<35%` HP desperation phase with arena-wide hazards
+- **Faction Fights**: Dinosaurs and gang thugs dynamically clash with each other mid-wave, letting players exploit the chaos
+- **Summoner & Healer Priority Targets**: New `summoner` (spawns drones/raptors) and `medic` (heals injured allies) enemy classes
+- **Shield Phalanx Formation (`phalanx`)**: Heavy frontal shield walls broken from behind, from above, or with launchers/explosives
+- **Interactive Boss-Intro Clash QTE**: Mash attacks/tap immediately after boss dialogue for a tug-of-war clash granting `-12%` opening boss HP, `+35` RAGE, and `+1500` score
+
+### Stages & World (19–26)
+- **Postgame Stage 6 — Neon Dino Zoo (`boss_apex`)**: Unlocked upon clearing the game, featuring neon bio-cages, dedicated 8th `zoo` BGM track, and Boss *Apex Bio-Rex*
+- **Mid-Stage Branching Routes**: Upper vs. Lower route signposts offering alternate enemy packs and bonus loot
+- **Destructible Prop Chain Reactions**: Exploding **Gas Pumps**, **Falling Neon Signs**, and **Chain Crates** detonate neighboring hazards
+- **Vertical Elevator Fight Section**: Moving industrial lift sequence with scrolling shaft beams in Stage 4
+- **Dedicated Raptor Chase Stage (`Stage 3B`)**: Mounted high-speed dino race-fight with obstacles and rival riders
+- **Rescuable Fleeing Civilians**: Save panicked NPCs mid-fight for `+1000` score and Life Shards (3 shards = `+1UP`)
+- **Gameplay-Affecting Weather**: *Rain* (slippery traction), *Fog* (reduced visibility), and *Heat* (faster RAGE gain)
+- **Hidden Secret Route & Secret Boss**: Break Stage 1's **Secret Vault** prop to enter the secret portal and fight **Mecha-Triceratops** (`boss_secret`)
+
+### Heroes & Progression (27–34)
+- **Unlockable 5th Hero — KAI (Dino-Tamer)**: Distinct speed/tech moveset and *Raptor Stampede* Super Move
+- **Permanent Hero Skill Tree (`js/meta.js`, `K`)**: Spend Skill Points earned per clear on *Vitality*, *Strike Power*, *Rage Flow*, and *Crit & Guard* per hero
+- **Charm / Loadout System**: Equip 2 of 8 run-shaping perks (*Viper Fang*, *Turbo Kicks*, *Midas Coin*, *Phoenix Seal*, *Frost Core*, *Venom Edge*, *Iron Bulwark*, *Fury Crest*)
+- **Custom Costume Palette Studio**: Customize 5 color channels per hero with 12 swatches, saved locally as the `CUSTOM` skin
+- **Hero-Specific Endings & Epilogue Cards**: Personalized victory epilogues for all 5 heroes
+- **New Game+ (`NG+`)**: Remixed wave placements, extra elites, tougher bosses, and `+35%` score multiplier
+- **32 Expanded Achievements**: 4-page paginated Achievements browser granting Skill Points and unlock rewards
+- **12 Collectible Lore Cards & 10-Entry Dino Codex**: Interactive Lore Archive & Dinosaur Encyclopedia accessible from the Title Screen
+
+### Modes & Replay (35–40)
+- **Time Attack Mode**: Per-stage speedrun timer with local **Best-Time Ghost** silhouette replay
+- **Survival Mutator Draft**: Pick 1 of 3 gameplay mutators between Endless Survival waves
+- **Boss Rush EX**: All 6 bosses back-to-back with zero healing, live timer, and final grade
+- **Seeded Randomizer Mode**: Deterministic `?seed=XXXXXX` runs with shareable serverless links
+- **Photo Mode**: Accessible from Pause — hides HUD, cycles 5 color filters + 3 cinematic frames, and exports clean PNG snapshots
+- **KO Instant Replay**: Dramatic slow-motion instant replay cam capturing boss KOs (skippable via `Enter` or tap)
+
+### Audio, Visual Polish, Mobile UX & QA (41–50)
+- **Hero Voice Formant Synth & Combo-Reactive Crowd Ambience**: Synthesized hero grunts/shouts plus dynamic crowd cheers scaling with combo count
+- **Impact Tuning**: Hitstop and screen-shake scaled per attack weight, plus chromatic super flash respecting the *Reduced Flash* setting
+- **Foreground Parallax Silhouettes & Wet-Street Reflections**: Depth foreground lampposts/girders and wet pavement reflection sheen
+- **Wave Day-Cycle Palette Shifts**: Subtle sky/lighting transitions as waves progress through each stage
+- **Animated Title Screen**: Dynamic Logo Slam intro with a live playable Attract-Mode Fight behind the menu
+- **Anti-Stacking Spatial Popups**: Width-aware spatial collision allocator + edge clamping prevents overlapping or clipped combat popups
+- **Challenges Hub (`G`)**: Unified screen from Title for Daily Run, Randomizer seeds, Friend Challenges, and Achievement milestones
+- **Portrait Mode (`390×844`) Verified & Fixed**: Full-width 16:9 canvas with top rotate prompt and cleanly docked zero-overlap Gamepad Deck below
+- **Raptor Mount Reliability**: Overhead `[E/ACT] MOUNT RAPTOR` prompt, live mounted control guide in HUD, reliable dismount, and mounted moves listed in the Move List
+- **Performance & QA Instrumentation**: Toggleable live **FPS Counter**, automatic **Low-End Quality Mode** fallback, and multi-viewport QA across Desktop (`1280×720`), Mobile Landscape (`844×390`), and Mobile Portrait (`390×844`) with 0 console errors
+
 ## v6.0.0 — 2026-12-23 (Hyper CPS-1 Definitive Edition)
 
 - **Air Juggle & Launcher Uppercut**: Hold `Up + Attack` to launch enemies skyward; midair follow-ups extend airtime with guaranteed-crit `AIR COMBO!` hits
