@@ -304,6 +304,8 @@ window.ROOK = window.ROOK || {};
       state,
       comboStep,
       weaponId,
+      elemColor,
+      isHero,
       scale,
       flash,
       isBoss,
@@ -378,15 +380,26 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    const walk = state === 'walk' || state === 'dash' || state === 'approach' ? Math.sin(anim) : 0;
-    const bob = state === 'walk' || state === 'dash' ? Math.abs(Math.sin(anim)) * 4 : Math.sin(anim * 0.5) * 1.6;
-    const hipY = -36 - bob;
-    const shY = -66 - bob;
-    const attacking = state === 'attack' || state === 'heavy' || state === 'backAttack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge' || state === 'uppercut';
-
-    if (state === 'special') {
+    // #9 Wake-up Tech Roll tuck-spin silhouette
+    if (state === 'techRoll') {
       ctx.save();
-      ctx.strokeStyle = pal.accent || '#38bdf8';
+      ctx.translate(0, -28);
+      ctx.rotate((R.World ? R.World.time : 0) * 22);
+      ocirc(ctx, 0, 0, 20, jacket, '#22d3ee');
+      orect(ctx, -12, -8, 24, 16, accent);
+      ctx.restore();
+      return;
+    }
+
+    const walk = state === 'walk' || state === 'dash' || state === 'approach' || state === 'tackle' ? Math.sin(anim) : 0;
+    const bob = state === 'walk' || state === 'dash' ? Math.abs(Math.sin(anim)) * 4 : Math.sin(anim * 0.5) * 1.6;
+    const hipY = state === 'sweep' ? -20 : -36 - bob;
+    const shY = state === 'sweep' ? -44 : -66 - bob;
+    const attacking = state === 'attack' || state === 'heavy' || state === 'backAttack' || state === 'dashAttack' || state === 'jumpKick' || state === 'special' || state === 'charge' || state === 'uppercut' || state === 'tackle' || state === 'sweep' || state === 'divekick' || state === 'reversal';
+
+    if (state === 'special' || state === 'reversal') {
+      ctx.save();
+      ctx.strokeStyle = state === 'reversal' ? '#38bdf8' : (pal.accent || '#38bdf8');
       ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.ellipse(0, -48, 64, 19, 0, 0, TAU);
@@ -395,6 +408,15 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.ellipse(0, -36, 50, 14, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    } else if (state === 'tackle') {
+      // #7 Armored Shoulder Tackle kinetic lines
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(14, -48, 34, -0.9, 0.9);
       ctx.stroke();
       ctx.restore();
     } else if (state === 'taunt') {
@@ -408,15 +430,41 @@ window.ROOK = window.ROOK || {};
       ctx.restore();
     }
 
+    // #23 Flowing bandana / scarf cloth physics behind hero or rival!
+    if (isHero || isRival || pal.accent) {
+      const wt = (R.World ? R.World.time : 0) * (state === 'dash' || state === 'tackle' || state === 'divekick' ? 24 : 11);
+      const len = state === 'dash' || state === 'tackle' || state === 'divekick' ? 34 : (state === 'walk' ? 24 : 16);
+      const w1 = Math.sin(wt) * 5;
+      const w2 = Math.cos(wt * 1.3) * 6;
+      ctx.save();
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 7.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-8, shY - 12);
+      ctx.quadraticCurveTo(-8 - len * 0.55, shY - 10 + w1, -8 - len, shY - 6 + w2);
+      ctx.stroke();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Back leg + shaded boot
-    const backFootX = state === 'jumpKick' || state === 'dashAttack' ? -18 : -walk * 16;
+    const backFootX = state === 'jumpKick' || state === 'dashAttack' || state === 'divekick' ? -18 : -walk * 16;
     limb(ctx, -3, hipY, backFootX, -6, 10.5, pants);
     orect(ctx, backFootX - 6, -10, 17, 10, boots);
     rect(ctx, backFootX - 4, -3, 13, 2, '#f8fafc');
 
-    // Front leg (extended flying kick or stride)
-    const kicking = state === 'jumpKick' || state === 'dashAttack' || state === 'special' || state === 'backAttack' || (state === 'attack' && comboStep >= 3);
-    if (kicking) {
+    // Front leg (extended flying kick, low sweep, meteor divekick, or stride)
+    const kicking = state === 'jumpKick' || state === 'dashAttack' || state === 'special' || state === 'backAttack' || state === 'sweep' || state === 'divekick' || (state === 'attack' && comboStep >= 3);
+    if (state === 'sweep') {
+      limb(ctx, 2, hipY + 4, 42, -6, 11.5, pants);
+      orect(ctx, 36, -12, 18, 10, boots);
+    } else if (state === 'divekick') {
+      limb(ctx, 4, hipY, 34, hipY + 26, 12, pants);
+      orect(ctx, 28, hipY + 20, 18, 12, '#fde047');
+    } else if (kicking) {
       limb(ctx, 4, hipY, 37, hipY - 9, 11.5, pants);
       orect(ctx, 32, hipY - 16, 17, 12, boots);
     } else {
@@ -496,11 +544,11 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    // Launcher Uppercut / Block / Taunt / Heavy poses!
-    const isUpper = state === 'uppercut';
+    // Launcher Uppercut / Reversal / Block / Taunt / Heavy poses!
+    const isUpper = state === 'uppercut' || state === 'reversal';
     const isBlock = state === 'block';
     const isTaunt = state === 'taunt';
-    const punchReach = isUpper ? 18 : isBlock ? 18 : isTaunt ? 22 : attacking && !kicking ? (state === 'heavy' || comboStep === 4 ? 46 : 36) : 14;
+    const punchReach = isUpper ? 18 : isBlock ? 18 : isTaunt ? 22 : attacking && !kicking ? (state === 'heavy' || state === 'tackle' || comboStep === 4 ? 46 : 36) : 14;
     const armY = isUpper ? shY - 24 : isBlock ? shY + 4 : isTaunt ? shY - 18 : attacking ? shY + 8 : shY + 18 - walk * 5;
     limb(ctx, 5, shY + 6, punchReach, armY, 9.5, jacket);
     ocirc(ctx, punchReach + 3, armY, 6.5, skin);
@@ -532,6 +580,15 @@ window.ROOK = window.ROOK || {};
       rect(ctx, -15, shY + 10, 2, 10, '#22c55e');
     }
 
+    // #11 Elemental Infusion Weapon Aura Glow!
+    if (weaponId && elemColor) {
+      ctx.save();
+      const pulse = 1 + Math.sin((R.World ? R.World.time : 0) * 18) * 0.2;
+      ctx.globalAlpha = 0.55;
+      circ(ctx, punchReach + 18, armY - 2, 14 * pulse, elemColor);
+      ctx.restore();
+    }
+
     // #17 Phalanx Tower Shield OR Riot Shield Enforcer!
     if (isPhalanx) {
       orect(ctx, 13, shY - 14, 19, 70, f || '#334155', '#facc15');
@@ -543,12 +600,30 @@ window.ROOK = window.ROOK || {};
       rect(ctx, 16, shY - 2, 4, 52, '#38bdf8');
       orect(ctx, 15, shY + 6, 13, 10, '#bae6fd');
       rect(ctx, 16, shY + 26, 11, 5, '#facc15');
+    } else if (weaponId === 'broken_shield') {
+      // #10 Shattered Riot Shield (throwable!)
+      orect(ctx, punchReach - 2, armY - 16, 14, 30, '#38bdf8', '#fde047');
+      rect(ctx, punchReach + 1, armY - 8, 8, 4, '#090d16');
+    } else if (weaponId === 'mythic_blade') {
+      // #17 Mythic Plasma Saber
+      ctx.save();
+      ctx.translate(punchReach + 2, armY);
+      ctx.rotate(attacking ? 0.3 : -0.75);
+      orect(ctx, -6, -3.5, 14, 7, '#fde047');
+      orect(ctx, 8, -5, 54, 10, '#f43f5e', '#fde047');
+      rect(ctx, 10, -2, 48, 4, '#ffffff');
+      ctx.restore();
+    } else if (weaponId === 'mythic_cannon') {
+      // #17 Mythic Rail Cannon
+      orect(ctx, punchReach - 18, armY - 12, 56, 16, '#1e293b', '#fde047');
+      rect(ctx, punchReach + 4, armY - 7, 30, 6, '#38bdf8');
+      circ(ctx, punchReach + 40, armY - 4, 6, '#fde047');
     } else if (weaponId === 'pipe') {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
       ctx.rotate(attacking ? 0.15 : -0.65);
       orect(ctx, 0, -3.5, 48, 7, '#cbd5e1');
-      rect(ctx, 36, -4, 10, 8, '#38bdf8');
+      rect(ctx, 36, -4, 10, 8, elemColor || '#38bdf8');
       ctx.restore();
     } else if (weaponId === 'katana') {
       ctx.save();
@@ -556,7 +631,7 @@ window.ROOK = window.ROOK || {};
       ctx.rotate(attacking ? 0.28 : -0.78);
       orect(ctx, -6, -3, 12, 6, '#1e293b');
       orect(ctx, 5, -7, 4, 14, '#facc15'); // gold tsuba guard
-      ctx.fillStyle = '#e0f2fe';
+      ctx.fillStyle = elemColor || '#e0f2fe';
       ctx.strokeStyle = '#090d16';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -573,19 +648,19 @@ window.ROOK = window.ROOK || {};
       ctx.translate(punchReach + 2, armY);
       ctx.rotate(attacking ? 0.1 : -0.5);
       orect(ctx, 0, -4, 34, 8, '#1e3a8a');
-      rect(ctx, 22, -4, 14, 8, '#38bdf8');
+      rect(ctx, 22, -4, 14, 8, elemColor || '#38bdf8');
       circ(ctx, 38, 0, 5 + Math.sin((R.World ? R.World.time : 0) * 30) * 2, '#fde047');
       ctx.restore();
     } else if (weaponId === 'flamethrower') {
       orect(ctx, punchReach - 10, armY - 9, 44, 11, '#ea580c');
       orect(ctx, punchReach + 2, armY + 2, 18, 9, '#991b1b');
       orect(ctx, punchReach + 32, armY - 10, 9, 13, '#334155');
-      circ(ctx, punchReach + 44, armY - 4, 4.5, '#fde047');
+      circ(ctx, punchReach + 44, armY - 4, 4.5, elemColor || '#fde047');
     } else if (weaponId === 'knife' || isKnife) {
       ctx.save();
       ctx.translate(punchReach + 2, armY);
       orect(ctx, 0, -2.5, 9, 5, '#78350f');
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = elemColor || '#f8fafc';
       ctx.strokeStyle = '#090d16';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -599,11 +674,11 @@ window.ROOK = window.ROOK || {};
     } else if (weaponId === 'uzi') {
       orect(ctx, punchReach - 2, armY - 6, 22, 9, '#334155');
       orect(ctx, punchReach + 5, armY + 2, 6, 13, '#0f172a');
-      rect(ctx, punchReach + 19, armY - 4, 8, 4, '#94a3b8');
+      rect(ctx, punchReach + 19, armY - 4, 8, 4, elemColor || '#94a3b8');
     } else if (weaponId === 'bazooka') {
       orect(ctx, punchReach - 26, armY - 12, 54, 13, '#3f6212');
       orect(ctx, punchReach + 24, armY - 14, 9, 17, '#1e293b');
-      circ(ctx, punchReach + 34, armY - 5, 5, '#ef4444');
+      circ(ctx, punchReach + 34, armY - 5, 5, elemColor || '#ef4444');
     } else if (weaponId === 'revolver' || weaponId === 'shotgun') {
       const len = weaponId === 'shotgun' ? 36 : 22;
       orect(ctx, punchReach, armY - 4.5, len, 7, '#334155');
@@ -913,34 +988,98 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
   }
 
-  // Friendly Saddled Raptor (idle pickup OR ridden by the hero!)
+  function drawMountBody(ctx, kind, anim, state, flash, scaleMult) {
+    const f = flash > 0 ? '#ffffff' : null;
+    if (kind === 'stego') {
+      const stegoDef = {
+        scale: 1.32 * (scaleMult || 1),
+        colors: { body: '#b45309', bodyDark: '#78350f', belly: '#fde68a', stripe: '#f59e0b', eye: '#fef08a' }
+      };
+      drawDinosaur(ctx, { type: 'mount', def: stegoDef, anim, state, flash }, null);
+      // Armored dorsal diamond plates + 4-spike tail thagomizer!
+      ctx.save();
+      ctx.fillStyle = f || '#f59e0b';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) {
+        const px = -24 + i * 16;
+        ctx.beginPath();
+        ctx.moveTo(px - 7, -64);
+        ctx.lineTo(px, -84 - (i === 1 || i === 2 ? 6 : 0));
+        ctx.lineTo(px + 7, -64);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Tail spikes
+      ctx.fillStyle = f || '#e2e8f0';
+      [[-58, -42, -74, -56], [-64, -36, -82, -44]].forEach((s) => {
+        ctx.beginPath();
+        ctx.moveTo(s[0], s[1]);
+        ctx.lineTo(s[2], s[3]);
+        ctx.lineTo(s[0] + 6, s[1] + 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    } else if (kind === 'dilo') {
+      const diloDef = {
+        scale: 1.18 * (scaleMult || 1),
+        colors: { body: '#0d9488', bodyDark: '#115e59', belly: '#99f6e4', stripe: '#a3e635', eye: '#f43f5e' }
+      };
+      drawDinosaur(ctx, { type: 'mount', def: diloDef, anim, state, flash }, null);
+      // Flaring Acid Dilophosaurus neon frill!
+      ctx.save();
+      const flare = state === 'attack' ? 1.35 : 1 + Math.sin(anim * 2) * 0.1;
+      ctx.fillStyle = f || '#a3e635';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(26, -78, 12 * flare, 20 * flare, -0.35, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = f || '#ec4899';
+      ctx.beginPath();
+      ctx.ellipse(26, -78, 6 * flare, 11 * flare, -0.35, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      const raptorDef = {
+        scale: 1.24 * (scaleMult || 1),
+        colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
+      };
+      drawDinosaur(ctx, { type: 'mount', def: raptorDef, anim, state, flash }, null);
+    }
+  }
+
+  // Friendly Saddled Dino Mounts (Raptor, Armored Stegosaurus, Acid Dilophosaurus)
   function drawMountedHero(ctx, p, opts) {
+    const kind = p.mountKind || 'raptor';
     // #2 Vivid 360-degree Tail-Attack Hitbox Flash so mounted hits are ultra-readable!
     if (p.mountTailFlashT > 0) {
       const prog = 1 - p.mountTailFlashT / 0.42;
+      const ringCol = kind === 'stego' ? 'rgba(245,158,11,0.34)' : kind === 'dilo' ? 'rgba(163,230,53,0.3)' : 'rgba(74,222,128,0.28)';
+      const strokeCol = kind === 'stego' ? '#fb923c' : kind === 'dilo' ? '#a3e635' : '#fde047';
       ctx.save();
       ctx.globalAlpha = clamp((1 - prog) * 0.85, 0, 1);
-      ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
+      ctx.fillStyle = ringCol;
       ctx.beginPath();
-      ctx.ellipse(0, -10, 152, 62, 0, 0, TAU);
+      ctx.ellipse(0, -10, kind === 'stego' ? 185 : 152, kind === 'stego' ? 76 : 62, 0, 0, TAU);
       ctx.fill();
-      ctx.strokeStyle = '#fde047';
+      ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 5;
       ctx.beginPath();
-      ctx.ellipse(0, -10, 152, 62, 0, prog * TAU, prog * TAU + Math.PI * 1.45);
+      ctx.ellipse(0, -10, kind === 'stego' ? 185 : 152, kind === 'stego' ? 76 : 62, 0, prog * TAU, prog * TAU + Math.PI * 1.45);
       ctx.stroke();
       ctx.restore();
     }
-    const raptorDef = {
-      scale: 1.24,
-      colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
-    };
-    drawDinosaur(ctx, { type: 'mount', def: raptorDef, anim: p.anim, state: p.state, flash: p.flash }, null);
-    orect(ctx, -14, -68, 28, 12, '#92400e');
+    drawMountBody(ctx, kind, p.anim, p.state, p.flash, 1);
+    orect(ctx, -14, -68, 28, 12, kind === 'stego' ? '#7c2d12' : '#92400e');
     ctx.save();
     ctx.translate(-2, -32);
     const pal = R.getHeroPalette ? R.getHeroPalette(p.hero, R.World.skinIdx) : p.hero.palette;
-    drawFighter(ctx, pal, Object.assign({}, opts, { scale: 0.92, state: p.state === 'attack' ? 'attack' : 'idle' }));
+    drawFighter(ctx, pal, Object.assign({}, opts, { isHero: true, scale: 0.92, state: p.state === 'attack' ? 'attack' : 'idle' }));
     ctx.restore();
   }
 
@@ -1018,8 +1157,10 @@ window.ROOK = window.ROOK || {};
     }
   }
 
-  // #2 Wild Raptor Mount with Visible Range Ring + "TOO FAR" Feedback Ring!
+  // #2 & #15 Wild Dino Mount (Raptor / Stegosaurus / Dilophosaurus) with Visible Range Ring!
   function drawWildMount(ctx, m, t, ptext) {
+    const kind = m.kind || 'raptor';
+    const mountDef = (R.MOUNT_TYPES && R.MOUNT_TYPES[kind]) || { name: 'RAPTOR', color: '#4ade80' };
     const bob = Math.sin(t * 5) * 2;
     const p = R.World && R.World.player;
     const inMountRange = p && !p.mountedRaptor && Math.abs(p.x - m.x) < 68 && Math.abs(p.z - m.z) < 44;
@@ -1030,7 +1171,7 @@ window.ROOK = window.ROOK || {};
     // Ground Mount Range Ring (exact 68x44 pickup zone!)
     ctx.save();
     ctx.setLineDash(inMountRange ? [] : [6, 5]);
-    ctx.strokeStyle = tooFar ? '#facc15' : inMountRange ? '#4ade80' : 'rgba(74, 222, 128, 0.55)';
+    ctx.strokeStyle = tooFar ? '#facc15' : inMountRange ? mountDef.color : 'rgba(74, 222, 128, 0.55)';
     ctx.lineWidth = inMountRange || tooFar ? 3.2 : 2;
     ctx.beginPath();
     ctx.ellipse(0, 0, 66, 26, 0, 0, TAU);
@@ -1042,15 +1183,12 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
 
     ctx.translate(0, bob);
-    const raptorDef = {
-      scale: 1.18,
-      colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
-    };
-    drawDinosaur(ctx, { type: 'mount', def: raptorDef, anim: t * 3, state: 'idle', flash: 0 }, null);
+    drawMountBody(ctx, kind, t * 3, 'idle', 0, 0.95);
     orect(ctx, -14, -66, 26, 12, '#92400e');
     if (ptext) {
-      const label = tooFar ? 'TOO FAR! STEP IN RING' : inMountRange ? '[E] MOUNT NOW!' : near ? '[E] MOUNT RAPTOR' : 'RIDE RAPTOR';
-      const col = tooFar ? '#facc15' : inMountRange ? '#fde047' : '#4ade80';
+      const shortName = kind === 'stego' ? 'STEGO' : kind === 'dilo' ? 'DILO' : 'RAPTOR';
+      const label = tooFar ? 'TOO FAR! STEP IN RING' : inMountRange ? '[E] MOUNT ' + shortName + '!' : near ? '[E] RIDE ' + shortName : shortName + ' MOUNT';
+      const col = tooFar ? '#facc15' : inMountRange ? '#fde047' : mountDef.color;
       ptext(label, 0, -120, inMountRange ? 1.65 : 1.45, col, 'center');
     }
     ctx.restore();
@@ -1361,6 +1499,240 @@ window.ROOK = window.ROOK || {};
       ctx.restore();
       if (ptext) ptext('UNDERGROUND!', 0, -34, 1.35, '#fde047', 'center');
     }
+    // #14 Nemesis Golden Crown + Bounty Tag!
+    if (e.isNemesis) {
+      ctx.save();
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-14, -104);
+      ctx.lineTo(-10, -118);
+      ctx.lineTo(-3, -110);
+      ctx.lineTo(0, -122);
+      ctx.lineTo(3, -110);
+      ctx.lineTo(10, -118);
+      ctx.lineTo(14, -104);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('NEMESIS +' + (e.nemesisBounty || 80) + 'G', 0, -134, 1.35, '#fde047', 'center');
+    }
+    // #17 Bounty Hunter 20s Escape Timer + Amber Target Ring!
+    if (e.def.bountyHunter) {
+      const rem = Math.max(0, e.escapeTimer || 0);
+      ctx.save();
+      ctx.strokeStyle = rem < 6 ? '#ef4444' : '#f59e0b';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 38, 15, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('BOUNTY ' + rem.toFixed(1) + 'S', 0, -118, 1.45, rem < 6 ? '#ef4444' : '#fde047', 'center');
+    }
+    // #16 Enemy Synergy Buff Aura
+    if ((e.synergyBuffT || 0) > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, -44, 34, 52, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // #13 Multi-Part Screen-Spanning Omega Dino-Titan Boss!
+  function drawTitanBoss(ctx, e, t, ptext) {
+    const f = e.flash > 0 ? '#ffffff' : null;
+    const parts = e.titanParts || {
+      leftClaw: { hp: 100, maxHp: 100, broken: false },
+      rightCannon: { hp: 100, maxHp: 100, broken: false },
+      core: { hp: 100, maxHp: 100, broken: false }
+    };
+    const coreExposed = parts.leftClaw.broken || parts.rightCannon.broken;
+    const bob = Math.sin(t * 3.5) * 4;
+    ctx.save();
+    ctx.translate(0, bob);
+    if (e.state === 'dead') {
+      ctx.globalAlpha = 0.65;
+      ctx.translate(0, 18);
+    }
+
+    // Massive mechanical hind legs
+    orect(ctx, -68, -56, 34, 56, f || '#1e293b', '#090d16');
+    orect(ctx, 34, -56, 34, 56, f || '#1e293b', '#090d16');
+    rect(ctx, -64, -14, 26, 8, '#facc15');
+    rect(ctx, 38, -14, 26, 8, '#facc15');
+
+    // Armored Torso Chassis
+    orect(ctx, -84, -162, 168, 114, f || '#334155', '#090d16');
+    orect(ctx, -74, -152, 148, 22, f || '#475569', '#facc15');
+    // Armored Dino Skull Cockpit at top
+    orect(ctx, -38, -204, 76, 46, f || '#1e293b', '#090d16');
+    rect(ctx, -28, -186, 56, 12, '#ef4444');
+    rect(ctx, -22, -182, 16, 4, '#fde047');
+    rect(ctx, 6, -182, 16, 4, '#fde047');
+
+    // CENTER CORE REACTOR (shielded until claw/cannon broken, then bright exposed weakspot!)
+    const corePulse = 1 + Math.sin(t * (coreExposed ? 18 : 6)) * 0.16;
+    orect(ctx, -34, -124, 68, 56, f || '#0f172a', coreExposed ? '#f43f5e' : '#38bdf8');
+    ocirc(ctx, 0, -96, 22 * corePulse, coreExposed ? '#f43f5e' : '#38bdf8', '#fde047');
+    circ(ctx, 0, -96, 10, '#ffffff');
+    if (ptext) {
+      ptext(coreExposed ? 'CORE EXPOSED!' : 'SHIELDED CORE', 0, -134, 1.25, coreExposed ? '#fde047' : '#38bdf8', 'center');
+    }
+
+    // LEFT ARMORED CLAW
+    ctx.save();
+    const clawSwing = e.state === 'attack' ? Math.sin(t * 24) * 18 : Math.sin(t * 4) * 5;
+    ctx.translate(-92, -108 + clawSwing);
+    if (parts.leftClaw.broken) {
+      orect(ctx, -18, -12, 24, 24, '#1f2937', '#ef4444');
+      if (ptext) ptext('CLAW OFF', -14, -22, 1.1, '#94a3b8', 'center');
+    } else {
+      orect(ctx, -56, -24, 64, 48, f || '#475569', '#090d16');
+      orect(ctx, -74, -30, 26, 18, f || '#f59e0b', '#090d16');
+      orect(ctx, -74, 10, 26, 18, f || '#f59e0b', '#090d16');
+      if (ptext) ptext('L-CLAW', -34, -36, 1.15, '#fb923c', 'center');
+    }
+    ctx.restore();
+
+    // RIGHT PLASMA CANNON
+    ctx.save();
+    ctx.translate(92, -108 - clawSwing * 0.5);
+    if (parts.rightCannon.broken) {
+      orect(ctx, -6, -12, 24, 24, '#1f2937', '#ef4444');
+      if (ptext) ptext('GUN OFF', 14, -22, 1.1, '#94a3b8', 'center');
+    } else {
+      orect(ctx, -8, -26, 72, 46, f || '#1e3a8a', '#090d16');
+      orect(ctx, 56, -18, 28, 30, f || '#0f172a', '#38bdf8');
+      circ(ctx, 84, -3, 10 + Math.sin(t * 16) * 3, '#38bdf8');
+      if (ptext) ptext('R-CANNON', 36, -38, 1.15, '#38bdf8', 'center');
+    }
+    ctx.restore();
+
+    if (e.statuses) drawStatusOverlays(ctx, e.statuses, -160);
+    if (e.state === 'telegraph' && ptext) ptext('TITAN BLAST!', 0, -222, 2.2, '#ef4444', 'center');
+    ctx.restore();
+  }
+
+  // #22 Baby Dino Stampede Rescue Critter!
+  function drawBabyDino(ctx, b, t, ptext) {
+    const hop = Math.abs(Math.sin(t * 14 + (b.anim || 0))) * 7;
+    ctx.save();
+    ctx.translate(b.x, b.z - hop);
+    ctx.scale(b.dir || 1, 1);
+    const col = b.color || '#4ade80';
+    // Cute chibi body + tail + big eyes
+    ctx.fillStyle = col;
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(0, -14, 16, 11, 0, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    // Tail
+    ctx.beginPath();
+    ctx.moveTo(-14, -14);
+    ctx.lineTo(-26, -18);
+    ctx.lineTo(-14, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Big head + eyes
+    ocirc(ctx, 14, -22, 10, col);
+    circ(ctx, 18, -24, 3.2, '#ffffff');
+    circ(ctx, 19, -24, 1.6, '#090d16');
+    // Tiny legs
+    orect(ctx, -8, -6, 6, 8, '#166534');
+    orect(ctx, 4, -6, 6, 8, '#166534');
+    ctx.restore();
+    if (ptext && !b.rescued && Math.floor(t * 4) % 2 === 0) {
+      ptext('SAVE!', b.x, b.z - 46 - hop, 1.25, '#fde047', 'center');
+    }
+  }
+
+  // #8 Single-Player AI Striker Assist Jump-In Hero!
+  function drawStriker(ctx, st, t, ptext) {
+    if (!st || !st.hero) return;
+    ctx.save();
+    ctx.translate(st.x, st.z - (st.y || 0));
+    // Electric assist burst ring
+    ctx.save();
+    ctx.strokeStyle = st.move && st.move.color ? st.move.color : '#38bdf8';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(0, -40, 42 + Math.sin(t * 24) * 6, 56, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.scale(st.facing || 1, 1);
+    drawFighter(ctx, st.hero.palette, {
+      anim: t * 18,
+      state: st.phase === 'strike' ? 'special' : 'dash',
+      comboStep: 3,
+      isHero: true,
+      scale: 1.02,
+      flash: st.phase === 'enter' ? 0.1 : 0,
+      rageOn: st.phase === 'strike'
+    });
+    ctx.restore();
+    if (ptext) {
+      ptext('STRIKER: ' + st.hero.name, 0, -114, 1.35, '#fde047', 'center');
+    }
+    ctx.restore();
+  }
+
+  // #23 Sprite Juice: Ground Decals, Smear Arcs & Brass Shell Casings!
+  function drawSmearsCasingsDecals(ctx, Wd) {
+    if (!Wd) return;
+    // Persistent ground scorch / scuff marks
+    if (Wd.groundDecals && Wd.groundDecals.length) {
+      for (const d of Wd.groundDecals) {
+        ctx.save();
+        ctx.globalAlpha = clamp(d.life * 0.12, 0, 0.45);
+        ctx.fillStyle = d.color || '#090d16';
+        ctx.beginPath();
+        ctx.ellipse(d.x, d.z, d.r || 22, (d.r || 22) * 0.36, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    // Attack motion smear arcs
+    if (Wd.smears && Wd.smears.length) {
+      for (const s of Wd.smears) {
+        const a = clamp(s.life / (s.maxLife || 0.16), 0, 1);
+        ctx.save();
+        ctx.translate(s.x, s.z);
+        ctx.scale(s.facing || 1, 1);
+        ctx.globalAlpha = a * 0.85;
+        ctx.strokeStyle = s.color || '#fde047';
+        ctx.lineWidth = (s.heavy ? 12 : 7) * a + 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius || 46, -1.1, 0.95);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5 * a;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    // Spinning brass shell casings
+    if (Wd.casings && Wd.casings.length) {
+      for (const c of Wd.casings) {
+        ctx.save();
+        ctx.translate(c.x, c.z - (c.y || 0));
+        ctx.rotate(c.rot || 0);
+        ctx.globalAlpha = clamp(c.life * 1.4, 0, 1);
+        rect(ctx, -3, -1.5, 6, 3, '#fde047');
+        rect(ctx, -3, -1.5, 2, 3, '#f59e0b');
+        ctx.restore();
+      }
+    }
   }
 
   // #12 Charge Tier Rings, #14 Stance Aura & #50 Victory Pose Glow around Player
@@ -1401,6 +1773,10 @@ window.ROOK = window.ROOK || {};
     drawFessenden,
     drawMechaTriceratops,
     drawTurretBoss,
+    drawTitanBoss,
+    drawBabyDino,
+    drawStriker,
+    drawSmearsCasingsDecals,
     drawV8EnemyOverlay,
     drawPlayerV8Auras,
     drawCivilian,

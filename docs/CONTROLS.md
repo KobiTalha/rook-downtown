@@ -1,75 +1,79 @@
-# Controls & Move List — ROOK: DINO STREETS (v8.0.0)
+# Controls & Move List — ROOK: DINO STREETS (v9.0.0)
 
 ## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
 
 | Action | Default Keys |
 |---|---|
-| Move (8-way X/Z) / Steer Cadillac / Raptor | `W A S D` or Arrow Keys (`↑ ↓ ← →`) |
+| Move (8-way X/Z) / Steer Cadillac & Dino Mounts | `W A S D` or Arrow Keys (`↑ ↓ ← →`) |
 | Dash / Sprint / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` (`A`/`D`) |
-| Light Attack / Pick Up Weapon / Shoot | `J`, `Z`, or `X` (hold when `AUTO-COMBO HOLD` is ON; `140ms` input buffer!) |
-| Heavy Strike / 3-Tier Charge Attack / OTG | Tap `U` for Heavy/OTG · **Hold & Release `U`** for Tier 1 / 2 / 3 Charge Strike! |
+| Light Attack / Pick Up / Shoot / Divekick | `J`, `Z`, or `X` (hold when `AUTO-COMBO HOLD` is ON; **`Air ↓ + J` = Divekick!**) |
+| Heavy / 3-Tier Charge / Directional Command Normals | Tap `U` Heavy/OTG · **Hold `U`** = 3-Tier Charge · **`→ + U` = Armored Tackle!** · **`↓ + U` = Sweep Knockdown!** |
 | Block, Timed Parry & Projectile Reflect | Hold `Q` to Block · Tap `Q` right before hit/shot to **PARRY & REFLECT PROJECTILES!** |
 | Air Launcher Uppercut | Hold `↑` (`W`) + Light Attack |
-| Jump / Hero-Variant Double Jump / Air Kick | `Space` or `K` (tap again midair for Hero Double Jump!) |
+| Jump / Hero Double Jump / Wake-Up Tech Roll | `Space` or `K` (tap midair = 2× Jump · **tap on knockdown = Wake-Up Tech Roll!**) |
+| Reversal Uppercut (Wake-Up Timing) | Press `J` or `U` on exact knockdown landing for an invincible **REVERSAL UPPERCUT!** |
 | Special / EX Special / Combo Breaker | `L` · **`U + L`** (50% Rage) = **EX Special!** · `L` while hit (35 Rage) = **Combo Breaker!** |
+| Single-Player AI Striker Assist | **`B`** (summons your chosen inactive hero on cooldown — 100% AI, single-player only!) |
 | Stance Switch (Speed ↔ Power) | `V` (Speed = faster movement/startup · Power = heavier strikes/armor break) |
 | Lock-On Target Switch | `Tab` (cycles lock-on reticle across active enemies) |
-| Action: Mount / Pull Env Weapon / Shop Van / Execute | `E` (Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses · Mount/Dismount Raptor) |
+| Action: Mount / Pull Weapon / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
 | Grab Escape | Mash `J` / `Space` / `←`/`→` when clinched by a Brute Grabber |
 | Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
 | Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` |
 | Skip First-Run Tutorial | `Backspace` |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
-| Training Dojo Hotkeys | `1` (Weapon) · `2` (Raptor) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
+| Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
+| Garage Shop Controls (`#3` Fixed!) | `←`/`→` Select Item or `NEXT STAGE >` · `Enter` Buys Selected Item (or leaves only when `NEXT STAGE >` is focused) · `Esc` Exit |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
 | Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `S`/`Enter` (Save PNG) · `Esc` (Exit) |
-| Title Screen Shortcuts | `V` (Mode Grid) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `U` (Jukebox) · `I` (Stats) · `O` (Settings) |
+| Title Screen Shortcuts | `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
-| Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) |
+| Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
 
 ### Character Select Screen
 
-- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, unlockable **CYBER-ROOK**, and unlockable 5th hero **KAI** (each card displays live **Hero Mastery Rank `RK1–RK10`**!)
-- `M` or click **`ALL MODES`** pill: Open the **Mode Overview Grid** displaying all **10 Modes** at once (**ARCADE**, **TIME ATTACK**, **BOSS RUSH**, **BOSS RUSH EX**, **ENDLESS**, **DAILY RUN**, **WEEKLY SEED**, **IRONMAN**, **RANDOMIZER**, **DOJO MODE**); `Q`/`Tab` also cycles modes inline
-- `E` or click `DIFF` pill: Switch between **EASY**, **ARCADE**, and **MANIAC**
-- `V` or click `SKIN` pill: Switch hero palette (**CLASSIC**, **CYBER NEON**, **GOLD LEGEND**, **CUSTOM**)
-- `N` / `X` or click `NG+` / `RMX` pills: Toggle **New Game+** or **Stage Remix** (**STANDARD**, **NIGHT**, **MIRRORED** — unlocked after clearing!)
-- **Boss Rematch Modifiers** (when Boss Rush / EX is selected): Click to toggle **HYPER SPEED**, **HEAVY ARMOR**, and **MINION SWARM**
-- **Stage Select Preview Strip**: Shows Best Grade, Best Time, `R-O-O-K` letters (`0/4`), and Secret status per stage (`↑`/`↓` to browse all **12 Stages**)
+- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, unlockable **CYBER-ROOK**, and unlockable 5th hero **KAI** (live **Hero Mastery Rank `RK1–RK10`** shown per card)
+- **`STRIKER` Pill (or `T`):** Choose any inactive hero as your **Single-Player AI Striker Assist** (`B` / mobile `STRK`)
+- **`TURBO` Pill (or `Y`):** Toggle **Hyper Turbo `1.5×`** speed mutator
+- `M` or click **`ALL MODES`** pill: Open the **4×3 Mode Overview Grid** showing all **12 Modes** (**STORY MODE**, **DINO TOWER**, **ARCADE**, **TIME ATTACK**, **BOSS RUSH**, **BOSS RUSH EX**, **ENDLESS**, **DAILY RUN**, **WEEKLY SEED**, **IRONMAN**, **RANDOMIZER**, **DOJO MODE**)
+- `E` / `V` / `N` / `X`: Cycle **Difficulty**, **Skin Palette**, **New Game+ Hard Remix**, and **Stage Remix** (**STANDARD**, **NIGHT**, **MIRRORED**)
+- **Stage Select Preview Strip**: Shows Best Grade, Best Time, `R-O-O-K` letters (`0/4`), and Secret status across all **14 Stages** (`↑`/`↓`)
 
 ---
 
-## Combat Move List (v8.0.0)
+## Story Mode & v9 Combat Move List
 
-- **3-Tier Charge Attack (`Hold U` / `Hold HVY`):** Hold Heavy to charge through **Tier 1 (Cyan)** → **Tier 2 (Amber)** → **Tier 3 (Crimson Max)**, then release for a massive guard-breaking shockwave strike!
-- **Air Dash & Hero-Variant Double Jump:** Tap `Space` again in midair for a hero-specific double jump (e.g., Hanna high flip, Cyber-Rook plasma boost, Kai raptor leap), and press `Shift` in midair for a horizontal **AIR DASH**!
-- **EX Special (`U + L`):** Spend `50` Rage to unleash an enhanced, wider, higher-damage **EX SPECIAL** variant!
-- **Stance Switch (`V`):** Swap live between **SPEED STANCE** (`+16%` speed, faster combos) and **POWER STANCE** (`+22%` damage, stronger armor break).
-- **Combo Breaker & Grab Escape:** Press `L` while taking hitstun (costs `35` Rage) to trigger an invincible **`COMBO BREAKER!`** burst; mash attacks/directions to escape **Brute Grabber** clinches.
-- **Pullable Environmental Weapons (`E`):** Stand near glowing **Street Signposts** (`STOP`) or **Heavy Valve Pipes** and press `E` to rip them out of the ground and swing them!
-- **Lock-On (`Tab`) & Finisher Execution (`E`):** Track your nearest/selected target with the cyan `[LOCK]` reticle; when an Elite or Boss drops below `18%` HP, press `E` on the flashing **`[E] EXECUTE!`** prompt for a cinematic finisher!
-- **Perfect-Block Projectile Reflect (`Q` / `BLK`):** Timing a `PERFECT PARRY` against bullets, lasers, acid, or rockets reflects them straight back at the shooter!
-- **Juggle Gravity Scaling & Enemy Air-Tech:** Air juggles progressively scale gravity so combos stay balanced, and heavily juggled foes can **`AIR-TECH!`** recover back to their feet.
-- **Raptor Mount (`#2` Clarity Upgrade):** Wild Raptors display a live green **Mount Range Ring**; pressing `E` out of range flashes `"TOO FAR! MOVE CLOSER!"`; mounted `L`/`SPEC` triggers a crisp **Tail Whip Hitbox Flash** (`J` Bite · `U` Pounce · `L` Tail Whip · `E` Dismount).
+- **STORY MODE (4 Chapters · 14 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue Cutscene** (replayable anytime from the **Ending Gallery** via `I` or button), unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** and **Pre/Post-Boss Comic Cutscenes** tracing the *Dr. Fessenden & King Rex* arc through **Stage 13: Orbital Dino Carrier**!
+- **Directional Command Normals (`#7`):**
+  - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
+  - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).
+  - **`Midair Down + J` (Divekick):** Steep angled aerial strike that bounces into ground combos.
+- **Single-Player AI Striker (`B` / `STRK`, `#8`):** Calls your chosen inactive hero every 10s for a signature jump-in strike (Rook Uppercut, Jack Tire Spin, Hanna Crescent Slash, Cyber-Rook Laser Barrage, Kai Sonic Whip). 100% AI-controlled — single-player only.
+- **Wake-Up Tech Roll & Reversal Uppercut (`#9`):** Tap `Space`/`K` upon hitting the ground to **TECH ROLL** out of danger, or press `J`/`U` on exact landing for an invincible **REVERSAL UPPERCUT!**
+- **Weapon Disarm & Shield Shatter (`#10`):** Heavy strikes & parries can disarm enemies and shatter **Shield Phalanx** shields into a throwable **`BROKEN SHIELD`** weapon!
+- **Elemental Weapon Infusion (`#11`):** Buy **ELEM INFUSION** in the **Garage Shop** or **Mid-Stage Shop Van** to imbue your held weapon with **Fire (Burn)**, **Cryo (Freeze)**, **Volt (Shock)**, or **Venom (Poison)** cores!
+- **Danger Zone Comeback (`#12`):** Below `20%` HP triggers heartbeat audio, crimson edge vignette, **`+15%` Crit Chance**, and faster Guard regeneration.
+- **3 Dino Mounts (`#15`):**
+  - **Raptor (`raptor`):** Fast bite (`J`), leap pounce (`U`), tail whip (`L`).
+  - **Armored Stegosaurus (`stego`):** Armored heavy tank with bone-crushing tail-spike sweeps & high knockback!
+  - **Acid Dilophosaurus (`dilo`):** Ranged acid-spit mount leaving corrosive puddles!
 
 ---
 
-## Stages 10–12, World Mechanics & Meta
+## Stages 12B–13, Roguelike Dino Tower & Meta
 
-- **12-Stage Campaign:** Stages 1–9 plus **Stage 10: Dino Museum** (night heist with alarm siren waves & Boss *Fossil Warden*), **Stage 11: Sewer Flood** (rising toxic flood timer — jump/use valves & Boss *Sludge Rex*), and **Stage 12: Sky Bridge** (pushing gale wind gusts & Boss *Sky Commander*) — plus **Turret Rig MK-II** rotating-weak-point mini-boss!
-- **Interactive Stage Switches, Shop Van, `R-O-O-K` Letters & World Events:**
-  - Strike **Crane Drop**, **Gate Trap**, and **Sprinkler Valve** switches to crush, zap, or wash enemies (and drain Sewer flood!).
-  - Visit the mid-stage **Rare NPC Shop Van (`E`)** to spend Gold on rare weapons & heals.
-  - Collect hidden floating **`R - O - O - K`** letters in every stage for a `+1UP` bonus!
-  - Watch for live background **World Events** (*Dino Stampede*, *Police Chase*, *Fireworks*) and **Boss Elemental Weaknesses + Breakable Boss Parts**!
-- **Checkpoint + Arcade Continue Countdown (`9..0`):** Losing all lives in Arcade opens a classic `9..0` Continue countdown resuming from your stage checkpoint (disabled in 1-life **Ironman** mode!).
-- **Profile (`N`), 3 Save Slots (`E`) & Save Codes:** Track **Hero Mastery (`1–10`)**, **Weapon Mastery (`1–5`)**, equip **Titles & Badges**, export your **Profile Card PNG**, switch between **3 independent Save Slots**, and backup/transfer progress offline via **`ROOK8-XXXX-...`** checksummed Save Codes.
-- **Accessibility & Audio (`O`):** Toggle **Colorblind-Safe High-Contrast Palette**, switch between **4 Unlockable Announcer Voice Packs**, verify **Key-Remap Conflict Warnings**, and enable **FPS Counter** / **Auto Low-Quality Mode**.
+- **Bonus Stage — Baby Dino Stampede Rescue (Stage 12B):** Touch fleeing hatchlings before the timer expires — rescue `8+` for **`+1UP`** and bonus Gold!
+- **Stage 13 — Orbital Dino Carrier:** Fight across Fessenden's orbital warship with cyan **Low-G Jump Pads**, cycling red **Laser Grids**, dedicated **`orbital`** adaptive BGM, and the screen-spanning **Multi-Part Titan Boss (`OMEGA DINO-TITAN`)** — destroy **Left Claw** and **Right Cannon** independently to expose the **Core Reactor**!
+- **Roguelike Dino Tower (10 Floors):** Pick between branching room cards (*Combat Arena*, *Elite Gauntlet*, *Treasure Vault*, *Hazard Gauntlet*, *Mystery Rift*, *Garage Campfire Rest*, and *Floor 10 Tower Apex Boss*).
+- **Nemesis Bounty & 20s Bounty Hunter Assassin:** Enemies that KO you return promoted in later stages with a golden crown and **Gold Bounty**; defeat surprise **Bounty Hunter** ambushes within `20s` for a guaranteed **Mythic Weapon** (`Mythic Blade` / `Mythic Cannon`)!
+- **Enemy Team-Up Synergies:** Watch out for *Brute Grabbers* hurling *Bomber Dinos* at you and *Field Medics* buffing *Shield Phalanx* armor!
+- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK9-...`** codes.
 
 ---
 
 ## Mobile Landscape, Portrait & Gamepad
 
-- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY` — hold `HVY` to charge!), and top-right pills (`VOL`, `FULL`, `II`) — all touch targets strictly `>= 44×44px`!
-- **Portrait Mode (`390×844`):** Top rotate banner with `>= 44px` `LANDSCAPE` button, full-width 16:9 canvas, and docked zero-overlap **Arcade Gamepad Deck** below with `>= 44×44px` buttons.
-- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute, `RT` Super, `Start` Pause.
+- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
+- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below, zero overlap!).
+- **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
+- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute, `RT` Super, `Select` Striker/Taunt, `Start` Pause.

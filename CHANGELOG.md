@@ -1,5 +1,55 @@
 # Changelog
 
+## v9.0.0 — 2026-12-24 (Story & Titan Edition — Full Story Mode + 30 Curated Improvements)
+
+### Headline Feature — STORY MODE
+- **4-Chapter Main Villain Campaign (`Dr. Fessenden & King Rex Arc`)**: Organizes all 12 core stages + Bonus Baby Dino Rescue + Stage 13 Orbital Dino Carrier into 4 story chapters (`14` mission nodes) selectable directly from the Title Screen (`PLAY STORY MODE`) or Mode Overview Grid while preserving Free Stage Select outside Story Mode
+- **Skippable Chapter Intros & Comic-Panel Boss Cutscenes**: Dedicated Chapter Intro splash panels (`chapterIntro`) plus Pre-Boss and Post-Boss comic-panel dialogue cutscenes (`storyDialogue`), skippable at any time via `Enter`/`Esc` or tap
+- **Interactive World Map Progression Screen (`storyMap`)**: Clearing a mission unlocks the next connected node along the tactical world map, saved independently per Save Slot (`R.StoryProgress`)
+- **Hero-Specific Story Intros & Endings (All 5 Heroes)**: Custom prologue cutscenes (`R.HERO_STORY_INTROS`) and epilogue endings (`R.HERO_EPILOGUES`) for *Rook*, *Jack*, *Hanna*, *Cyber-Rook*, and *Kai*, replayable anytime from the **Hero Ending Gallery**
+
+### Fix First (1–6)
+- **UI Overlap Final Fix (#1)**: Relocated Medal Toasts to bottom-center (`y = H - 62`), compacted Boss HP & 3-part Titan bars cleanly inside `y = 48..102`, right-aligned Combo/Style inside `x = 740..946`, and isolated combat popups to the center corridor (`y = 146, 192, 238`) — verified via live Desktop Stage 13 screenshot QA with zero collisions
+- **Label Truncation Final Fix (#2)**: Added `ptextFit()` auto-fit horizontal text scaling across Codex cards, Hero cards, Mode Grid, Boss names, Story Map, Settings, and Shop cards so labels never clip or overflow
+- **Garage Shop `Enter` Bug Fix (#3)**: Pressing `Enter` on Garage Shop items (`0..4`) now purchases the selected item and stays in the shop instead of jumping prematurely to the route map; exits only when `NEXT STAGE >` (index `5`) is selected or `Esc` is pressed — verified via live keyboard QA
+- **Portrait Mode (`390×844`) Proper Playable Fix (#4)**: Dedicated Portrait handheld layout with compact non-blocking rotate strip above full-width 16:9 canvas and a clean 2-row docked touch gamepad deck below (`overlapsCanvas: []`, all buttons `>=44×44px`) — verified via live `390×844` screenshot QA
+- **Popup Lane Final Polish (#5)**: Hard max 3 active popups in 3 separated center-corridor lanes (`ko > combo > status > damage` priority queue) so no popup is ever hidden behind another
+- **Auto Performance Mode (#6)**: Live FPS monitor dynamically scales particle/casing/decal budgets (`AUTO-PERF`) whenever frame rate drops
+
+### Combat (7–12)
+- **Directional Command Normals (#7)**: `Forward + Heavy` Armored Tackle, `Down + Heavy` Sweep Knockdown, and `Midair Down + Attack` Divekick
+- **Single-Player AI Striker Assist (#8)**: Choose any inactive hero pre-run and summon them on cooldown (`B` / mobile `STRK`) for a signature jump-in attack (100% AI-controlled — single-player only, no co-op)
+- **Wake-Up Tech Roll & Reversal Uppercut (#9)**: Tap Jump on knockdown to invincibly Tech Roll away, or tap Attack/Heavy on exact knockdown timing for an invincible Reversal Uppercut
+- **Weapon Disarm & Shield Shatter (#10)**: Heavy strikes & parries disarm enemy weapons and shatter Shield Phalanx shields into throwable **`broken_shield`** weapons
+- **Elemental Weapon Infusion (#11)**: Infuse held weapons with **Fire**, **Cryo**, **Volt**, or **Venom** cores at both the Garage Shop and Mid-Stage Shop Van
+- **Danger Zone Comeback (#12)**: Below `20%` HP activates rhythmic heartbeat audio, red screen-edge vignette, `+15%` crit chance, and faster guard regen
+
+### Boss / Enemy / Mount (13–17)
+- **Multi-Part Titan Boss (`boss_titan`) (#13)**: Screen-spanning *Omega Dino-Titan* with independent **Left Claw**, **Right Cannon**, and **Core Reactor** HP bars, separate attack patterns, and part-destruction explosions
+- **Nemesis Bounty System (#14)**: Elites that KO you return promoted in later stages with a golden crown and claimable Gold Bounty (`R.Nemesis`)
+- **Two New Dino Mounts (#15)**: Rideable **Armored Stegosaurus (`stego`)** tail-spike tank and **Acid Dilophosaurus (`dilo`)** ranged spitter alongside the classic Raptor
+- **Enemy Team-Up Synergy Combos (#16)**: *Brute Grabbers* hurl *Bomber Dinos* across the arena and *Medics* armor-buff *Shield Phalanx* units
+- **20-Second Bounty Hunter Assassin (`bounty_hunter`) (#17)**: Timed ambush encounter — defeat within `20s` for a guaranteed Mythic weapon (*Mythic Blade* / *Mythic Cannon*) before it escapes
+
+### Mode / Stage (18–22)
+- **Roguelike Dino Tower (#18)**: 10-floor ascent with branching room choices (*Combat*, *Elite*, *Treasure*, *Trap*, *Mystery*, *Rest*, *Floor 10 Boss*)
+- **Stage 13 — Orbital Dino Carrier (#19)**: Low-gravity jump zones, cycling laser grids, dedicated `orbital` BGM, and *Omega Dino-Titan* climax
+- **New Game+ Hard Remix (#20)**: Hard-remix campaign with elevated enemy compositions, elites, and upgraded bosses on cleared stages
+- **Hyper Turbo `1.5×` Mutator (#21)**: Selectable `1.5×` speed mutator on Character Select
+- **Bonus Stage — Baby Dino Stampede Rescue (#22)**: Catch fleeing baby dinos during a stampede for `+1UP` and bonus Gold
+
+### Presentation (23–26)
+- **Sprite Juice (#23)**: Attack smear arcs, ejected spinning brass shell casings, persistent ground scorch/scuff decals, and animated bandana/cloth physics
+- **Dynamic Camera Micro-Zoom (#24)**: Toggleable smooth micro-zoom on boss intros, finishers, supers, and final KOs
+- **Adaptive Multi-Layer WebAudio Music (#25)**: Extra melodic lead layer at high combo (`>=8`), urgent bass heartbeat pulse in Danger Zone, and boss Phase-2 key shift
+- **Switchable Shader Presets (#26)**: Toggle between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** in Settings
+
+### Mobile / Meta (27–30)
+- **Mobile Drag-and-Drop Touch Layout Editor (#27)**: Reposition thumbstick, smart row, and action buttons freely with live drag handles (`#touchEditorBar`), persisted per Save Slot (`R.TouchLayout`)
+- **Mobile `ACT`, `STN` & `STRK` Smart Buttons (#28)**: Dedicated `>=44×44px` smart touch row bringing Mount/Execute/Pull (`ACT`), Stance Switch (`STN`), and AI Striker (`STRK`) directly to mobile touch
+- **First-Encounter 1-Line Tactical Tips (#29)**: Concise bottom-center tactical tips shown on first encounter with new mechanics/enemies (toggleable in Settings)
+- **Run History Log (`R` / `RUN HISTORY`) (#30)**: Dedicated screen displaying the last 10 runs (Hero, Mode, Score, Grade, Time, Result) alongside **`ROOK9`** save schema versioning, **48 Achievements**, and **18/18 Dino Codex**
+
 ## v8.0.0 — 2026-12-24 (Hyper CPS-2 Infinity Edition — 50 Improvements)
 
 ### Fix & Polish First (1–10)

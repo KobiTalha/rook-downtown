@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v7.0.0 ULTIMATE CPS-1 MASTERPIECE EDITION)
-   Core Configuration, Difficulty Modes, 8 Game Modes, 5 Heroes (incl. CYBER-ROOK
-   & KAI), Weapons, Enemies, Bosses, Skins, Settings & Scorecard PNG Generator
+   ROOK — DOWNTOWN: DINO STREETS (v9.0.0 STORY & TITAN EDITION)
+   Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
+   3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '8.0.0';
+  R.VERSION = '9.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -290,7 +290,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // #8, #9, #20 & #50 Customizable Settings, Colorblind Palette, Quality/FPS & Key Remapping + Conflict Detection
+  // #8, #9, #20, #24, #26, #29 & #50 Customizable Settings, Shader Presets, Camera Zoom, Tips & Key Remapping
   const DEFAULT_SETTINGS = {
     touchScale: 1.0,
     touchOpacity: 0.88,
@@ -300,6 +300,9 @@ window.ROOK = window.ROOK || {};
     showFps: false,
     lowQuality: 'auto',
     colorblind: false,
+    cameraZoom: true,
+    shader: 'cps2',
+    tacticalTips: true,
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',
@@ -308,9 +311,16 @@ window.ROOK = window.ROOK || {};
       special: 'KeyL',
       action: 'KeyE',
       rage: 'KeyR',
-      taunt: 'KeyT'
+      taunt: 'KeyT',
+      striker: 'KeyB'
     }
   };
+
+  R.SHADERS = [
+    { id: 'cps2', name: 'CPS-2 CRISP', desc: 'SHARP ARCADE PIXELS', color: '#fde047' },
+    { id: 'crt', name: 'CRT SCANLINE', desc: 'CURVED PHOSPHOR SCANLINES', color: '#38bdf8' },
+    { id: 'synthwave', name: 'SYNTHWAVE NEON', desc: 'MAGENTA-CYAN RETRO GLOW', color: '#f472b6' }
+  ];
 
   R.Settings = (() => {
     let cur = null;
@@ -353,13 +363,13 @@ window.ROOK = window.ROOK || {};
       },
       setKey(action, code) {
         if (!cur.keys) cur.keys = Object.assign({}, DEFAULT_SETTINGS.keys);
-        let conflictWith = null;
+        const conflicts = [];
         Object.keys(cur.keys).forEach((k) => {
-          if (k !== action && cur.keys[k] === code) conflictWith = k;
+          if (k !== action && cur.keys[k] === code) conflicts.push(k);
         });
         cur.keys[action] = code;
         this.save();
-        return conflictWith;
+        return { conflicts, conflictWith: conflicts[0] || null };
       },
       reset() {
         cur = Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
@@ -412,11 +422,13 @@ window.ROOK = window.ROOK || {};
     { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
   ];
 
-  // #3, #45, #46 10 Game Modes (Viewable all at once in the Mode Overview Grid!)
+  // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '12 STAGES + SHOP', tag: 'STORY', color: '#fde047' },
+    { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
+    { id: 'story', name: 'STORY MODE', desc: '4 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
+    { id: 'tower', name: 'DINO TOWER', desc: '10-FLOOR ROGUELIKE', tag: 'TOWER', color: '#c084fc' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
-    { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '6 BOSSES · NO HEAL', tag: 'EXTREME', color: '#ef4444' },
+    { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '7 BOSSES · NO HEAL', tag: 'EXTREME', color: '#ef4444' },
     { id: 'endless', name: 'ENDLESS', desc: 'MUTATOR SURVIVAL', tag: 'ROGUELITE', color: '#4ade80' },
     { id: 'daily', name: 'DAILY RUN', desc: R.Daily.mod.name, tag: 'DAILY', color: '#38bdf8' },
     { id: 'weekly', name: 'WEEKLY RUN', desc: 'WEEKLY SEED + 3 SP', tag: 'WEEKLY', color: '#a855f7' },
@@ -440,13 +452,38 @@ window.ROOK = window.ROOK || {};
     { id: 'mirrored', name: 'MIRRORED', desc: 'FLIPPED ARENA + 1.2X', color: '#f472b6' }
   ];
 
-  // Between-Stage Gold Garage Shop Items
+  // Between-Stage Gold Garage Shop Items + #11 Elemental Weapon Infusion
   R.SHOP_ITEMS = [
     { id: 'heal', name: 'FULL BBQ FEAST', desc: 'RESTORE 100% HP', cost: 140, color: '#4ade80' },
     { id: 'power', name: 'TURBO GLOVES', desc: '+18% ATTACK POWER', cost: 220, color: '#f97316' },
     { id: 'bazooka', name: 'BAZOOKA CRATE', desc: 'START WITH BAZOOKA', cost: 200, color: '#38bdf8' },
-    { id: 'life', name: 'EXTRA LIFE 1UP', desc: '+1 ARCADE LIFE', cost: 340, color: '#fde047' }
+    { id: 'life', name: 'EXTRA LIFE 1UP', desc: '+1 ARCADE LIFE', cost: 340, color: '#fde047' },
+    { id: 'infuse', name: 'ELEM INFUSION', desc: 'FIRE/CRYO/VOLT/VENOM', cost: 120, color: '#22d3ee' }
   ];
+
+  // #11 Elemental Weapon Infusion Cores
+  R.ELEM_INFUSIONS = [
+    { id: 'burn', name: 'FIRE CORE', short: 'FIRE', color: '#f97316', dmgBonus: 1.18 },
+    { id: 'freeze', name: 'CRYO CORE', short: 'CRYO', color: '#38bdf8', dmgBonus: 1.14 },
+    { id: 'shock', name: 'VOLT CORE', short: 'VOLT', color: '#fde047', dmgBonus: 1.16 },
+    { id: 'poison', name: 'VENOM CORE', short: 'VENOM', color: '#4ade80', dmgBonus: 1.15 }
+  ];
+
+  // #8 Single-Player AI Striker Assist Signatures (100% AI, NO co-op)
+  R.STRIKER_MOVES = {
+    rook: { name: 'CYCLONE DROP-IN', dmg: 44, elem: 'burn', color: '#facc15', desc: 'SPINNING HURRICANE KNOCKDOWN' },
+    jack: { name: 'NITRO TURBO SLIDE', dmg: 46, elem: 'shock', color: '#f97316', desc: 'FLAMING WRENCH DASH STRIKE' },
+    hanna: { name: 'CRESCENT BLADE WAVE', dmg: 42, elem: 'freeze', color: '#38bdf8', desc: 'PIERCING CRYO KATANA ARC' },
+    cyber: { name: 'ORBITAL PLASMA BEAM', dmg: 48, elem: 'shock', color: '#22d3ee', desc: 'SHOCKWAVE LASER SWEEP' },
+    kai: { name: 'PACK ALPHA STAMPEDE', dmg: 44, elem: 'poison', color: '#4ade80', desc: 'SONIC WHIP + VENOM CLAW' }
+  };
+
+  // #15 Three Playable Dino Mounts (Raptor, Armored Stegosaurus, Acid Dilophosaurus)
+  R.MOUNT_TYPES = {
+    raptor: { id: 'raptor', name: 'VELOCIRAPTOR', hp: 85, speed: 345, meleeDmg: 32, ranged: false, color: '#16a34a', accent: '#fde047', desc: 'FAST CHOMP & TAIL SWEEP' },
+    stego: { id: 'stego', name: 'ARMORED STEGO', hp: 145, speed: 245, meleeDmg: 48, armor: true, ranged: false, color: '#0284c7', accent: '#f97316', desc: 'HEAVY TANK · SPIKE TAIL SMASH' },
+    dilo: { id: 'dilo', name: 'ACID DILO', hp: 95, speed: 310, meleeDmg: 26, ranged: true, acidSpit: true, color: '#7c3aed', accent: '#a3e635', desc: 'RANGED VENOM ACID SPIT' }
+  };
 
   // Unlockable 4th Hero Persistence (Clear game OR reach 15,000 score!)
   R.Unlocks = {
@@ -1028,6 +1065,46 @@ window.ROOK = window.ROOK || {};
       knockdown: true,
       color: '#64748b',
       accent: '#fb923c'
+    },
+    broken_shield: {
+      name: 'SHIELD SHARD',
+      short: 'SHARD',
+      kind: 'thrown',
+      wClass: 'env',
+      damage: 38,
+      reach: 440,
+      uses: 2,
+      knockdown: true,
+      color: '#38bdf8',
+      accent: '#e2e8f0'
+    },
+    mythic_blade: {
+      name: 'MYTHIC REX-BLADE',
+      short: 'MYTHIC',
+      kind: 'melee',
+      wClass: 'melee',
+      elem: 'shock',
+      mythic: true,
+      damage: 56,
+      reach: 122,
+      uses: 24,
+      knockdown: true,
+      color: '#fde047',
+      accent: '#f43f5e'
+    },
+    mythic_cannon: {
+      name: 'MYTHIC NOVA RAIL',
+      short: 'NOVA',
+      kind: 'gun',
+      wClass: 'heavy',
+      elem: 'burn',
+      mythic: true,
+      damage: 58,
+      reach: 620,
+      uses: 14,
+      knockdown: true,
+      color: '#f472b6',
+      accent: '#22d3ee'
     }
   };
 
@@ -1667,6 +1744,50 @@ window.ROOK = window.ROOK || {};
       armorMax: 175,
       grabable: false,
       colors: { body: '#0284c7', bodyDark: '#0c4a6e', belly: '#e0f2fe', stripe: '#f97316', metal: '#fde047', eye: '#f43f5e' }
+    },
+    // #17 Timed 20s Bounty Hunter Assassin (drops guaranteed Mythic weapon!)
+    bounty_hunter: {
+      name: 'ZERO-CLAW',
+      role: 'BOUNTY ASSASSIN',
+      faction: 'syndicate',
+      hp: 195,
+      speed: 205,
+      zSpeed: 132,
+      damage: 19,
+      reach: 84,
+      bountyHunter: true,
+      teleNinja: true,
+      hasKnife: true,
+      score: 5000,
+      gold: 260,
+      scale: 1.12,
+      armorMax: 65,
+      grabable: true,
+      colors: { skin: '#e2e8f0', skinShade: '#94a3b8', hair: '#fde047', shirt: '#18181b', jacketDark: '#09090b', pants: '#27272a', accent: '#facc15' }
+    },
+    // #13 Multi-Part Screen-Spanning Omega Dino-Titan Boss (Left Claw / Right Cannon / Core Reactor)
+    boss_titan: {
+      name: 'OMEGA DINO-TITAN',
+      role: 'STAGE 13 ORBITAL BOSS',
+      faction: 'dino',
+      quote: 'ORBITAL DREADNOUGHT ONLINE — PREPARE FOR EXTINCTION!!',
+      hp: 960,
+      speed: 96,
+      zSpeed: 74,
+      damage: 30,
+      reach: 160,
+      score: 36000,
+      gold: 1200,
+      scale: 2.15,
+      dino: true,
+      boss: true,
+      titanBoss: true,
+      weakElem: 'shock',
+      partName: 'TITAN CORE',
+      partDrop: 'mythic_blade',
+      armorMax: 220,
+      grabable: false,
+      colors: { body: '#1e1b4b', bodyDark: '#090d1f', belly: '#38bdf8', stripe: '#f43f5e', metal: '#facc15', eye: '#ef4444' }
     }
   };
 

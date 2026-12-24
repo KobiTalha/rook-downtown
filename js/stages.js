@@ -586,7 +586,7 @@ window.ROOK = window.ROOK || {};
         { type: 'chainCrate', x: 2560, z: 446, drop: { kind: 'weapon', id: 'bazooka' } },
         { type: 'crate', x: 3040, z: 378, drop: { kind: 'item', id: 'bbq' } }
       ],
-      mounts: [{ x: 1480, z: 432 }],
+      mounts: [{ x: 1480, z: 432, kind: 'dilo' }],
       zones: [
         {
           triggerX: 280,
@@ -668,7 +668,7 @@ window.ROOK = window.ROOK || {};
         { type: 'dinoCage', x: 2740, z: 456, drop: null },
         { type: 'crate', x: 3180, z: 382, drop: { kind: 'item', id: 'bbq' } }
       ],
-      mounts: [{ x: 1520, z: 438 }],
+      mounts: [{ x: 1520, z: 438, kind: 'stego' }],
       zones: [
         {
           triggerX: 280,
@@ -707,6 +707,113 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'boss_sky', side: 'right', z: 415, delay: 0.5 },
             { type: 'pterodactyl', side: 'left', z: 378, delay: 4.5 }
+          ]
+        }
+      ]
+    },
+    {
+      // #22 Bonus Stage: Baby Dino Stampede Rescue (+1UP & Gold!)
+      id: 10,
+      code: 'BONUS 3',
+      title: 'BABY DINO RESCUE!',
+      subtitle: 'SAVE 8+ HATCHLINGS FROM THE STAMPEDE FOR +1UP',
+      theme: 'jungle',
+      mode: 'bonusRescue',
+      music: 'bonus',
+      weather: 'none',
+      length: 960,
+      duration: 24,
+      targetRescues: 8,
+      props: [],
+      zones: []
+    },
+    {
+      // #19 Stage 13: Orbital Dino Carrier (Low-Gravity Jump Zones + Laser Grids + Multi-Part Omega Dino-Titan!)
+      id: 11,
+      code: 'STAGE 13',
+      title: 'ORBITAL DINO CARRIER',
+      subtitle: 'LOW-G DECK · LASER GRIDS · OMEGA TITAN',
+      theme: 'orbital',
+      mode: 'brawler',
+      music: 'orbital',
+      weather: 'none',
+      orbitalStage: true,
+      length: 3850,
+      lowGZones: [
+        { x: 520, w: 300 },
+        { x: 1580, w: 320 },
+        { x: 2560, w: 320 },
+        { x: 3260, w: 280 }
+      ],
+      laserGrids: [
+        { x: 760, w: 72, period: 3.4, phase: 0 },
+        { x: 1840, w: 76, period: 3.0, phase: 1.2 },
+        { x: 2740, w: 76, period: 2.8, phase: 0.6 }
+      ],
+      civilians: [
+        { x: 880, z: 392 },
+        { x: 2240, z: 444 }
+      ],
+      switches: [
+        { type: 'gate', x: 1140, z: 348, label: 'LASER CUTOFF' },
+        { type: 'crane', x: 2360, z: 348, label: 'ORBITAL CLAMP' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 500, z: 368 },
+        { letter: 'O', x: 1440, z: 465 },
+        { letter: 'O', x: 2420, z: 372 },
+        { letter: 'K', x: 3240, z: 458 }
+      ],
+      props: [
+        { type: 'pullPipe', x: 420, z: 360, drop: null },
+        { type: 'crate', x: 720, z: 448, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'chainCrate', x: 1220, z: 392, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'gasPump', x: 1720, z: 442, drop: { kind: 'item', id: 'bbq' } },
+        { type: 'pullSign', x: 2100, z: 360, drop: null },
+        { type: 'crate', x: 2620, z: 445, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'crate', x: 3120, z: 382, drop: { kind: 'item', id: 'bbq' } }
+      ],
+      mounts: [
+        { x: 1460, z: 432, kind: 'stego' },
+        { x: 2480, z: 436, kind: 'dilo' }
+      ],
+      zones: [
+        {
+          triggerX: 280,
+          lockX: 120,
+          spawns: [
+            { type: 'brute_grab', side: 'right', z: 435, delay: 0.15 },
+            { type: 'bomber_dino', side: 'right', z: 410, delay: 0.55 },
+            { type: 'sniper', side: 'left', z: 375, delay: 1.2 },
+            { type: 'tele_ninja', side: 'right', z: 445, delay: 1.8 }
+          ]
+        },
+        {
+          triggerX: 1240,
+          lockX: 1040,
+          midBoss: true,
+          spawns: [
+            { type: 'phalanx', side: 'right', z: 420, delay: 0.2 },
+            { type: 'medic', side: 'right', z: 388, delay: 0.55 },
+            { type: 'turret_boss', side: 'right', z: 445, delay: 1.1 }
+          ]
+        },
+        {
+          triggerX: 2180,
+          lockX: 1980,
+          spawns: [
+            { type: 'summoner', side: 'right', z: 388, delay: 0.15 },
+            { type: 'raptor', side: 'left', z: 425, delay: 0.55 },
+            { type: 'brute_grab', side: 'right', z: 445, delay: 1.1 },
+            { type: 'bomber_dino', side: 'left', z: 395, delay: 1.7 }
+          ]
+        },
+        {
+          triggerX: 3040,
+          lockX: 2840,
+          boss: true,
+          spawns: [
+            { type: 'boss_titan', side: 'right', z: 416, delay: 0.55 }
           ]
         }
       ]

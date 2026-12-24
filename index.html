@@ -7,18 +7,18 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0f1c">
-<title>ROOK: DINO STREETS v8.0 — Infinity 16-Bit Arcade Beat-'Em-Up</title>
-<meta name="description" content="A Cadillacs and Dinosaurs inspired 2.5D retro arcade beat-'em-up in pure HTML5 Canvas and WebAudio. 5 heroes, 12 stages, 10 modes, Charge Attacks, EX Specials, Stances, Shop Van, 3 Save Slots, and full mobile landscape + portrait touch controls.">
-<meta property="og:title" content="ROOK: DINO STREETS v8.0 — Infinity 16-Bit Arcade Beat-'Em-Up">
-<meta property="og:description" content="Play a 2.5D Cadillacs & Dinosaurs inspired retro arcade brawler directly in your browser — 12 stages, 10 modes, desktop + mobile landscape & portrait touch controls.">
+<title>ROOK: DINO STREETS v9.0 — Story &amp; Titan 16-Bit Arcade Beat-'Em-Up</title>
+<meta name="description" content="A Cadillacs and Dinosaurs inspired 2.5D retro arcade beat-'em-up in pure HTML5 Canvas and WebAudio. Full 4-Chapter Story Mode, Multi-Part Titan Boss, AI Striker, Roguelike Dino Tower, 13 stages, 12 modes, 3 dino mounts, and customizable mobile touch controls.">
+<meta property="og:title" content="ROOK: DINO STREETS v9.0 — Story &amp; Titan 16-Bit Arcade Beat-'Em-Up">
+<meta property="og:description" content="Play a 2.5D Cadillacs &amp; Dinosaurs inspired retro arcade brawler in your browser — 4-Chapter Story Mode, 13 stages, 12 modes, desktop + mobile landscape &amp; portrait touch controls.">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='34' fill='%23fde047'%3ER%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="shell" id="shell">
-  <!-- Portrait rotate banner (shown on mobile/narrow screens in portrait) -->
+  <!-- Portrait rotate banner (compact non-blocking strip on mobile portrait) -->
   <div class="rotate-banner" id="rotateBanner">
-    <div class="rotate-text">↻ ROTATE TO LANDSCAPE FOR FULL ARCADE VIEW</div>
+    <div class="rotate-text">↻ ROTATE FOR WIDE ARCADE (PLAYABLE HERE TOO)</div>
     <button id="btnLandscape" type="button" class="btn-landscape">LANDSCAPE</button>
   </div>
 
@@ -37,7 +37,7 @@
   <!-- Desktop keyboard bar -->
   <div class="bar" id="desktopBar">
     <div>
-      <b>WASD/ARROWS</b> move · <b>J</b> light · <b>U</b> heavy/hold charge · <b>Q</b> parry · <b>SPACE</b> 2x jump · <b>L</b> special/EX · <b>V</b> stance · <b>TAB</b> lock · <b>E</b> mount/exec · <b>R</b> super · <b>P</b> pause
+      <b>WASD/ARROWS</b> move · <b>J</b> light · <b>U</b> heavy/charge · <b>Q</b> parry · <b>SPACE</b> jump · <b>L</b> special/EX · <b>B</b> striker · <b>V</b> stance · <b>E</b> mount/act · <b>R</b> super · <b>P</b> pause
     </div>
     <div class="btns">
       <div class="vol-inline" title="Music & SFX Volume">
@@ -51,13 +51,29 @@
     </div>
   </div>
 
+  <!-- #27 Drag-and-Drop Touch Layout Editor Bar -->
+  <div class="touch-editor-bar" id="touchEditorBar" aria-label="Touch Layout Editor">
+    <span class="te-label">DRAG STICK / SMART / BUTTONS</span>
+    <div class="te-actions">
+      <button id="teReset" type="button">RESET</button>
+      <button id="teDone" type="button">SAVE &amp; DONE</button>
+    </div>
+  </div>
+
   <!-- Mobile / Touch Controller Overlay (full-viewport in landscape, docked deck in portrait) -->
   <div class="touch-layer" id="touchLayer" aria-label="Touch arcade controls">
-    <!-- Top-right quick utility pills (always accessible in mobile landscape/portrait) -->
-    <div class="touch-top-bar">
-      <button class="tmini" id="tVol" type="button" aria-label="Audio Mixer">VOL</button>
-      <button class="tmini" id="tFull" type="button" aria-label="Toggle Fullscreen Landscape">FULL</button>
-      <button class="tmini" id="tPause" type="button" aria-label="Pause Game">II</button>
+    <!-- Top utility & #28 Smart Action Row (ACT / STN / STRK + VOL / FULL / PAUSE) -->
+    <div class="touch-deck-top">
+      <div class="touch-smart" id="touchSmart" data-drag-key="smart">
+        <button class="tsmart tsmart-act" id="tAct" type="button" aria-label="Action Mount Execute">ACT</button>
+        <button class="tsmart tsmart-stn" id="tStn" type="button" aria-label="Switch Stance">STN</button>
+        <button class="tsmart tsmart-strk" id="tStrk" type="button" aria-label="Call AI Striker">STRK</button>
+      </div>
+      <div class="touch-top-bar">
+        <button class="tmini" id="tVol" type="button" aria-label="Audio Mixer">VOL</button>
+        <button class="tmini" id="tFull" type="button" aria-label="Toggle Fullscreen Landscape">FULL</button>
+        <button class="tmini" id="tPause" type="button" aria-label="Pause Game">II</button>
+      </div>
     </div>
 
     <!-- Compact Mobile Audio Mixer Popover -->
@@ -72,7 +88,7 @@
     </div>
 
     <!-- Left thumbstick zone -->
-    <div class="touch-left">
+    <div class="touch-left" id="touchLeft" data-drag-key="left">
       <div class="tpad" id="tPad" role="application" aria-label="8-way movement thumbstick">
         <div class="tpad-ring"></div>
         <span class="tdir tdir-u">▲</span>
@@ -84,7 +100,7 @@
     </div>
 
     <!-- Right 6-button Capcom-style arcade action cluster (HIT, JUMP, DASH, SPEC + BLK, HVY) -->
-    <div class="touch-right">
+    <div class="touch-right" id="touchRight" data-drag-key="right">
       <div class="tcluster">
         <button class="tbtn tbtn-blk" id="tBlk" type="button">BLK</button>
         <button class="tbtn tbtn-hvy" id="tHvy" type="button">HVY</button>

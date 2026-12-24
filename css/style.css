@@ -800,4 +800,206 @@ body.menu-screen .touch-right {
     left: 0;
     bottom: 8px;
   }
+
+  body.touch .rotate-banner {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  body.touch .btn-landscape {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 10px;
+  }
+
+  body.touch .touch-deck-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 6px;
+    z-index: 4;
+  }
+
+  body.touch .touch-smart {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    display: flex;
+    gap: 6px;
+  }
+
+  body.touch.menu-screen .touch-smart {
+    opacity: 0.42;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  body.touch .touch-top-bar {
+    width: auto;
+    gap: 5px;
+  }
+
+  body.touch .tsmart,
+  body.touch .tmini {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
 }
+
+/* ==========================================================================
+   v9.0 SHADER PRESETS (#26), SMART BUTTONS (#28) & TOUCH LAYOUT EDITOR (#27)
+   ========================================================================== */
+body.shader-cps2 canvas {
+  image-rendering: pixelated;
+  filter: contrast(1.04) saturate(1.06);
+}
+
+body.shader-crt canvas {
+  image-rendering: auto;
+  filter: contrast(1.1) saturate(1.12);
+}
+
+body.shader-synthwave canvas {
+  filter: contrast(1.12) saturate(1.32) hue-rotate(-6deg);
+}
+
+/* #28 Mobile Smart Buttons (ACT / STN / STRK) — Floating bottom-center in landscape! */
+.touch-deck-top {
+  pointer-events: none;
+}
+
+.touch-smart {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%) scale(var(--touch-scale, 1));
+  transform-origin: bottom center;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+  opacity: var(--touch-opacity, 0.9);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 24;
+}
+
+body.menu-screen .touch-smart {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tsmart {
+  min-width: 46px;
+  min-height: 46px;
+  height: 46px;
+  padding: 0 11px;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.52);
+  background: rgba(10, 16, 30, 0.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+}
+
+.tsmart-act {
+  border-color: rgba(74, 222, 128, 0.88);
+  background: rgba(20, 83, 45, 0.56);
+}
+
+.tsmart-stn {
+  border-color: rgba(34, 211, 238, 0.88);
+  background: rgba(8, 51, 68, 0.56);
+}
+
+.tsmart-strk {
+  border-color: rgba(192, 132, 252, 0.9);
+  background: rgba(88, 28, 135, 0.58);
+}
+
+.tsmart.on,
+.tsmart:active {
+  transform: scale(0.92);
+  filter: brightness(1.3);
+}
+
+/* #27 Mobile Drag-and-Drop Touch Layout Editor Bar & Draggable Visual Outline */
+.touch-editor-bar {
+  display: none;
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(9, 13, 26, 0.96);
+  border: 2px solid #fde047;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+  pointer-events: auto;
+}
+
+body.editing-touch .touch-editor-bar {
+  display: flex;
+}
+
+body.editing-touch .touch-layer {
+  display: block !important;
+}
+
+body.editing-touch .touch-left,
+body.editing-touch .touch-right,
+body.editing-touch .touch-smart {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  outline: 2px dashed #fde047;
+  outline-offset: 4px;
+  border-radius: 14px;
+  cursor: grab;
+}
+
+.te-label {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.05em;
+}
+
+.te-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.te-actions button {
+  min-height: 34px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1.5px solid #94a3b8;
+  background: #1e293b;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.te-actions button:last-child {
+  background: #16a34a;
+  border-color: #86efac;
+}
+

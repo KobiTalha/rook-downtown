@@ -114,6 +114,16 @@ window.ROOK = window.ROOK || {};
     return tw;
   }
 
+  // #2 Auto-fit pixel text helper — shrinks scale cleanly so labels NEVER truncate or overflow!
+  function ptextFit(s, x, y, maxW, baseScale, color, align, shadowOn) {
+    const str = String(s || '').toUpperCase();
+    const len = Math.max(1, str.length);
+    const fullW = len * 6 * baseScale - baseScale;
+    const sc = fullW > maxW ? Math.max(0.72, (maxW / fullW) * baseScale) : baseScale;
+    const yOff = (baseScale - sc) * 3.5;
+    return ptext(str, x, y + yOff, sc, color, align, shadowOn);
+  }
+
   /* ------------------------------------------------------------------------
      4 DYNAMIC MULTI-LAYER PARALLAX WORLDS
      ------------------------------------------------------------------------ */
@@ -728,6 +738,55 @@ window.ROOK = window.ROOK || {};
         ctx.lineTo(wx + dir * 68, wy);
         ctx.stroke();
       }
+    }
+  }
+
+  // #19 Stage 13: Orbital Dino Carrier — Deep Space, Planet Horizon, Carrier Deck!
+  function drawOrbitalBG(camX, t) {
+    const sky = ctx.createLinearGradient(0, 0, 0, Z_MIN);
+    sky.addColorStop(0, '#020617');
+    sky.addColorStop(0.55, '#0f172a');
+    sky.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, Z_MIN);
+    // Twinkling starfield
+    for (let s = 0; s < 56; s++) {
+      const sx = ((hash(s * 31) * W * 2 - camX * 0.08) % W + W) % W;
+      const sy = hash(s * 47) * (Z_MIN - 40);
+      const a = 0.4 + 0.6 * Math.sin(t * 2.5 + s);
+      ctx.fillStyle = 'rgba(224,242,254,' + a.toFixed(2) + ')';
+      ctx.fillRect(sx, sy, s % 5 === 0 ? 3 : 2, s % 5 === 0 ? 3 : 2);
+    }
+    // Glowing blue Earth/Planet arc below horizon
+    ctx.save();
+    ctx.fillStyle = '#0369a1';
+    ctx.beginPath();
+    ctx.arc(W * 0.5, Z_MIN + 270, 390, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.restore();
+    // Hangar steel window struts
+    const bayOff = (camX * 0.45) % 240;
+    for (let x = -bayOff - 40; x < W + 240; x += 240) {
+      orect(x, 0, 26, Z_MIN, '#1e293b', '#090d16');
+      rect(x + 8, 22, 10, 48, '#38bdf8');
+      rect(x + 8, 110, 10, 48, '#f43f5e');
+    }
+    rect(0, 0, W, 18, '#0f172a');
+    rect(0, Z_MIN - 14, W, 14, '#334155');
+    // Orbital Flight Deck with glowing cyan caution lines
+    rect(0, Z_MIN, W, H - Z_MIN, '#1e293b');
+    rect(0, Z_MIN, W, 6, '#38bdf8');
+    const deckOff = camX % 120;
+    ctx.strokeStyle = 'rgba(56,189,248,0.22)';
+    ctx.lineWidth = 2;
+    for (let x = -deckOff; x < W + 120; x += 120) {
+      ctx.beginPath();
+      ctx.moveTo(x, Z_MIN + 8);
+      ctx.lineTo(x - 36, H);
+      ctx.stroke();
     }
   }
 
@@ -1582,209 +1641,251 @@ window.ROOK = window.ROOK || {};
   function drawHUD() {
     const Wd = R.World;
     const p = Wd.player;
-    const st = R.STAGES[Wd.stageIdx];
+    const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
     const mode = R.MODES[Wd.modeIdx] || R.MODES[0];
     const hp = st.mode === 'cadillac' && Wd.car ? Wd.car.hp : p.hp;
     const maxHp = st.mode === 'cadillac' && Wd.car ? Wd.car.maxHp : p.maxHp;
 
-    drawHeroPortrait(44, 42, 24, p.hero);
-    ptext(p.hero.name + (Wd.ngPlus ? ' NG+' : ''), 78, 16, 2.0, '#fde047');
-    ptext(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 232, 17, 2.0, mode.id === 'dojo' ? '#38bdf8' : '#ffffff');
-    drawBar(78, 38, 210, 13, hp / maxHp, hp > maxHp * 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
+    // Top-left Player HUD Zone (strictly x: 16..296, y: 10..136)
+    drawHeroPortrait(42, 40, 22, p.hero);
+    const heroTags = p.hero.name + (Wd.ngPlus ? ' NG+' : '') + (Wd.turbo15x ? ' 1.5X' : '');
+    ptextFit(heroTags, 72, 14, 152, 1.85, '#fde047');
+    ptext(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 286, 14, 1.85, mode.id === 'dojo' ? '#38bdf8' : '#ffffff', 'right');
+    const hpFrac = clamp(hp / Math.max(1, maxHp), 0, 1);
+    const inDanger = hpFrac <= 0.2 && hp > 0 && st.mode !== 'cadillac';
+    drawBar(72, 34, 214, 12, hpFrac, inDanger ? '#ef4444' : hpFrac > 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
+    if (inDanger && Math.floor(Wd.time * 6) % 2 === 0) {
+      ptext('DANGER +15% CRIT', 179, 36, 0.85, '#ffffff', 'center', false);
+    }
 
     if (st.mode === 'cadillac' && Wd.car) {
-      ptext('TURBO', 78, 58, 1.35, '#38bdf8');
-      drawBar(138, 57, 150, 9, Wd.car.nitro / 100, '#22d3ee', '#082f49');
+      ptext('TURBO', 72, 52, 1.25, '#38bdf8');
+      drawBar(130, 52, 156, 8, Wd.car.nitro / 100, '#22d3ee', '#082f49');
     } else if (st.mode === 'raptorChase' && Wd.raptorChase) {
       const rc = Wd.raptorChase;
-      ptext('CHASE', 78, 58, 1.3, '#4ade80');
-      drawBar(138, 57, 150, 9, clamp(rc.dist / rc.goal, 0, 1), '#4ade80', '#052e16');
-      ptext('HIT:BITE · JUMP:LOG · SP:SPRINT', 78, 74, 1.15, '#fde047');
+      ptext('CHASE', 72, 52, 1.25, '#4ade80');
+      drawBar(130, 52, 156, 8, clamp(rc.dist / rc.goal, 0, 1), '#4ade80', '#052e16');
+      ptextFit('HIT:BITE · JUMP:LOG · SP:SPRINT', 72, 68, 218, 1.05, '#fde047');
     } else {
       const rageFrac = p.rageT > 0 ? p.rageT / 8.0 : p.rage / 100;
       const rageCol = p.rageT > 0 ? '#fde047' : p.rage >= 100 ? '#f97316' : '#ea580c';
-      ptext(p.rageT > 0 ? 'OVERDRIVE' : 'RAGE', 78, 56, p.rageT > 0 ? 1.05 : 1.25, p.rageT > 0 ? '#fde047' : '#fb923c');
-      drawBar(150, 56, 110, 8, rageFrac, rageCol, '#431407');
+      ptext(p.rageT > 0 ? 'OVERDR' : 'RAGE', 72, 50, 1.1, p.rageT > 0 ? '#fde047' : '#fb923c');
+      drawBar(128, 50, 102, 7, rageFrac, rageCol, '#431407');
       if (p.rage >= 100 && p.rageT <= 0 && Math.floor(Wd.time * 5) % 2 === 0) {
-        ptext('SUPER!', 266, 56, 1.15, '#fde047');
+        ptext('SUPER!', 286, 50, 1.05, '#fde047', 'right');
+      } else {
+        // #8 AI Striker Cooldown Indicator right-aligned in player strip!
+        const strkHero = R.HEROES[Wd.strikerIdx] || R.HEROES[1];
+        const cd = Math.max(0, Wd.strikerCd || 0);
+        const sTxt = cd > 0.1 ? 'B:' + Math.ceil(cd) + 'S' : 'B:' + strkHero.name.slice(0, 4);
+        ptext(sTxt, 286, 50, 0.98, cd > 0.1 ? '#64748b' : '#38bdf8', 'right');
       }
-      // #1 Guard Meter Bar right below Rage!
+      // #1 Guard Meter Bar + Stance Pill
       const gFrac = p.maxGuard > 0 ? clamp(p.guard / p.maxGuard, 0, 1) : 1;
-      ptext('GUARD', 78, 70, 1.1, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8');
+      ptext('GUARD', 72, 63, 1.05, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8');
+      drawBar(128, 63, 102, 6, gFrac, p.guardBreakT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
       const stCol = p.stance === 'power' ? '#f97316' : '#22d3ee';
-      ptext((p.stance === 'power' ? 'PWR' : 'SPD'), 270, 70, 1.15, stCol);
-      drawBar(150, 70, 110, 6, gFrac, p.guardBreakT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
+      ptext(p.stance === 'power' ? 'PWR' : 'SPD', 286, 63, 1.05, stCol, 'right');
 
-      // #49 Mounted Raptor Clear Controls Hint / Weapon / Carrying Status
+      // Mounted Dino / Held Weapon (+ Infusion #11) / Carrying Status
       if (p.mountedRaptor) {
-        ptext('RAPTOR HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · HIT:BITE · SP:TAIL · E:DISMOUNT', 78, 84, 1.15, R.getUiColor('safe'));
+        const mName = p.mountKind === 'stego' ? 'STEGO' : p.mountKind === 'dilo' ? 'DILO' : 'RAPTOR';
+        ptextFit(mName + ' HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · SP:SKILL · E:OFF', 72, 76, 224, 1.02, R.getUiColor('safe'));
       } else if (p.weapon) {
-        const wp = R.WEAPONS[p.weapon.id];
-        const maxU = p.weapon.maxUses || (wp ? wp.uses : 10);
-        ptext(wp.short + ' x' + p.weapon.uses, 78, 84, 1.3, wp.accent || '#38bdf8');
-        drawBar(176, 86, 86, 6, p.weapon.uses / maxU, wp.accent || '#38bdf8', '#0f172a');
+        const wp = R.WEAPONS[p.weapon.id] || { short: 'WPN', accent: '#38bdf8', uses: 8 };
+        const maxU = p.weapon.maxUses || wp.uses || 10;
+        const infTag = p.weapon.infusion ? '[' + p.weapon.infusion.slice(0, 3).toUpperCase() + '] ' : '';
+        ptextFit(infTag + wp.short + ' x' + p.weapon.uses, 72, 76, 128, 1.12, p.weapon.elemColor || wp.accent || '#38bdf8');
+        drawBar(204, 78, 82, 6, p.weapon.uses / maxU, p.weapon.elemColor || wp.accent || '#38bdf8', '#0f172a');
       } else if (p.carrying) {
-        ptext('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 78, 84, 1.25, '#fbbf24');
+        ptextFit('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 72, 76, 218, 1.05, '#fbbf24');
       }
     }
 
-    // #8 High-Contrast Readable Enemy HP + Stagger Bar (Colorblind-Safe!)
+    // #8 High-Contrast Readable Target Enemy HP + Stagger Bar (strictly y: 92..126, x: 72..264)
     const targetE = (Wd.lastHitEnemy && !Wd.lastHitEnemy.def.boss && Wd.lastHitEnemy.hp > 0)
       ? Wd.lastHitEnemy
       : (Wd.lockTarget && !Wd.lockTarget.def.boss && Wd.lockTarget.hp > 0 ? Wd.lockTarget : null);
     if (targetE) {
-      const eName = (targetE.elite ? targetE.elite.toUpperCase() + ' ' : '') + targetE.def.name;
-      rr(74, 98, 174, targetE.maxArmor > 0 ? 34 : 26, 5);
-      ctx.fillStyle = 'rgba(7,11,22,0.82)';
+      const eName = (targetE.isNemesis ? 'NEMESIS ' : targetE.elite ? targetE.elite.toUpperCase() + ' ' : '') + targetE.def.name;
+      rr(70, 92, 184, targetE.maxArmor > 0 ? 32 : 24, 5);
+      ctx.fillStyle = 'rgba(7,11,22,0.84)';
       ctx.fill();
-      ptext(eName, 80, 102, 1.25, targetE.elite === 'gold' ? '#fde047' : '#ffffff');
-      drawBar(80, 115, 160, 7, targetE.hp / targetE.maxHp, R.getUiColor('enemyHp'), R.getUiColor('enemyHpBg'));
+      ptextFit(eName, 76, 95, 172, 1.12, targetE.isNemesis || targetE.elite === 'gold' ? '#fde047' : '#ffffff');
+      drawBar(76, 107, 170, 6, targetE.hp / targetE.maxHp, R.getUiColor('enemyHp'), R.getUiColor('enemyHpBg'));
       if (targetE.maxArmor > 0) {
-        drawBar(80, 124, 160, 4, (targetE.armor || 0) / targetE.maxArmor, targetE.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
+        drawBar(76, 116, 170, 4, (targetE.armor || 0) / targetE.maxArmor, targetE.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
       }
     }
 
-    // Center Header (All 10 Modes + Secret Vault!)
+    // Top-Center Header Zone (strictly x: 306..654, y: 12..98 — ZERO overlap with left/right HUD or popups!)
+    let headerText = st.code + ' · ' + st.title;
+    let headerCol = '#e2e8f0';
     if (Wd.inSecretRoute) {
-      ptext('SECRET VAULT · MECHA-TRICERATOPS', W / 2, 16, 1.7, '#fde047', 'center');
+      headerText = 'SECRET VAULT · MECHA-TRICERATOPS';
+      headerCol = '#fde047';
+    } else if (mode.id === 'story') {
+      const node = R.STORY_NODES && R.STORY_NODES[Wd.storyNodeIdx];
+      const ch = node && R.STORY_CHAPTERS && R.STORY_CHAPTERS[node.chapter - 1];
+      headerText = (ch ? 'CH ' + ch.id + ': ' : 'STORY · ') + st.title;
+      headerCol = '#fde047';
+    } else if (mode.id === 'tower' && Wd.tower) {
+      headerText = 'DINO TOWER · FLOOR ' + Wd.tower.floor + '/10';
+      headerCol = '#f97316';
     } else if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
       const mins = Math.floor(Wd.rushTimer / 60);
       const secs = (Wd.rushTimer % 60).toFixed(1).padStart(4, '0');
       const totalB = R.Engine && R.Engine.getRushRoster ? R.Engine.getRushRoster().length : 4;
-      const tag = mode.id === 'bossrushex' ? 'BOSS RUSH EX ' : 'BOSS RUSH ';
-      ptext(tag + (Wd.rushIdx + 1) + '/' + totalB + ' · ' + mins + ':' + secs, W / 2, 16, 1.65, mode.id === 'bossrushex' ? '#f43f5e' : '#fca5a5', 'center');
+      headerText = (mode.id === 'bossrushex' ? 'RUSH EX ' : 'RUSH ') + (Wd.rushIdx + 1) + '/' + totalB + ' · ' + mins + ':' + secs;
+      headerCol = mode.id === 'bossrushex' ? '#f43f5e' : '#fca5a5';
     } else if (mode.id === 'endless') {
-      ptext('ENDLESS SURVIVAL · WAVE ' + Wd.endlessWave, W / 2, 16, 1.75, '#4ade80', 'center');
+      headerText = 'ENDLESS SURVIVAL · WAVE ' + Wd.endlessWave;
+      headerCol = '#4ade80';
     } else if (mode.id === 'daily') {
-      const modName = Wd.dailyMod ? Wd.dailyMod.name : 'DAILY RUN';
-      ptext('DAILY: ' + modName + ' · WAVE ' + Wd.endlessWave, W / 2, 16, 1.65, '#f43f5e', 'center');
+      headerText = 'DAILY: ' + (Wd.dailyMod ? Wd.dailyMod.name : 'RUN') + ' · W' + Wd.endlessWave;
+      headerCol = '#f43f5e';
     } else if (mode.id === 'weekly') {
-      const wName = R.Weekly ? R.Weekly.weekKey + ' · ' + R.Weekly.mod.name : 'WEEKLY RUN';
-      ptext('WEEKLY ' + wName, W / 2, 16, 1.55, '#c084fc', 'center');
+      headerText = 'WEEKLY ' + (R.Weekly ? R.Weekly.mod.name : 'RUN');
+      headerCol = '#c084fc';
     } else if (mode.id === 'ironman') {
-      ptext('IRONMAN (1 LIFE) · ' + st.code + ' ' + st.title, W / 2, 16, 1.6, '#fb7185', 'center');
+      headerText = 'IRONMAN (1 LIFE) · ' + st.code;
+      headerCol = '#fb7185';
     } else if (mode.id === 'timeattack') {
       const best = Wd.taGhostBest ? ' · BEST ' + Wd.taGhostBest.time.toFixed(1) + 'S' : '';
-      ptext('TIME ATTACK · ' + Wd.taTimer.toFixed(2) + 'S' + best, W / 2, 16, 1.65, '#facc15', 'center');
+      headerText = 'TIME ATTACK · ' + Wd.taTimer.toFixed(2) + 'S' + best;
+      headerCol = '#facc15';
     } else if (mode.id === 'randomizer') {
-      const seed = R.Randomizer ? R.Randomizer.seed : 'SEED';
-      ptext('RANDOMIZER #' + seed + ' · ' + st.code, W / 2, 16, 1.65, '#c084fc', 'center');
+      headerText = 'RANDOM #' + (R.Randomizer ? R.Randomizer.seed : '0') + ' · ' + st.code;
+      headerCol = '#c084fc';
     } else if (mode.id === 'dojo') {
-      ptext('DOJO · H:HITBOXES · V:STANCE · 1:WPN 2:RAPTOR 3:FOE', W / 2, 16, 1.3, '#38bdf8', 'center');
+      headerText = 'DOJO · H:HITBOX · V:STANCE · 1:WPN 2:MOUNT 3:FOE';
+      headerCol = '#38bdf8';
     } else {
       const rmx = Wd.stageRemixIdx === 2 ? ' [MIRROR]' : Wd.stageRemixIdx === 1 ? ' [NIGHT]' : '';
-      ptext(st.code + ' · ' + st.title + rmx, W / 2, 16, 1.65, '#e2e8f0', 'center');
+      headerText = st.code + ' · ' + st.title + rmx;
     }
+    ptextFit(headerText, W / 2, 14, 344, 1.55, headerCol, 'center');
 
-    // #25 Weather / #31 Alarm / #32 Flood / #33 Wind Gameplay Effect Tag!
-    if (Wd.alarmActive) {
-      ptext('!! MUSEUM ALARM ACTIVE !!', W / 2, 34, 1.2, '#ef4444', 'center');
+    // Sub-header line (y: 31): Alarm / Flood / Wind / Low-G / Bounty Hunter / Weather
+    const bountyActive = Wd.enemies && Wd.enemies.find((e) => e.def && e.def.bountyHunter && e.state !== 'dead');
+    if (bountyActive) {
+      ptextFit('BOUNTY HUNTER! KO IN ' + Math.max(0, bountyActive.escapeTimer || 0).toFixed(1) + 'S FOR MYTHIC!', W / 2, 31, 350, 1.1, '#fde047', 'center');
+    } else if (Wd.alarmActive) {
+      ptextFit('!! MUSEUM ALARM ACTIVE !!', W / 2, 31, 340, 1.1, '#ef4444', 'center');
     } else if (Wd.floodLevel > 0.15) {
-      ptext('TOXIC FLOOD: ' + Math.round(Wd.floodLevel * 100) + '% · JUMP/VALVE!', W / 2, 34, 1.15, '#a3e635', 'center');
+      ptextFit('TOXIC FLOOD: ' + Math.round(Wd.floodLevel * 100) + '% · JUMP/VALVE!', W / 2, 31, 340, 1.1, '#a3e635', 'center');
     } else if (Wd.windForce) {
-      ptext(Wd.windForce < 0 ? '<< GALE WIND PUSHING LEFT <<' : '>> GALE WIND PUSHING RIGHT >>', W / 2, 34, 1.15, '#7dd3fc', 'center');
+      ptextFit(Wd.windForce < 0 ? '<< GALE WIND PUSHING LEFT <<' : '>> GALE WIND PUSHING RIGHT >>', W / 2, 31, 340, 1.1, '#7dd3fc', 'center');
+    } else if (st.lowGZones && st.lowGZones.length) {
+      ptextFit('ORBITAL LOW-G ZONES & LASER GRIDS ACTIVE', W / 2, 31, 340, 1.05, '#38bdf8', 'center');
     } else if (Wd.weather) {
       const wMap = { rain: 'RAIN: SLIPPERY', fog: 'FOG: LOW VIS', heat: 'HEAT: +35% RAGE', wind: 'SKY GALE: GUSTS' };
       const wCol = { rain: '#7dd3fc', fog: '#cbd5e1', heat: '#fb923c', wind: '#38bdf8' };
-      ptext(wMap[Wd.weather] || '', W / 2, 34, 1.15, wCol[Wd.weather] || '#94a3b8', 'center');
+      ptextFit(wMap[Wd.weather] || '', W / 2, 31, 340, 1.08, wCol[Wd.weather] || '#94a3b8', 'center');
     }
 
     if (R.Challenge && R.Challenge.active) {
       const ch = R.Challenge.active;
       if (Wd.challengeBannerT > 0) {
-        rr(W / 2 - 190, 48, 380, 24, 6);
+        rr(W / 2 - 170, 44, 340, 20, 5);
         ctx.fillStyle = 'rgba(22,163,74,0.92)';
         ctx.fill();
-        ptext('CHALLENGE BEATEN!! +2000', W / 2, 55, 1.45, '#ffffff', 'center', false);
-      } else if (!ch.beaten) {
-        ptext('TARGET ' + ch.name + ': ' + ch.score, W / 2, 48, 1.25, '#facc15', 'center');
+        ptextFit('CHALLENGE BEATEN!! +2000', W / 2, 49, 320, 1.2, '#ffffff', 'center', false);
       }
     }
 
-    // Right Score, HI, Gold, Life Shards & #39 R-O-O-K Letters Tracker (or #48 Dojo Frame Data!)
+    // Top-Right Score, HI, Gold, R-O-O-K, Combo & Style Zone (strictly x: 724..948, y: 12..164)
     if (mode.id === 'dojo') {
-      ptext('COMBO DMG ' + Wd.dojoDmg, W - 20, 16, 2.0, '#fde047', 'right');
-      ptext('BEST DMG  ' + Wd.dojoMaxDmg, W - 20, 38, 1.55, '#4ade80', 'right');
-      // #48 Dojo Frame-Data & Hitbox HUD Panel!
+      ptext('COMBO DMG ' + Wd.dojoDmg, W - 16, 14, 1.85, '#fde047', 'right');
+      ptext('BEST DMG ' + Wd.dojoMaxDmg, W - 16, 34, 1.45, '#4ade80', 'right');
       const fd = Wd.dojoFrameData;
-      rr(W - 252, 58, 236, 54, 7);
+      rr(W - 238, 52, 224, 52, 7);
       ctx.fillStyle = 'rgba(7,11,22,0.88)';
       ctx.fill();
       ctx.strokeStyle = Wd.dojoHitboxes ? '#4ade80' : '#38bdf8';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ptext('HITBOX [H]: ' + (Wd.dojoHitboxes ? 'ON' : 'OFF'), W - 242, 66, 1.1, Wd.dojoHitboxes ? '#4ade80' : '#94a3b8');
+      ptext('HITBOX [H]: ' + (Wd.dojoHitboxes ? 'ON' : 'OFF'), W - 228, 59, 1.05, Wd.dojoHitboxes ? '#4ade80' : '#94a3b8');
       if (fd) {
-        ptext(fd.move + ' · DMG ' + fd.dmg, W - 242, 82, 1.05, '#fde047');
-        ptext('ST:' + fd.startup + 'F ACT:' + fd.active + 'F REC:' + fd.recovery + 'F', W - 242, 97, 1.0, '#38bdf8');
+        ptextFit(fd.move + ' · DMG ' + fd.dmg, W - 228, 74, 206, 1.0, '#fde047');
+        ptextFit('ST:' + fd.startup + 'F ACT:' + fd.active + 'F REC:' + fd.recovery + 'F', W - 228, 89, 206, 0.95, '#38bdf8');
       } else {
-        ptext('STRIKE TO INSPECT FRAMES', W - 242, 88, 1.0, '#64748b');
+        ptext('STRIKE TO INSPECT FRAMES', W - 228, 80, 0.95, '#64748b');
       }
     } else {
-      ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 20, 16, 2.1, '#ffffff', 'right');
-      ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 20, 38, 1.55, '#94a3b8', 'right');
-      if (mode.id === 'arcade' || mode.id === 'randomizer' || mode.id === 'weekly' || mode.id === 'ironman') {
+      ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 16, 14, 1.9, '#ffffff', 'right');
+      ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 16, 34, 1.4, '#94a3b8', 'right');
+      if (mode.id === 'arcade' || mode.id === 'story' || mode.id === 'tower' || mode.id === 'randomizer' || mode.id === 'weekly' || mode.id === 'ironman') {
         const shardTxt = Wd.lifeShards > 0 ? ' SHD ' + Wd.lifeShards + '/3' : '';
-        ptext('GOLD ' + Wd.gold + 'G' + shardTxt, W - 20, 56, 1.35, '#facc15', 'right');
-        // #39 R-O-O-K Letters Mini HUD!
+        ptext('GOLD ' + Wd.gold + 'G' + shardTxt, W - 16, 51, 1.25, '#facc15', 'right');
         if (Wd.rookLetters && Wd.rookLetters.length === 4) {
           Wd.rookLetters.forEach((rl, i) => {
-            const lx = W - 98 + i * 20;
-            rr(lx, 74, 17, 17, 3);
+            const lx = W - 92 + i * 19;
+            rr(lx, 68, 16, 16, 3);
             ctx.fillStyle = rl.found ? '#facc15' : 'rgba(15,23,42,0.75)';
             ctx.fill();
             ctx.strokeStyle = rl.found ? '#ffffff' : '#475569';
             ctx.lineWidth = 1.2;
             ctx.stroke();
-            ptext(rl.letter, lx + 8.5, 78, 1.1, rl.found ? '#0f172a' : '#64748b', 'center', false);
+            ptext(rl.letter, lx + 8, 71, 1.05, rl.found ? '#0f172a' : '#64748b', 'center', false);
           });
         }
       }
     }
 
+    // Bonus Stage Center Bars (strictly y: 46..102)
     if (st.mode === 'bonusCar' && Wd.bonusCar) {
       const secs = Math.ceil(Wd.bonusTimer);
-      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 42, 3.4, secs <= 8 ? '#ef4444' : '#fde047', 'center');
-      drawBar(W / 2 - 160, 78, 320, 12, Wd.bonusCar.hp / Wd.bonusCar.maxHp, '#a855f7', '#1e1b4b');
-      ptext('CAR INTEGRITY', W / 2, 96, 1.35, '#e2e8f0', 'center');
+      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 46, 2.8, secs <= 8 ? '#ef4444' : '#fde047', 'center');
+      drawBar(W / 2 - 150, 76, 300, 11, Wd.bonusCar.hp / Wd.bonusCar.maxHp, '#a855f7', '#1e1b4b');
+      ptext('CAR INTEGRITY', W / 2, 92, 1.15, '#e2e8f0', 'center');
     } else if (st.mode === 'bonusTarget') {
       const secs = Math.ceil(Wd.bonusTimer);
-      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 42, 3.4, secs <= 6 ? '#ef4444' : '#fde047', 'center');
-      drawBar(W / 2 - 160, 78, 320, 12, clamp(Wd.bonusHits / 15, 0, 1), '#4ade80', '#1e293b');
-      ptext('DRONES DESTROYED: ' + Wd.bonusHits + ' / 15 (+1UP)', W / 2, 96, 1.35, '#fde047', 'center');
+      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 46, 2.8, secs <= 6 ? '#ef4444' : '#fde047', 'center');
+      drawBar(W / 2 - 150, 76, 300, 11, clamp(Wd.bonusHits / 15, 0, 1), '#4ade80', '#1e293b');
+      ptext('DRONES: ' + Wd.bonusHits + ' / 15 (+1UP)', W / 2, 92, 1.15, '#fde047', 'center');
+    } else if (st.mode === 'bonusRescue') {
+      // #22 Baby Dino Stampede Rescue HUD!
+      const secs = Math.ceil(Wd.rescueTimer || 0);
+      const saved = Wd.rescueCount || 0;
+      const goal = Wd.rescueGoal || 8;
+      ptext('RESCUE ' + String(secs).padStart(2, '0') + 'S', W / 2, 46, 2.6, secs <= 7 ? '#ef4444' : '#4ade80', 'center');
+      drawBar(W / 2 - 150, 74, 300, 11, clamp(saved / goal, 0, 1), '#4ade80', '#052e16');
+      ptext('BABY DINOS SAVED: ' + saved + ' / ' + goal + ' (+1UP)', W / 2, 90, 1.12, '#fde047', 'center');
     }
 
+    // Right-aligned Combo & Style Rank (strictly x: 740..946, y: 90..158 — NEVER enters center popup zone!)
     if (Wd.combo >= 2) {
-      const s = 2.2 + Math.sin(Wd.time * 14) * 0.16;
-      ptext(Wd.combo + ' HIT COMBO!', W - 20, 96, s, '#38bdf8', 'right');
+      const s = 1.95 + Math.sin(Wd.time * 14) * 0.12;
+      ptextFit(Wd.combo + ' HIT COMBO!', W - 16, 92, 206, s, '#38bdf8', 'right');
     }
-
     if (Wd.stylePts >= 15 && R.Engine && R.Engine.getStyleRank) {
       const sr = R.Engine.getStyleRank();
-      ptext(sr.rank, W - 24, 122, 3.3, sr.color, 'right');
-      ptext(sr.label + ' x' + sr.mult.toFixed(1), W - 24, 150, 1.15, sr.color, 'right');
+      ptext(sr.rank, W - 20, 116, 2.8, sr.color, 'right');
+      ptextFit(sr.label + ' x' + sr.mult.toFixed(1), W - 20, 142, 190, 1.05, sr.color, 'right');
     }
 
     if (Wd.goArrowTimer > 0 && Math.floor(Wd.time * 5) % 2 === 0) {
-      const gx = W - 115;
-      const gy = 176;
+      const gx = W - 102;
+      const gy = 184;
       ctx.fillStyle = '#fde047';
       ctx.strokeStyle = '#991b1b';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(gx - 38, gy - 14);
-      ctx.lineTo(gx + 16, gy - 14);
-      ctx.lineTo(gx + 16, gy - 28);
-      ctx.lineTo(gx + 54, gy);
-      ctx.lineTo(gx + 16, gy + 28);
-      ctx.lineTo(gx + 16, gy + 14);
-      ctx.lineTo(gx - 38, gy + 14);
+      ctx.moveTo(gx - 34, gy - 12);
+      ctx.lineTo(gx + 14, gy - 12);
+      ctx.lineTo(gx + 14, gy - 24);
+      ctx.lineTo(gx + 48, gy);
+      ctx.lineTo(gx + 14, gy + 24);
+      ctx.lineTo(gx + 14, gy + 12);
+      ctx.lineTo(gx - 34, gy + 12);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ptext('GO!', gx - 8, gy - 9, 2.4, '#991b1b', 'center', false);
+      ptext('GO!', gx - 6, gy - 8, 2.1, '#991b1b', 'center', false);
     }
 
+    // #1 & #13 Compact Center Boss HP + Stagger / Breakable Part / Titan 3-Part Bars (strictly y: 48..102!)
     const activeBoss = Wd.roadBoss || (Wd.raptorChase && Wd.raptorChase.boss) || (Wd.bossRef && Wd.bossRef.hp > 0 ? Wd.bossRef : null);
     if (activeBoss) {
       const bName = activeBoss.mutated
@@ -1792,46 +1893,71 @@ window.ROOK = window.ROOK || {};
         : activeBoss.rivalHero
           ? 'DARK ' + activeBoss.rivalHero.name
           : (activeBoss.name || (activeBoss.def && activeBoss.def.name) || 'BOSS');
-      const bw = 360;
+      const bw = 324;
       const bx = W / 2 - bw / 2;
-      const by = 64;
+      const by = 60;
       const weakTag = activeBoss.weakElem ? ' · WEAK:' + activeBoss.weakElem.toUpperCase() : '';
-      ptext(bName + (activeBoss.desperation ? ' [DESP]' : '') + weakTag, W / 2, by - 16, 1.45, activeBoss.mutated ? '#c084fc' : activeBoss.desperation ? R.getUiColor('danger') : '#fca5a5', 'center');
-      drawBar(bx, by, bw, 12, activeBoss.hp / activeBoss.maxHp, activeBoss.mutated ? '#a855f7' : activeBoss.hp < activeBoss.maxHp * 0.35 ? R.getUiColor('danger') : R.getUiColor('enemyHp'), R.getUiColor('enemyHpBg'));
-      // #8 Visible Boss Stagger / Armor Meter + #29 Breakable Part HP Bar!
-      if (activeBoss.maxArmor > 0) {
-        drawBar(bx + 18, by + 16, bw * 0.45, 5, (activeBoss.armor || 0) / activeBoss.maxArmor, activeBoss.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
-      }
-      if (activeBoss.partName && !activeBoss.partBroken && activeBoss.partMaxHp > 0) {
-        drawBar(bx + bw * 0.52, by + 16, bw * 0.44, 5, (activeBoss.partHp || 0) / activeBoss.partMaxHp, '#fde047', '#422006');
-        ptext('PART:' + activeBoss.partName, bx + bw * 0.74, by + 23, 0.95, '#fde047', 'center');
+      ptextFit(bName + (activeBoss.desperation ? ' [DESP]' : '') + weakTag, W / 2, by - 14, 344, 1.25, activeBoss.mutated ? '#c084fc' : activeBoss.desperation ? R.getUiColor('danger') : '#fca5a5', 'center');
+      drawBar(bx, by, bw, 11, activeBoss.hp / activeBoss.maxHp, activeBoss.mutated ? '#a855f7' : activeBoss.hp < activeBoss.maxHp * 0.35 ? R.getUiColor('danger') : R.getUiColor('enemyHp'), R.getUiColor('enemyHpBg'));
+
+      if (activeBoss.titanParts) {
+        // #13 Multi-Part Titan Boss 3 Independent Part HP Mini-Bars cleanly inside y: 74..98!
+        const tp = activeBoss.titanParts;
+        const pList = [
+          { lbl: 'CLAW', p: tp.leftClaw, col: '#fb923c' },
+          { lbl: 'CORE', p: tp.core, col: '#f43f5e' },
+          { lbl: 'CANNON', p: tp.rightCannon, col: '#38bdf8' }
+        ];
+        pList.forEach((item, i) => {
+          const px = bx + i * 110;
+          drawBar(px, by + 15, 104, 6, item.p.broken ? 0 : item.p.hp / item.p.maxHp, item.col, '#0f172a');
+          ptextFit(item.p.broken ? item.lbl + ' OFF' : item.lbl, px + 52, by + 23, 102, 0.92, item.p.broken ? '#64748b' : item.col, 'center');
+        });
+      } else {
+        if (activeBoss.maxArmor > 0) {
+          drawBar(bx + 4, by + 15, bw * 0.46, 5, (activeBoss.armor || 0) / activeBoss.maxArmor, activeBoss.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
+        }
+        if (activeBoss.partName && !activeBoss.partBroken && activeBoss.partMaxHp > 0) {
+          drawBar(bx + bw * 0.52, by + 15, bw * 0.46, 5, (activeBoss.partHp || 0) / activeBoss.partMaxHp, '#fde047', '#422006');
+          ptextFit('PART:' + activeBoss.partName, bx + bw * 0.75, by + 22, 148, 0.9, '#fde047', 'center');
+        }
       }
     }
 
-    // #47 Interactive First-Run Tutorial Banner (Bottom-Center, Zero Overlap!)
-    if (Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing') {
+    // Bottom Strip: Tutorial OR #29 First-Encounter 1-Line Tactical Tip (hidden if Medal Toast active!)
+    const hasMedalToast = Wd.medalToasts && Wd.medalToasts.length > 0;
+    if (!hasMedalToast && Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing') {
       const steps = [
         'STEP 1/5: MOVE WITH WASD / ARROWS OR THUMBSTICK',
         'STEP 2/5: PRESS [J] OR [HIT] TO ATTACK',
         'STEP 3/5: DOUBLE-TAP DIRECTION OR [DASH] TO BLITZ',
         'STEP 4/5: PRESS [L] OR [SPEC] FOR SPECIAL MOVE',
-        'STEP 5/5: WALK INTO RAPTOR RING & PRESS [E] TO MOUNT'
+        'STEP 5/5: WALK INTO MOUNT RING & PRESS [E] TO RIDE'
       ];
-      rr(W / 2 - 270, H - 54, 540, 38, 9);
+      rr(W / 2 - 265, H - 48, 530, 36, 9);
       ctx.fillStyle = 'rgba(7,11,22,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptext(steps[Wd.tutorial.step] || steps[0], W / 2, H - 44, 1.15, '#fde047', 'center');
-      ptext('TUTORIAL · PRESS [BACKSPACE] TO SKIP', W / 2, H - 27, 0.95, '#94a3b8', 'center');
+      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, H - 40, 508, 1.1, '#fde047', 'center');
+      ptext('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, H - 23, 0.9, '#94a3b8', 'center');
+    } else if (!hasMedalToast && Wd.activeTip && Wd.activeTipT > 0 && Wd.state === 'playing') {
+      // #29 First-Encounter 1-Line Tactical Tip
+      rr(W / 2 - 300, H - 40, 600, 28, 8);
+      ctx.fillStyle = 'rgba(7,11,22,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ptextFit(Wd.activeTip, W / 2, H - 31, 578, 1.05, '#7dd3fc', 'center');
     }
 
-    // #50 FPS Counter & Auto Low-Quality Indicator!
+    // #50 & #6 FPS Counter + Auto Performance Indicator!
     const cfg = R.Settings && R.Settings.data;
     if ((cfg && cfg.showFps) || Wd.lowQualityActive) {
-      const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [LOW-Q]' : '');
-      ptext(fpsTxt, W - 14, H - 18, 1.2, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
+      const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [AUTO-PERF]' : '');
+      ptext(fpsTxt, W - 12, H - 16, 1.1, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
     }
   }
 
@@ -1953,10 +2079,12 @@ window.ROOK = window.ROOK || {};
     ptext('ENTER OR TAP TO LAUNCH', W / 2, 496, 1.4, '#94a3b8', 'center');
   }
 
-  // Between-Stage Gold Garage Mini-Shop Screen!
+  // #3 & #11 Between-Stage Gold Garage Shop (5 items incl. Elemental Infusion + explicit focusable NEXT STAGE!)
   function drawShop() {
     const Wd = R.World;
     const p = Wd.player;
+    const items = R.SHOP_ITEMS || [];
+    const leaveIdx = items.length;
     rect(0, 0, W, H, '#080e1d');
     const bg = ctx.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#1e293b');
@@ -1964,46 +2092,49 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ptext('DOWNTOWN GARAGE SHOP', W / 2, 26, 3.8, '#fde047', 'center');
-    ptext('GOLD: ' + Wd.gold + 'G   ·   HP: ' + Math.ceil(p.hp) + '/' + p.maxHp + '   ·   LIVES: x' + Wd.lives, W / 2, 72, 1.85, '#38bdf8', 'center');
+    ptext('DOWNTOWN GARAGE SHOP', W / 2, 24, 3.6, '#fde047', 'center');
+    const wpnTxt = p.weapon ? ' · WPN: ' + (R.WEAPONS[p.weapon.id] ? R.WEAPONS[p.weapon.id].short : p.weapon.id) + (p.weapon.infusion ? '[' + p.weapon.infusion.toUpperCase() + ']' : '') : '';
+    ptextFit('GOLD: ' + Wd.gold + 'G  ·  HP: ' + Math.ceil(p.hp) + '/' + p.maxHp + '  ·  LIVES: x' + Wd.lives + wpnTxt, W / 2, 68, W - 80, 1.65, '#38bdf8', 'center');
 
-    const cardW = 204;
-    const gap = 18;
-    const startX = (W - (cardW * 4 + gap * 3)) / 2;
+    const count = items.length || 5;
+    const cardW = 168;
+    const gap = 12;
+    const startX = (W - (cardW * count + gap * (count - 1))) / 2;
 
-    R.SHOP_ITEMS.forEach((it, i) => {
+    items.forEach((it, i) => {
       const cx = startX + i * (cardW + gap);
-      const cy = 128;
+      const cy = 118;
       const sel = i === Wd.shopSel;
       const canAfford = Wd.gold >= it.cost;
-      rr(cx, cy, cardW, 210, 12);
-      ctx.fillStyle = sel ? 'rgba(30,58,138,0.88)' : 'rgba(15,23,42,0.86)';
+      rr(cx, cy, cardW, 218, 12);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.86)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : canAfford ? it.color : '#334155';
       ctx.lineWidth = sel ? 3.5 : 2;
       ctx.stroke();
 
-      ptext(it.name, cx + cardW / 2, cy + 28, 1.75, it.color, 'center');
-      ptext(it.desc, cx + cardW / 2, cy + 72, 1.35, '#e2e8f0', 'center');
-      ptext(it.cost + 'G', cx + cardW / 2, cy + 124, 2.8, canAfford ? '#fde047' : '#ef4444', 'center');
-      rr(cx + 28, cy + 162, cardW - 56, 30, 6);
+      ptextFit(it.name, cx + cardW / 2, cy + 24, cardW - 18, 1.5, it.color, 'center');
+      ptextFit(it.desc, cx + cardW / 2, cy + 68, cardW - 16, 1.15, '#e2e8f0', 'center');
+      ptext(it.cost + 'G', cx + cardW / 2, cy + 122, 2.5, canAfford ? '#fde047' : '#ef4444', 'center');
+      rr(cx + 18, cy + 168, cardW - 36, 32, 6);
       ctx.fillStyle = canAfford ? '#16a34a' : '#334155';
       ctx.fill();
-      ptext(canAfford ? 'BUY' : 'LOW GOLD', cx + cardW / 2, cy + 171, 1.5, '#ffffff', 'center', false);
+      ptextFit(sel ? '[ENTER] BUY' : canAfford ? 'BUY' : 'LOW GOLD', cx + cardW / 2, cy + 178, cardW - 44, 1.25, '#ffffff', 'center', false);
     });
 
     if (Wd.shopMsgT > 0 && Wd.shopMsg) {
-      ptext(Wd.shopMsg, W / 2, 366, 2.3, '#4ade80', 'center');
+      ptextFit(Wd.shopMsg, W / 2, 358, W - 80, 2.0, '#4ade80', 'center');
     }
 
-    rr(W / 2 - 140, 412, 280, 48, 10);
-    ctx.fillStyle = '#ea580c';
+    const leaveSel = Wd.shopSel === leaveIdx;
+    rr(W / 2 - 155, 404, 310, 48, 10);
+    ctx.fillStyle = leaveSel ? '#f97316' : '#c2410c';
     ctx.fill();
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = leaveSel ? '#ffffff' : '#fde047';
+    ctx.lineWidth = leaveSel ? 4 : 2.5;
     ctx.stroke();
-    ptext('NEXT STAGE >', W / 2, 428, 2.4, '#ffffff', 'center');
-    ptext('CLICK ANY ITEM TO BUY · PRESS ENTER FOR NEXT STAGE', W / 2, 484, 1.4, '#94a3b8', 'center');
+    ptext((leaveSel ? '> ' : '') + 'NEXT STAGE >', W / 2, 420, 2.25, '#ffffff', 'center');
+    ptextFit('LEFT/RIGHT: SELECT · ENTER: BUY ITEM · SELECT NEXT STAGE OR ESC TO LEAVE', W / 2, 476, W - 60, 1.25, '#94a3b8', 'center');
   }
 
   function drawNameEntry() {
@@ -2089,7 +2220,7 @@ window.ROOK = window.ROOK || {};
     ptext('UP/DOWN + ENTER OR CLICK · ESC TO RESUME', W / 2, 474, 1.15, '#94a3b8', 'center');
   }
 
-  // In-Game Move List Reference Modal (v7.0.0 Combat Depth + #49 Mounted Raptor Moves!)
+  // In-Game Move List Reference Modal (v9.0.0 Story & Titan Edition!)
   function drawMoveList() {
     rect(0, 0, W, H, '#070b16');
     rr(42, 18, W - 84, H - 36, 16);
@@ -2099,23 +2230,23 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('COMBAT MOVE LIST (v8.0 INFINITY)', W / 2, 34, 2.9, '#fde047', 'center');
+    ptext('COMBAT MOVE LIST (v9.0 STORY & TITAN)', W / 2, 34, 2.7, '#fde047', 'center');
 
     const leftMoves = [
-      ['CHARGE & EX SPECIAL', 'HOLD U (3 TIERS!) · U+L = EX SPECIAL (50 RAGE)'],
-      ['AIR DASH & DBL JUMP', 'JUMP+JUMP = 2X JUMP · SHIFT IN AIR = AIR DASH'],
-      ['STANCE & LOCK-ON', 'V = SPEED/POWER STANCE · TAB = SWITCH TARGET'],
-      ['PARRY & REFLECT', 'TAP Q BEFORE HIT/SHOT = PARRY + REFLECT BACK'],
-      ['BREAK & GRAB ESCAPE', 'L WHILE HIT (35 RAGE) = BREAKER · MASH ESCAPE'],
-      ['ENV WEAPONS & EXEC', 'E NEAR SIGN/PIPE = PULL · E ON WEAK BOSS = EXEC']
+      ['COMMAND NORMALS (#7)', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
+      ['AI STRIKER ASSIST (#8)', 'B / STRK BUTTON: INACTIVE HERO JUMP-IN (10S CD)'],
+      ['WAKE-UP TECH (#9)', 'K/SHIFT ON LAND: ROLL · L ON LAND: REVERSAL'],
+      ['CHARGE & EX SPECIAL', 'HOLD U (3 TIERS) · U+L = EX SPECIAL (50 RAGE)'],
+      ['PARRY, REFLECT & DISARM', 'TAP Q BEFORE HIT = PARRY · HEAVY SHATTERS SHIELD'],
+      ['STANCE, LOCK & BREAKER', 'V: SPD/PWR · TAB: LOCK · L WHILE HIT: BREAKER']
     ];
     const rightMoves = [
-      ['BRANCHING & OTG', 'L-H GUARD CRUSH · L-L-H SLAM · HEAVY ON DOWNED'],
-      ['DASH-CANCEL & BACK', 'SHIFT MID-COMBO · ATK FOE BEHIND · T = TAUNT'],
-      ['CINEMATIC SUPER', 'R / SP AT 100% RAGE (5 HERO SUPERS!)'],
-      ['MOUNT RAPTOR (#2)', 'STEP INTO GREEN RING + E · HIT:BITE · SP:TAIL'],
-      ['SWITCHES & SHOP VAN', 'HIT CRANE/GATE/VALVE · E NEAR VAN = RARE SHOP'],
-      ['DOJO FRAME/HITBOX', 'H:HITBOXES · 1:WPN · 2:RAPTOR · 3:FOE']
+      ['3 DINO MOUNTS (#15)', 'E IN RING: RAPTOR / ARMORED STEGO / ACID DILO'],
+      ['ELEM INFUSION (#11)', 'INFUSE FIRE/CRYO/VOLT/VENOM AT SHOP VAN/GARAGE'],
+      ['DANGER ZONE (#12)', 'BELOW 20% HP: +15% CRIT & FASTER GUARD REGEN'],
+      ['ENV WEAPONS & EXEC', 'E NEAR SIGN/PIPE: PULL · E ON WEAK BOSS: EXEC'],
+      ['AIR DASH & DBL JUMP', 'JUMP+JUMP = 2X JUMP · SHIFT IN AIR = AIR DASH'],
+      ['DOJO FRAME/HITBOX', 'H:HITBOXES · 1:WPN · 2:CYCLE MOUNT · 3:FOE']
     ];
 
     leftMoves.forEach((m, i) => {
@@ -2123,8 +2254,8 @@ window.ROOK = window.ROOK || {};
       rr(62, y, 408, 49, 8);
       ctx.fillStyle = 'rgba(30,41,59,0.75)';
       ctx.fill();
-      ptext(m[0], 76, y + 8, 1.45, '#fde047');
-      ptext(m[1], 76, y + 29, 1.05, '#e2e8f0');
+      ptextFit(m[0], 74, y + 8, 384, 1.38, '#fde047');
+      ptextFit(m[1], 74, y + 29, 384, 1.02, '#e2e8f0');
     });
 
     rightMoves.forEach((m, i) => {
@@ -2132,8 +2263,8 @@ window.ROOK = window.ROOK || {};
       rr(490, y, 408, 49, 8);
       ctx.fillStyle = 'rgba(30,41,59,0.75)';
       ctx.fill();
-      ptext(m[0], 504, y + 8, 1.45, '#38bdf8');
-      ptext(m[1], 504, y + 29, 1.05, '#e2e8f0');
+      ptextFit(m[0], 502, y + 8, 384, 1.38, '#38bdf8');
+      ptextFit(m[1], 502, y + 29, 384, 1.02, '#e2e8f0');
     });
 
     rr(W / 2 - 96, 452, 192, 40, 10);
@@ -2264,48 +2395,51 @@ window.ROOK = window.ROOK || {};
     ptext('BACK', W / 2, 460, 2.1, '#ffffff', 'center', false);
   }
 
-  // Settings Menu: Touch, Accessibility, Colorblind (#8), Voice Pack (#49), FPS/Quality & Key Remap + Conflict Warning (#9)!
+  // Settings Menu: Touch, Shader (#26), Camera Zoom (#24), Tactical Tips (#29), Touch Layout Editor (#27), Colorblind (#8), Voice Pack (#49) & Key Remap!
   function drawSettings() {
     const Wd = R.World;
-    const cfg = R.Settings ? R.Settings.data : { touchScale: 1, touchOpacity: 0.9, screenShake: true, reducedFlash: false, autoCombo: false, showFps: false, lowQuality: 'auto', colorblind: false, keys: {} };
+    const cfg = R.Settings ? R.Settings.data : { touchScale: 1, touchOpacity: 0.9, screenShake: true, reducedFlash: false, autoCombo: false, showFps: false, lowQuality: 'auto', colorblind: false, cameraZoom: true, shader: 'cps2', tacticalTips: true, keys: {} };
     const conflicts = R.Settings && R.Settings.findKeyConflicts ? R.Settings.findKeyConflicts() : {};
     const voiceName = R.VoicePacks ? (R.VOICE_PACKS.find((v) => v.id === R.VoicePacks.getSelected()) || R.VOICE_PACKS[0]).name : 'CLASSIC';
+    const shaderDef = (R.SHADERS && R.SHADERS.find((s) => s.id === (cfg.shader || 'cps2'))) || { name: 'CPS-2 CRISP' };
 
     rect(0, 0, W, H, '#070b16');
-    rr(34, 16, W - 68, H - 32, 16);
+    rr(34, 14, W - 68, H - 28, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#22d3ee';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('SETTINGS, ACCESSIBILITY & CONTROLS', W / 2, 28, 2.7, '#fde047', 'center');
-    ptext('OPTIONS (CLICK / ENTER)', 260, 66, 1.25, '#38bdf8', 'center');
-    ptext('KEY REMAP (CONFLICT CHECK ON)', 696, 66, 1.25, '#fbbf24', 'center');
+    ptext('SETTINGS, SHADERS & CONTROLS', W / 2, 24, 2.6, '#fde047', 'center');
+    ptext('OPTIONS (CLICK / ENTER)', 260, 58, 1.15, '#38bdf8', 'center');
+    ptext('KEY REMAP (CONFLICT CHECK ON)', 696, 58, 1.15, '#fbbf24', 'center');
 
     const leftRows = [
       ['TOUCH SIZE', Math.round((cfg.touchScale || 1) * 100) + '%', '#38bdf8'],
       ['TOUCH OPACITY', Math.round((cfg.touchOpacity || 0.9) * 100) + '%', '#38bdf8'],
       ['SCREEN SHAKE', cfg.screenShake ? 'ON' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
       ['REDUCED FLASH', cfg.reducedFlash ? 'ON' : 'OFF', cfg.reducedFlash ? '#4ade80' : '#94a3b8'],
-      ['AUTO-COMBO HOLD', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
-      ['FPS COUNTER', cfg.showFps ? 'ON' : 'OFF', cfg.showFps ? '#4ade80' : '#94a3b8'],
-      ['GRAPHICS QUALITY', String(cfg.lowQuality || 'auto').toUpperCase(), '#facc15'],
-      ['COLORBLIND SAFE', cfg.colorblind ? 'ON (HI-CON)' : 'OFF', cfg.colorblind ? '#56b4e9' : '#94a3b8'],
-      ['ANNOUNCER VOICE', voiceName, '#c084fc']
+      ['AUTO-COMBO', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
+      ['FPS / PERF', (cfg.showFps ? 'FPS:' : '') + String(cfg.lowQuality || 'auto').toUpperCase(), '#facc15'],
+      ['COLORBLIND', cfg.colorblind ? 'ON' : 'OFF', cfg.colorblind ? '#56b4e9' : '#94a3b8'],
+      ['VOICE PACK', voiceName, '#c084fc'],
+      ['CAMERA ZOOM', cfg.cameraZoom !== false ? 'ON' : 'OFF', cfg.cameraZoom !== false ? '#4ade80' : '#94a3b8'],
+      ['SHADER PRESET', shaderDef.name, '#f472b6'],
+      ['TACTICAL TIPS', cfg.tacticalTips !== false ? 'ON' : 'OFF', cfg.tacticalTips !== false ? '#4ade80' : '#94a3b8']
     ];
 
     leftRows.forEach((row, i) => {
-      const y = 86 + i * 39;
+      const y = 76 + i * 32;
       const focused = (Wd.settingsSel || 0) === i;
-      rr(56, y, 410, 34, 7);
-      ctx.fillStyle = focused ? 'rgba(51,65,85,0.92)' : 'rgba(30,41,59,0.8)';
+      rr(54, y, 412, 28, 6);
+      ctx.fillStyle = focused ? 'rgba(51,65,85,0.94)' : 'rgba(30,41,59,0.8)';
       ctx.fill();
       ctx.strokeStyle = focused ? '#fde047' : row[2];
-      ctx.lineWidth = focused ? 2.4 : 1.4;
+      ctx.lineWidth = focused ? 2.2 : 1.3;
       ctx.stroke();
-      ptext((focused ? '> ' : '') + row[0], 70, y + 11, 1.25, focused ? '#fde047' : '#e2e8f0');
-      ptext(row[1], 454, y + 11, 1.3, row[2], 'right');
+      ptextFit((focused ? '> ' : '') + row[0], 66, y + 8, 210, 1.15, focused ? '#fde047' : '#e2e8f0');
+      ptextFit(row[1], 454, y + 8, 170, 1.15, row[2], 'right');
     });
 
     const keyRows = [
@@ -2316,58 +2450,51 @@ window.ROOK = window.ROOK || {};
       ['block', 'BLOCK / PARRY'],
       ['action', 'ACTION / MOUNT'],
       ['rage', 'RAGE / SUPER'],
-      ['taunt', 'TAUNT (+RAGE)']
+      ['taunt', 'TAUNT (+RAGE)'],
+      ['striker', 'AI STRIKER (#8)']
     ];
 
     keyRows.forEach((kr, i) => {
-      const y = 86 + i * 40;
+      const y = 76 + i * 36;
       const listening = Wd.remapAction === kr[0];
       const hasConf = !!conflicts[kr[0]];
-      rr(492, y, 412, 34, 7);
+      rr(492, y, 414, 31, 6);
       ctx.fillStyle = listening ? 'rgba(180,83,9,0.88)' : hasConf ? 'rgba(127,29,29,0.86)' : 'rgba(30,41,59,0.8)';
       ctx.fill();
       ctx.strokeStyle = listening ? '#fde047' : hasConf ? '#ef4444' : '#fbbf24';
-      ctx.lineWidth = listening || hasConf ? 2.4 : 1.4;
+      ctx.lineWidth = listening || hasConf ? 2.2 : 1.3;
       ctx.stroke();
-      ptext(kr[1] + (hasConf ? ' [!]' : ''), 506, y + 11, 1.25, hasConf ? '#fca5a5' : '#e2e8f0');
+      ptextFit(kr[1] + (hasConf ? ' [!]' : ''), 504, y + 9, 250, 1.18, hasConf ? '#fca5a5' : '#e2e8f0');
       const code = (cfg.keys && cfg.keys[kr[0]]) || '';
       const disp = listening ? 'PRESS KEY...' : code.replace(/^Key/, '').replace(/^Digit/, '');
-      ptext(disp, 890, y + 11, 1.35, listening ? '#fde047' : hasConf ? '#ef4444' : '#38bdf8', 'right');
+      ptextFit(disp, 894, y + 9, 130, 1.25, listening ? '#fde047' : hasConf ? '#ef4444' : '#38bdf8', 'right');
     });
 
-    // #9 Key-Remap Conflict Warning Banner!
     const confKeys = Object.keys(conflicts);
     if (Wd.keyConflictT > 0 && Wd.keyConflictMsg) {
-      ptext('WARNING: ' + Wd.keyConflictMsg, 698, 418, 1.15, '#ef4444', 'center');
+      ptextFit('WARNING: ' + Wd.keyConflictMsg, 698, 412, 410, 1.08, '#ef4444', 'center');
     } else if (confKeys.length > 0) {
-      ptext('KEY CONFLICT DETECTED ON: ' + confKeys.join(', ').toUpperCase(), 698, 418, 1.05, '#fca5a5', 'center');
+      ptextFit('KEY CONFLICT ON: ' + confKeys.join(', ').toUpperCase(), 698, 412, 410, 1.05, '#fca5a5', 'center');
     } else {
-      ptext('V:STANCE · TAB:LOCK-ON · H:DOJO HITBOXES · NO CONFLICTS', 698, 418, 1.0, '#4ade80', 'center');
+      ptextFit('V:STANCE · TAB:LOCK · B:STRIKER · NO CONFLICTS', 698, 412, 410, 1.0, '#4ade80', 'center');
     }
 
-    rr(112, 448, 224, 40, 10);
-    ctx.fillStyle = '#7c3aed';
-    ctx.fill();
-    ctx.strokeStyle = '#e879f9';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('SAVE SLOTS & CODE', 224, 461, 1.4, '#ffffff', 'center', false);
-
-    rr(360, 448, 220, 40, 10);
-    ctx.fillStyle = '#475569';
-    ctx.fill();
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('RESET DEFAULTS', 470, 461, 1.45, '#ffffff', 'center', false);
-
-    rr(604, 448, 220, 40, 10);
-    ctx.fillStyle = '#0284c7';
-    ctx.fill();
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('BACK', 714, 461, 1.8, '#ffffff', 'center', false);
+    // 4 Bottom Action Buttons (Save Slots, Edit Touch Layout, Reset Defaults, Back)
+    const botBtns = [
+      { x: 54, w: 196, label: 'SAVE SLOTS', fill: '#7c3aed', stroke: '#e879f9' },
+      { x: 264, w: 204, label: 'TOUCH LAYOUT', fill: '#0f766e', stroke: '#5eead4' },
+      { x: 482, w: 204, label: 'RESET DEFAULTS', fill: '#475569', stroke: '#cbd5e1' },
+      { x: 700, w: 206, label: 'BACK', fill: '#0284c7', stroke: '#7dd3fc' }
+    ];
+    botBtns.forEach((b) => {
+      rr(b.x, 448, b.w, 38, 9);
+      ctx.fillStyle = b.fill;
+      ctx.fill();
+      ctx.strokeStyle = b.stroke;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ptextFit(b.label, b.x + b.w / 2, 460, b.w - 16, 1.45, '#ffffff', 'center', false);
+    });
   }
 
   // #33 Expanded 32 Achievements Showcase (4 Pages x 8 Cards + SP Rewards!)
@@ -2813,7 +2940,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
       const rawName = (item.title || item.name || 'ENTRY');
       const prefix = unlocked ? '* ' : 'L ';
-      ptext((prefix + rawName).slice(0, 17), bx + 10, by + 14, 1.1, active ? '#fde047' : unlocked ? '#e2e8f0' : '#94a3b8');
+      ptextFit(prefix + rawName, bx + 10, by + 14, 182, 1.12, active ? '#fde047' : unlocked ? '#e2e8f0' : '#94a3b8');
     });
 
     // Right Detail Panel
@@ -2829,52 +2956,52 @@ window.ROOK = window.ROOK || {};
       const unlocked = tab === 0 ? ownedLore.includes(cur.id) : seenDinos.includes(cur.id);
       const entryTitle = cur.title || cur.name || 'ENTRY';
       if (!unlocked) {
-        ptext('LOCKED ENTRY (' + (sel + 1) + '/' + list.length + ')', 698, 146, 1.3, '#f87171', 'center');
-        ptext(entryTitle, 698, 178, 1.9, '#fde047', 'center');
-        ptext('HOW TO UNLOCK:', 698, 224, 1.35, '#38bdf8', 'center');
+        ptext('LOCKED ENTRY (' + (sel + 1) + '/' + list.length + ')', 698, 146, 1.25, '#f87171', 'center');
+        ptextFit(entryTitle, 698, 178, 368, 1.85, '#fde047', 'center');
+        ptext('HOW TO UNLOCK:', 698, 224, 1.3, '#38bdf8', 'center');
         const hint = cur.hint || (tab === 0 ? 'Collect glowing Lore Cards during stages.' : 'Encounter this enemy in battle to scan.');
         const hWords = hint.split(' ');
         let hLine = '';
         let hY = 256;
         hWords.forEach((w) => {
           if ((hLine + ' ' + w).length > 30) {
-            ptext(hLine.trim(), 698, hY, 1.2, '#e2e8f0', 'center');
+            ptextFit(hLine.trim(), 698, hY, 368, 1.18, '#e2e8f0', 'center');
             hLine = w;
             hY += 24;
           } else hLine += ' ' + w;
         });
-        if (hLine.trim()) ptext(hLine.trim(), 698, hY, 1.2, '#e2e8f0', 'center');
+        if (hLine.trim()) ptextFit(hLine.trim(), 698, hY, 368, 1.18, '#e2e8f0', 'center');
       } else if (tab === 0) {
-        ptext(cur.tag + ' · UNLOCKED', 698, 142, 1.3, '#4ade80', 'center');
-        ptext(cur.title, 698, 172, 1.85, '#fde047', 'center');
+        ptextFit(cur.tag + ' · UNLOCKED', 698, 142, 368, 1.25, '#4ade80', 'center');
+        ptextFit(cur.title, 698, 172, 368, 1.8, '#fde047', 'center');
         const words = cur.text.split(' ');
         let line = '';
         let ly = 216;
         words.forEach((w) => {
           if ((line + ' ' + w).length > 29) {
-            ptext(line.trim(), 522, ly, 1.2, '#e2e8f0');
+            ptextFit(line.trim(), 520, ly, 358, 1.18, '#e2e8f0');
             line = w;
             ly += 24;
           } else line += ' ' + w;
         });
-        if (line.trim()) ptext(line.trim(), 522, ly, 1.2, '#e2e8f0');
-        if (cur.hint) ptext('SOURCE: ' + cur.hint.slice(0, 34), 698, 386, 1.0, '#94a3b8', 'center');
+        if (line.trim()) ptextFit(line.trim(), 520, ly, 358, 1.18, '#e2e8f0');
+        if (cur.hint) ptextFit('SOURCE: ' + cur.hint, 698, 386, 372, 0.98, '#94a3b8', 'center');
       } else {
-        ptext(cur.kind + ' · HP ' + cur.hp + ' · SCANNED', 698, 142, 1.25, '#4ade80', 'center');
-        ptext(cur.name, 698, 172, 1.9, '#fde047', 'center');
-        ptext('WEAKNESS: ' + cur.weak, 698, 208, 1.2, '#f97316', 'center');
+        ptextFit(cur.kind + ' · HP ' + cur.hp + ' · SCANNED', 698, 142, 368, 1.22, '#4ade80', 'center');
+        ptextFit(cur.name, 698, 172, 368, 1.85, '#fde047', 'center');
+        ptextFit('WEAKNESS: ' + cur.weak, 698, 208, 368, 1.18, '#f97316', 'center');
         const words = cur.desc.split(' ');
         let line = '';
         let ly = 244;
         words.forEach((w) => {
           if ((line + ' ' + w).length > 29) {
-            ptext(line.trim(), 522, ly, 1.2, '#e2e8f0');
+            ptextFit(line.trim(), 520, ly, 358, 1.18, '#e2e8f0');
             line = w;
             ly += 24;
           } else line += ' ' + w;
         });
-        if (line.trim()) ptext(line.trim(), 522, ly, 1.2, '#e2e8f0');
-        if (cur.hint) ptext('HABITAT: ' + cur.hint.slice(0, 34), 698, 386, 1.0, '#38bdf8', 'center');
+        if (line.trim()) ptextFit(line.trim(), 520, ly, 358, 1.18, '#e2e8f0');
+        if (cur.hint) ptextFit('HABITAT: ' + cur.hint, 698, 386, 372, 0.98, '#38bdf8', 'center');
       }
     }
 
@@ -2908,80 +3035,81 @@ window.ROOK = window.ROOK || {};
     ptext('BACK', pages > 1 ? 716 : W / 2, 457, 2.0, '#ffffff', 'center', false);
   }
 
-  // #3 MODE OVERVIEW GRID SCREEN — ALL 10 MODES VISIBLE AT ONCE!
+  // #3 MODE OVERVIEW GRID SCREEN — ALL 12 MODES VISIBLE AT ONCE (4x3 GRID, ZERO TRUNCATION!)
   function drawModeGrid() {
     const Wd = R.World;
     const modes = R.MODES || [];
     rect(0, 0, W, H, '#070b16');
-    rr(34, 18, W - 68, H - 36, 16);
+    rr(30, 14, W - 60, H - 28, 16);
     ctx.fillStyle = 'rgba(15,23,42,0.96)';
     ctx.fill();
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('ALL 10 GAME MODES · PICK YOUR FIGHT', W / 2, 32, 2.85, '#fde047', 'center');
-    ptext('CLICK ANY MODE OR USE ARROWS + ENTER TO PLAY', W / 2, 68, 1.2, '#94a3b8', 'center');
+    ptext('ALL ' + modes.length + ' GAME MODES · PICK YOUR FIGHT', W / 2, 26, 2.55, '#fde047', 'center');
+    ptext('STORY MODE · ROGUELIKE TOWER · ARCADE · BOSS RUSH · CLICK OR ENTER', W / 2, 58, 1.1, '#94a3b8', 'center');
 
-    const cardW = 166;
-    const cardH = 148;
+    const cols = 4;
+    const cardW = 210;
+    const cardH = 104;
     const gapX = 12;
-    const gapY = 14;
-    const startX = (W - (cardW * 5 + gapX * 4)) / 2;
+    const gapY = 10;
+    const startX = (W - (cardW * cols + gapX * (cols - 1))) / 2;
 
     modes.forEach((m, i) => {
-      const col = i % 5;
-      const row = Math.floor(i / 5);
+      const col = i % cols;
+      const row = Math.floor(i / cols);
       const bx = startX + col * (cardW + gapX);
-      const by = 98 + row * (cardH + gapY);
+      const by = 82 + row * (cardH + gapY);
       const sel = i === Wd.modeIdx;
       const mCol = m.color || '#38bdf8';
 
-      rr(bx, by, cardW, cardH, 11);
-      ctx.fillStyle = sel ? 'rgba(30,58,138,0.92)' : 'rgba(30,41,59,0.82)';
+      rr(bx, by, cardW, cardH, 10);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.94)' : 'rgba(30,41,59,0.82)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : mCol;
-      ctx.lineWidth = sel ? 3.5 : 1.8;
+      ctx.lineWidth = sel ? 3.2 : 1.7;
       ctx.stroke();
 
-      ocirc(bx + cardW / 2, by + 32, 18, mCol, sel ? '#fde047' : '#090d16');
-      ptext(m.icon || String(i + 1), bx + cardW / 2, by + 25, 1.35, '#090d16', 'center', false);
-      ptext(m.name, bx + cardW / 2, by + 62, 1.25, sel ? '#fde047' : mCol, 'center');
+      ocirc(bx + 24, by + 26, 14, mCol, sel ? '#fde047' : '#090d16');
+      ptextFit(m.icon || String(i + 1), bx + 24, by + 21, 22, 1.05, '#090d16', 'center', false);
+      ptextFit(m.name, bx + 46, by + 20, cardW - 56, 1.25, sel ? '#fde047' : mCol);
 
-      // Wrap short description onto 2 clean lines
+      // Clean 2-line wrapped description with ptextFit (no truncation!)
       const words = (m.desc || '').split(' ');
       let l1 = '';
       let l2 = '';
       words.forEach((w) => {
-        if ((l1 + ' ' + w).length <= 18) l1 += ' ' + w;
+        if ((l1 + ' ' + w).length <= 24) l1 += ' ' + w;
         else l2 += ' ' + w;
       });
-      ptext(l1.trim(), bx + cardW / 2, by + 88, 0.95, '#e2e8f0', 'center');
-      if (l2.trim()) ptext(l2.trim().slice(0, 20), bx + cardW / 2, by + 105, 0.95, '#cbd5e1', 'center');
+      ptextFit(l1.trim(), bx + 12, by + 50, cardW - 24, 0.95, '#e2e8f0');
+      if (l2.trim()) ptextFit(l2.trim(), bx + 12, by + 66, cardW - 24, 0.95, '#cbd5e1');
 
       if (sel) {
-        rr(bx + 26, by + 122, cardW - 52, 18, 5);
+        rr(bx + 44, by + 82, cardW - 88, 16, 4);
         ctx.fillStyle = '#16a34a';
         ctx.fill();
-        ptext('SELECTED', bx + cardW / 2, by + 126, 0.95, '#ffffff', 'center', false);
+        ptext('SELECTED', bx + cardW / 2, by + 85, 0.9, '#ffffff', 'center', false);
       }
     });
 
-    rr(244, 444, 224, 40, 10);
+    rr(244, 434, 224, 40, 10);
     ctx.fillStyle = '#16a34a';
     ctx.fill();
     ctx.strokeStyle = '#bbf7d0';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('FIGHTER SELECT >', 356, 457, 1.55, '#ffffff', 'center', false);
+    ptext('FIGHTER SELECT >', 356, 447, 1.55, '#ffffff', 'center', false);
 
-    rr(494, 444, 224, 40, 10);
+    rr(494, 434, 224, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', 606, 457, 1.85, '#ffffff', 'center', false);
+    ptext('BACK', 606, 447, 1.85, '#ffffff', 'center', false);
   }
 
   // #41/#42/#43 PROFILE CARD + HERO & WEAPON MASTERY + SHAREABLE PNG!
@@ -3240,24 +3368,34 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
 
     if (has) {
-      ptext(epi.headline, 310, 152, 2.0, epi.accent || '#fde047');
-      ptext(epi.quote, 310, 194, 1.45, '#ffffff');
-      ptext(epi.lines[0], 310, 240, 1.25, '#cbd5e1');
-      ptext(epi.lines[1], 310, 270, 1.25, '#cbd5e1');
-      ptext('VICTORY POSE ANIMATING · CLEARED WITH ' + hero.name, 310, 328, 1.15, '#4ade80');
+      ptextFit(epi.headline, 310, 152, 550, 1.95, epi.accent || '#fde047');
+      ptextFit(epi.quote, 310, 194, 550, 1.4, '#ffffff');
+      ptextFit(epi.lines[0], 310, 238, 550, 1.2, '#cbd5e1');
+      ptextFit(epi.lines[1], 310, 266, 550, 1.2, '#cbd5e1');
+      ptextFit('VICTORY POSE ANIMATING · CLEARED WITH ' + hero.name, 310, 314, 550, 1.12, '#4ade80');
     } else {
-      ptext('ENDING LOCKED', 310, 180, 2.3, '#f87171');
-      ptext('CLEAR ARCADE OR IRONMAN MODE WITH ' + hero.name, 310, 232, 1.3, '#e2e8f0');
-      ptext('TO UNLOCK THIS HERO EPILOGUE & VICTORY POSE!', 310, 264, 1.25, '#94a3b8');
+      ptext('ENDING LOCKED', 310, 178, 2.2, '#f87171');
+      ptextFit('CLEAR STORY, ARCADE OR IRONMAN WITH ' + hero.name, 310, 226, 550, 1.25, '#e2e8f0');
+      ptextFit('TO UNLOCK THIS HERO EPILOGUE & VICTORY POSE!', 310, 256, 550, 1.2, '#94a3b8');
+      ptextFit('STORY INTRO CUTSCENE IS ALWAYS REPLAYABLE BELOW!', 310, 304, 550, 1.12, '#38bdf8');
     }
 
-    rr(W / 2 - 104, 444, 208, 40, 10);
+    // Story Mode Hero Intro Replay + Back Buttons
+    rr(244, 444, 224, 40, 10);
+    ctx.fillStyle = '#7c3aed';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('[I] REPLAY HERO INTRO', 356, 457, 206, 1.4, '#ffffff', 'center', false);
+
+    rr(492, 444, 224, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', W / 2, 457, 1.9, '#ffffff', 'center', false);
+    ptext('BACK', 604, 457, 1.9, '#ffffff', 'center', false);
   }
 
   // #36 ARCADE CONTINUE COUNTDOWN (9..0) OVERLAY!
@@ -3316,8 +3454,8 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ptext('[' + (i + 1) + '] ' + it.name, bx + 106, by + 22, 1.35, it.color, 'center');
-      ptext(it.desc, bx + 106, by + 64, 1.15, '#e2e8f0', 'center');
+      ptextFit('[' + (i + 1) + '] ' + it.name, bx + 106, by + 22, 194, 1.32, it.color, 'center');
+      ptextFit(it.desc, bx + 106, by + 64, 194, 1.12, '#e2e8f0', 'center');
       ptext(it.bought ? 'SOLD' : it.cost + 'G', bx + 106, by + 108, 2.2, it.bought ? '#64748b' : afford ? '#fde047' : '#ef4444', 'center');
 
       rr(bx + 36, by + 142, 140, 28, 7);
@@ -3347,7 +3485,7 @@ window.ROOK = window.ROOK || {};
       ctx.fillRect(p.x - 26, p.z - p.y - 84, 52, 84);
       ctx.strokeRect(p.x - 26, p.z - p.y - 84, 52, 84);
       // Red active attack hitbox
-      if (p.state === 'attack' || p.state === 'special' || p.state === 'dashAtk' || p.state === 'jumpAtk') {
+      if (p.state === 'attack' || p.state === 'special' || p.state === 'dashAtk' || p.state === 'jumpAtk' || p.state === 'tackle' || p.state === 'sweep' || p.state === 'divekick') {
         const reach = p.weapon ? (R.WEAPONS[p.weapon.id].reach || 92) : 84;
         const hx = p.facing > 0 ? p.x + 8 : p.x - reach - 8;
         ctx.strokeStyle = '#ef4444';
@@ -3377,6 +3515,7 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
   }
 
+  // #1 UI OVERLAP FINAL FIX: Medal/Achievement Toast slides in at BOTTOM-CENTER (y = H - 62), NEVER colliding with Top HUD, Boss HP, or Center Popups!
   function drawMedalToasts() {
     const Wd = R.World;
     if (!Wd.medalToasts || Wd.medalToasts.length === 0) return;
@@ -3384,20 +3523,20 @@ window.ROOK = window.ROOK || {};
     const inProg = clamp(mt.t / 0.35, 0, 1);
     const outProg = clamp((mt.life - mt.t) / 0.4, 0, 1);
     const alpha = Math.min(inProg, outProg);
-    const y = R.lerp(-58, 72, inProg);
+    const y = R.lerp(H + 10, H - 62, inProg);
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    rr(W / 2 - 200, y, 400, 56, 10);
-    ctx.fillStyle = 'rgba(6,10,24,0.94)';
+    rr(W / 2 - 220, y, 440, 48, 10);
+    ctx.fillStyle = 'rgba(6,10,24,0.95)';
     ctx.fill();
     ctx.strokeStyle = mt.color || '#fde047';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.6;
     ctx.stroke();
-    ocirc(W / 2 - 168, y + 28, 16, mt.color || '#fde047', '#ffffff');
-    ptext('*', W / 2 - 168, y + 20, 2.2, '#090d16', 'center', false);
-    ptext('MEDAL UNLOCKED: ' + mt.name, W / 2 + 16, y + 12, 1.45, mt.color || '#fde047', 'center');
-    ptext(mt.desc, W / 2 + 16, y + 34, 1.15, '#e2e8f0', 'center');
+    ocirc(W / 2 - 190, y + 24, 14, mt.color || '#fde047', '#ffffff');
+    ptext('*', W / 2 - 190, y + 17, 1.9, '#090d16', 'center', false);
+    ptextFit('MEDAL UNLOCKED: ' + mt.name, W / 2 + 16, y + 9, 360, 1.32, mt.color || '#fde047', 'center');
+    ptextFit(mt.desc, W / 2 + 16, y + 28, 360, 1.05, '#e2e8f0', 'center');
     ctx.restore();
   }
 
@@ -3540,27 +3679,35 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptext('ROOK: DINO STREETS', 0, -56, 5.9, '#fde047', 'center');
-      ptext('INFINITY v8.0 · 5 HEROES · 12 STAGES · 10 MODES', 0, 2, 1.62, '#38bdf8', 'center');
-      ptext('CHARGE · EX SPECIAL · STANCES · SHOP VAN · 3 SAVE SLOTS', 0, 36, 1.28, '#e2e8f0', 'center');
+      ptextFit('v9.0 STORY & TITAN · 4 CHAPTERS · 13 STAGES · 12 MODES', 0, 2, 780, 1.58, '#38bdf8', 'center');
+      ptextFit('STORY MODE · TITAN BOSS · AI STRIKER · DINO TOWER · 3 MOUNTS', 0, 36, 780, 1.24, '#e2e8f0', 'center');
       ctx.restore();
     }
 
-    // #5 Start prompt NEVER fully disappears — smoothly pulses between 0.48 and 1.0 opacity!
-    const startAlpha = 0.48 + 0.52 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
+    // #5 Start prompt NEVER fully disappears — pulses between 0.55 and 1.0 opacity! Side-by-side STORY MODE + ARCADE START!
+    const startAlpha = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
     ctx.save();
     ctx.globalAlpha = startAlpha;
-    rr(W / 2 - 260, 362, 520, 36, 10);
-    ctx.fillStyle = 'rgba(15,23,42,0.82)';
+    rr(W / 2 - 360, 358, 344, 38, 10);
+    ctx.fillStyle = 'rgba(180,83,9,0.92)';
     ctx.fill();
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.6;
     ctx.stroke();
-    ptext('PRESS ENTER OR TAP TO START', W / 2, 372, 2.35, '#fde047', 'center');
+    ptextFit('PLAY STORY MODE', W / 2 - 188, 369, 320, 2.05, '#fde047', 'center');
+
+    rr(W / 2 + 16, 358, 344, 38, 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ptextFit('PRESS ENTER / ARCADE', W / 2 + 188, 369, 320, 1.95, '#38bdf8', 'center');
     ctx.restore();
 
     // Two clean rows of 5 Title Utility Buttons (170px wide x 5 + gaps = 906px centered, zero overlap!)
     const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 40;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
     const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
     const slotNum = R.store ? R.store.getSlot() : 1;
     const row1 = [
@@ -3571,8 +3718,8 @@ window.ROOK = window.ROOK || {};
       { x: 763, w: 170, label: 'CODEX/LORE', col: '#67e8f9' }
     ];
     const row2 = [
-      { x: 27, w: 170, label: 'MOVES', col: '#fbbf24' },
-      { x: 211, w: 170, label: 'PALETTE', col: '#e879f9' },
+      { x: 27, w: 170, label: 'RUN HISTORY', col: '#fb923c' },
+      { x: 211, w: 170, label: 'ENDINGS', col: '#e879f9' },
       { x: 395, w: 170, label: 'ACH ' + achCount + '/' + achTotal, col: '#fde047' },
       { x: 579, w: 170, label: 'SAVES [S' + slotNum + ']', col: '#c084fc' },
       { x: 763, w: 170, label: 'SETTINGS', col: '#22d3ee' }
@@ -3584,7 +3731,7 @@ window.ROOK = window.ROOK || {};
       ctx.strokeStyle = b.col;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptext(b.label, b.x + b.w / 2, 419, 1.22, b.col, 'center');
+      ptextFit(b.label, b.x + b.w / 2, 419, b.w - 14, 1.22, b.col, 'center');
     });
     row2.forEach((b) => {
       rr(b.x, 450, b.w, 34, 8);
@@ -3593,16 +3740,16 @@ window.ROOK = window.ROOK || {};
       ctx.strokeStyle = b.col;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptext(b.label, b.x + b.w / 2, 461, 1.2, b.col, 'center');
+      ptextFit(b.label, b.x + b.w / 2, 461, b.w - 14, 1.2, b.col, 'center');
     });
 
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     if (champ) {
-      ptext('CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ') · J:JUKEBOX · S:STATS', W / 2, 498, 1.25, '#f59e0b', 'center');
+      ptextFit('CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' (' + champ.hero + ') · M:MOVES · P:PALETTE · S:STATS', W / 2, 498, W - 40, 1.18, '#f59e0b', 'center');
     }
   }
 
-  // 5-Hero Character Select + #3 Mode Grid + #30 Boss Mods + #34 Stage Preview + #37 Remix + #41 Mastery!
+  // 5-Hero Character Select + #8 AI Striker + #21 Hyper Turbo 1.5x + #2 Zero-Truncation Labels!
   function drawCharSelect() {
     const Wd = R.World;
     const cyberUnlocked = R.Unlocks.isCyberUnlocked();
@@ -3610,6 +3757,7 @@ window.ROOK = window.ROOK || {};
     const cleared = R.Progress ? R.Progress.hasClearedGame() : false;
     const eqCharms = R.CharmLoadout ? R.CharmLoadout.load().length : 0;
     const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+    const strikerHero = R.HEROES[Wd.strikerIdx] || R.HEROES[1];
 
     rect(0, 0, W, H, '#080e1d');
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -3618,38 +3766,27 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    ptext('SELECT FIGHTER', 28, 14, 2.55, '#fde047');
-    ptext('ARROWS: HERO · ENTER/DOUBLE-TAP: FIGHT', 28, 44, 1.1, '#94a3b8');
+    ptext('SELECT FIGHTER', 28, 12, 2.35, '#fde047');
+    ptext('ARROWS: HERO · ENTER: FIGHT', 28, 40, 1.05, '#94a3b8');
 
-    // Top-Right Quick Action Pills: MODES, CHARMS, SKILLS, NG+, REMIX, SKIN
+    // Top-Right Quick Action Pills: MODES, CHARMS, SKILLS, NG+, TURBO 1.5X, STRIKER, SKIN
     const topPills = [
-      { x: 344, w: 96, label: 'ALL MODES', col: '#38bdf8', fill: 'rgba(15,23,42,0.94)' },
-      { x: 446, w: 102, label: 'CHARM ' + eqCharms + '/2', col: '#f97316', fill: 'rgba(15,23,42,0.94)' },
-      { x: 554, w: 88, label: 'SKILL ' + sp, col: '#4ade80', fill: 'rgba(15,23,42,0.94)' },
-      { x: 648, w: 72, label: Wd.ngPlus ? 'NG+ ON' : 'NG+', col: cleared ? (Wd.ngPlus ? '#fde047' : '#f87171') : '#475569', fill: Wd.ngPlus ? '#991b1b' : 'rgba(15,23,42,0.94)' },
-      {
-        x: 726,
-        w: 94,
-        label: 'RMX:' + ((R.STAGE_REMIXES && R.STAGE_REMIXES[Wd.stageRemixIdx || 0]) ? R.STAGE_REMIXES[Wd.stageRemixIdx || 0].name.slice(0, 4) : 'NORM'),
-        col: cleared ? '#facc15' : '#475569',
-        fill: Wd.stageRemixIdx ? '#713f12' : 'rgba(15,23,42,0.94)'
-      },
-      {
-        x: 826,
-        w: 108,
-        label: 'SKIN:' + (((R.SKIN_PRESETS && R.SKIN_PRESETS[Wd.skinIdx]) || { name: 'CLSC' }).name.slice(0, 5)),
-        col: (R.isSkinUnlocked ? R.isSkinUnlocked(Wd.skinIdx) : true) ? '#c084fc' : '#64748b',
-        fill: 'rgba(15,23,42,0.94)'
-      }
+      { x: 280, w: 84, label: 'MODES', col: '#38bdf8', fill: 'rgba(15,23,42,0.94)' },
+      { x: 370, w: 94, label: 'CHARM ' + eqCharms + '/2', col: '#f97316', fill: 'rgba(15,23,42,0.94)' },
+      { x: 470, w: 78, label: 'SP:' + sp, col: '#4ade80', fill: 'rgba(15,23,42,0.94)' },
+      { x: 554, w: 66, label: Wd.ngPlus ? 'NG+ ON' : 'NG+', col: cleared ? (Wd.ngPlus ? '#fde047' : '#f87171') : '#475569', fill: Wd.ngPlus ? '#991b1b' : 'rgba(15,23,42,0.94)' },
+      { x: 626, w: 98, label: Wd.turbo15x ? 'TURBO 1.5X' : 'TURBO OFF', col: Wd.turbo15x ? '#fde047' : '#22d3ee', fill: Wd.turbo15x ? '#7c2d12' : 'rgba(15,23,42,0.94)' },
+      { x: 730, w: 108, label: 'STRK:' + strikerHero.name, col: '#a855f7', fill: 'rgba(46,16,101,0.9)' },
+      { x: 844, w: 92, label: 'SKIN:' + ((R.SKIN_PRESETS && R.SKIN_PRESETS[Wd.skinIdx]) || { name: 'CLSC' }).name, col: (R.isSkinUnlocked ? R.isSkinUnlocked(Wd.skinIdx) : true) ? '#c084fc' : '#64748b', fill: 'rgba(15,23,42,0.94)' }
     ];
     topPills.forEach((tp) => {
-      rr(tp.x, 14, tp.w, 34, 8);
+      rr(tp.x, 12, tp.w, 34, 7);
       ctx.fillStyle = tp.fill;
       ctx.fill();
       ctx.strokeStyle = tp.col;
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptext(tp.label, tp.x + tp.w / 2, 25, 1.05, tp.col, 'center');
+      ptextFit(tp.label, tp.x + tp.w / 2, 23, tp.w - 10, 1.02, tp.col, 'center');
     });
 
     // 5 Hero Cards neatly centered across 960px (5*172 + 4*10 = 900px)
@@ -3659,25 +3796,31 @@ window.ROOK = window.ROOK || {};
 
     R.HEROES.forEach((h, i) => {
       const cx = startX + i * (cardW + gap);
-      const cy = 62;
+      const cy = 58;
       const locked = (h.secret && !cyberUnlocked) || (h.secretKai && !kaiUnlocked);
       const sel = i === Wd.heroIdx;
       const pal = R.getHeroPalette ? R.getHeroPalette(h, Wd.skinIdx) : h.palette;
       const hm = R.HeroMastery ? R.HeroMastery.getInfo(h.id) : { rank: 1 };
 
-      rr(cx, cy, cardW, 314, 12);
+      rr(cx, cy, cardW, 316, 12);
       ctx.fillStyle = locked ? 'rgba(9,13,26,0.92)' : sel ? 'rgba(30,58,138,0.88)' : 'rgba(15,23,42,0.84)';
       ctx.fill();
       ctx.strokeStyle = sel ? '#fde047' : locked ? '#334155' : 'rgba(148,163,184,0.34)';
       ctx.lineWidth = sel ? 4 : 2;
       ctx.stroke();
 
-      // #41 Mastery Rank Pill
+      // #41 Mastery Rank Pill + Striker Tag
       if (!locked) {
         rr(cx + cardW - 52, cy + 8, 44, 18, 5);
         ctx.fillStyle = 'rgba(7,11,22,0.88)';
         ctx.fill();
         ptext('RK' + hm.rank, cx + cardW - 30, cy + 12, 1.0, '#fde047', 'center', false);
+        if (i === Wd.strikerIdx) {
+          rr(cx + 8, cy + 8, 58, 18, 5);
+          ctx.fillStyle = '#6b21a8';
+          ctx.fill();
+          ptext('STRIKER', cx + 37, cy + 12, 0.85, '#fde047', 'center', false);
+        }
       }
 
       ctx.save();
@@ -3687,31 +3830,33 @@ window.ROOK = window.ROOK || {};
       drawFighterBody(pal, {
         anim: Wd.time * (sel && !locked ? 10 : 3),
         state: sel && !locked ? 'walk' : 'idle',
+        isHero: true,
         scale: 1.2,
         flash: 0
       });
       ctx.restore();
 
       if (locked) {
-        ptext('LOCKED', cx + cardW / 2, cy + 98, 2.1, '#f87171', 'center');
-        ptext(h.name, cx + cardW / 2, cy + 168, 1.65, '#64748b', 'center');
-        ptext(h.secretKai ? '6 ACHIEVEMENTS' : 'CLEAR GAME OR', cx + cardW / 2, cy + 206, 1.05, '#94a3b8', 'center');
-        ptext(h.secretKai ? 'OR SECRET BOSS' : '15,000 SCORE', cx + cardW / 2, cy + 226, 1.1, '#fde047', 'center');
-        ptext('TO UNLOCK', cx + cardW / 2, cy + 248, 1.05, '#94a3b8', 'center');
+        ptext('LOCKED', cx + cardW / 2, cy + 98, 2.0, '#f87171', 'center');
+        ptextFit(h.name, cx + cardW / 2, cy + 168, cardW - 14, 1.6, '#64748b', 'center');
+        ptextFit(h.secretKai ? '6 ACHIEVEMENTS' : 'CLEAR GAME OR', cx + cardW / 2, cy + 206, cardW - 14, 1.02, '#94a3b8', 'center');
+        ptextFit(h.secretKai ? 'OR SECRET BOSS' : '15,000 SCORE', cx + cardW / 2, cy + 226, cardW - 14, 1.08, '#fde047', 'center');
+        ptext('TO UNLOCK', cx + cardW / 2, cy + 248, 1.02, '#94a3b8', 'center');
       } else {
-        ptext(h.name, cx + cardW / 2, cy + 160, 1.8, sel ? '#fde047' : '#ffffff', 'center');
-        ptext(h.title, cx + cardW / 2, cy + 186, 1.02, pal.accent, 'center');
+        ptextFit(h.name, cx + cardW / 2, cy + 158, cardW - 14, 1.75, sel ? '#fde047' : '#ffffff', 'center');
+        ptextFit(h.title, cx + cardW / 2, cy + 184, cardW - 14, 1.0, pal.accent, 'center');
         const labels = [
           ['SPD', h.stats.speed, '#38bdf8'],
           ['PWR', h.stats.power, '#f97316'],
           ['TEC', h.stats.tech, '#4ade80']
         ];
         labels.forEach((row, rIdx) => {
-          const sy = cy + 216 + rIdx * 21;
+          const sy = cy + 214 + rIdx * 21;
           ptext(row[0], cx + 12, sy, 1.15, '#cbd5e1');
           for (let b = 0; b < 5; b++) rect(cx + 52 + b * 22, sy, 18, 9, b < row[1] ? row[2] : '#1e293b');
         });
-        ptext(h.superName.slice(0, 15), cx + cardW / 2, cy + 286, 0.92, '#fde047', 'center');
+        // #2 Auto-fit full Super Move Name (never sliced!)
+        ptextFit(h.superName, cx + cardW / 2, cy + 286, cardW - 14, 0.95, '#fde047', 'center');
       }
     });
 
@@ -3720,30 +3865,35 @@ window.ROOK = window.ROOK || {};
     const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
     const stageLocked = st.postgame && !(R.Progress && R.Progress.isStage6Unlocked());
 
-    rr(28, 390, 240, 38, 8);
+    rr(28, 388, 240, 38, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = mode.color || '#38bdf8';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('MODE: ' + mode.name, 148, 403, 1.32, mode.color || '#7dd3fc', 'center');
+    ptextFit('MODE: ' + mode.name, 148, 401, 224, 1.28, mode.color || '#7dd3fc', 'center');
 
-    rr(278, 390, 184, 38, 8);
+    rr(278, 388, 184, 38, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = diff.color;
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('DIFF: ' + diff.name, 370, 403, 1.32, diff.color, 'center');
+    ptextFit('DIFF: ' + diff.name, 370, 401, 168, 1.28, diff.color, 'center');
 
-    rr(472, 390, 460, 38, 8);
+    rr(472, 388, 460, 38, 8);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
-    ctx.strokeStyle = mode.id === 'arcade' || mode.id === 'timeattack' ? '#fde047' : mode.id === 'randomizer' ? '#c084fc' : mode.id === 'weekly' ? '#c084fc' : mode.id === 'daily' ? '#f43f5e' : '#475569';
+    ctx.strokeStyle = mode.id === 'arcade' || mode.id === 'timeattack' || mode.id === 'story' ? '#fde047' : mode.id === 'tower' ? '#f97316' : mode.id === 'randomizer' ? '#c084fc' : mode.id === 'weekly' ? '#c084fc' : mode.id === 'daily' ? '#f43f5e' : '#475569';
     ctx.lineWidth = 2;
     ctx.stroke();
     let stageTxt = mode.desc;
-    if (mode.id === 'arcade' || mode.id === 'timeattack') {
+    if (mode.id === 'story') {
+      const spg = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
+      stageTxt = '4-CHAPTER CAMPAIGN · ' + spg.clearedNodes.length + '/14 CLEARED · ENTER FOR WORLD MAP';
+    } else if (mode.id === 'tower') {
+      stageTxt = '10-FLOOR ROGUELIKE TOWER · PICK BRANCHING ROOMS EACH FLOOR';
+    } else if (mode.id === 'arcade' || mode.id === 'timeattack') {
       stageTxt = st.code + ': ' + st.title + (stageLocked ? ' [LOCKED]' : '');
     } else if (mode.id === 'randomizer' && R.Randomizer) {
       stageTxt = 'SEED #' + R.Randomizer.seed + ' · CLICK TO REROLL';
@@ -3752,48 +3902,49 @@ window.ROOK = window.ROOK || {};
     } else if (mode.id === 'weekly' && R.Weekly) {
       stageTxt = R.Weekly.weekKey + ' · ' + R.Weekly.mod.name + ' (+2SP)';
     }
-    ptext(stageTxt, 702, 403, 1.25, stageLocked ? '#f87171' : '#fde047', 'center');
+    ptextFit(stageTxt, 702, 401, 440, 1.2, stageLocked ? '#f87171' : '#fde047', 'center');
 
     // #34 STAGE SELECT PREVIEW CARD STRIP or #30 BOSS REMATCH MODIFIERS!
     if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
-      rr(28, 436, 904, 42, 8);
+      rr(28, 434, 904, 42, 8);
       ctx.fillStyle = 'rgba(15,23,42,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ptext('BOSS MODS (CLICK TO TOGGLE):', 44, 451, 1.15, '#fca5a5');
+      ptext('BOSS MODS (CLICK TO TOGGLE):', 44, 449, 1.12, '#fca5a5');
       (R.BOSS_MODS || []).forEach((bm, idx) => {
         const on = !!(Wd.bossMods && Wd.bossMods[bm.id]);
         const bx = 342 + idx * 194;
-        rr(bx, 442, 182, 30, 7);
+        rr(bx, 440, 182, 30, 7);
         ctx.fillStyle = on ? '#991b1b' : '#1e293b';
         ctx.fill();
         ctx.strokeStyle = on ? '#fde047' : bm.color;
         ctx.lineWidth = on ? 2.5 : 1.5;
         ctx.stroke();
-        ptext((on ? '[ON] ' : '[ ] ') + bm.name, bx + 91, 452, 1.05, on ? '#fde047' : bm.color, 'center', false);
+        ptextFit((on ? '[ON] ' : '[ ] ') + bm.name, bx + 91, 450, 168, 1.05, on ? '#fde047' : bm.color, 'center', false);
       });
     } else {
       const rec = R.StageRecords ? R.StageRecords.get(Wd.stageIdx) : { bestGrade: '-', bestTime: null, rookFound: 0, secretFound: false };
-      rr(28, 436, 904, 42, 8);
+      rr(28, 434, 904, 42, 8);
       ctx.fillStyle = 'rgba(15,23,42,0.9)';
       ctx.fill();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.6;
       ctx.stroke();
       const tStr = rec.bestTime ? rec.bestTime.toFixed(1) + 'S' : '--';
-      ptext(
+      ptextFit(
         'STAGE RECORD [' + st.code + ']: GRADE ' + (rec.bestGrade || '-') + '  ·  BEST TIME ' + tStr + '  ·  R-O-O-K ' + (rec.rookFound || 0) + '/4  ·  SECRET ' + (rec.secretFound ? 'FOUND' : '---'),
         W / 2,
-        451,
-        1.15,
+        449,
+        876,
+        1.12,
         '#7dd3fc',
         'center'
       );
     }
 
-    ptext('CLICK ANY PILL · Q:MODE · E:DIFF · V:SKIN · UP/DOWN:STAGE · M:MODE GRID', W / 2, 492, 1.12, '#94a3b8', 'center');
+    ptextFit('Q:MODE · E:DIFF · T:TURBO 1.5X · S:STRIKER · V:SKIN · UP/DN:STAGE · M:MODE GRID', W / 2, 490, W - 40, 1.08, '#94a3b8', 'center');
   }
 
   // Side-by-side DOWNLOAD SCORECARD & COPY CHALLENGE LINK buttons
@@ -3854,9 +4005,9 @@ window.ROOK = window.ROOK || {};
     }
     ctx.globalAlpha = 1;
 
-    // #1 STRICT POPUP NON-OVERLAP RENDERING: Max 3 active popups in 3 guaranteed 48px-spaced screen lanes with dark pill backdrops!
+    // #1 & #5 STRICT POPUP NON-OVERLAP RENDERING: Max 3 active popups in 3 guaranteed 46px-spaced center corridor lanes!
     const visiblePopups = (Wd.popups || []).slice(0, 3);
-    const laneYs = [136, 184, 232];
+    const laneYs = [146, 192, 238];
     const usedSlots = {};
     for (let idx = 0; idx < visiblePopups.length; idx++) {
       const pp = visiblePopups[idx];
@@ -3867,29 +4018,435 @@ window.ROOK = window.ROOK || {};
       }
       usedSlots[sl] = true;
       const alpha = clamp(1.3 - pp.t / pp.life, 0, 1);
-      const sx = clamp(pp.screenX != null ? pp.screenX : (pp.x - camX), 150, W - 150);
-      const drift = Math.min(8, (pp.t || 0) * 10);
+      const sc = Math.min(1.95, pp.scale || 1.55);
+      const textW = Math.min(340, Math.max(88, pp.text.length * (6.1 * sc) + 22));
+      const minX = 246 + textW / 2;
+      const maxX = W - 236 - textW / 2;
+      const sx = minX < maxX ? clamp(pp.screenX != null ? pp.screenX : (pp.x - camX), minX, maxX) : W / 2;
+      const drift = Math.min(6, (pp.t || 0) * 8);
       const sy = laneYs[sl] - drift;
-      const sc = Math.min(2.15, pp.scale || 1.65);
-      const textW = Math.max(88, pp.text.length * (6.2 * sc) + 22);
-      const pillH = Math.max(24, 9 * sc + 12);
+      const pillH = Math.max(24, 9 * sc + 10);
 
       ctx.save();
       ctx.globalAlpha = alpha;
       rr(sx - textW / 2, sy - 5, textW, pillH, 7);
-      ctx.fillStyle = 'rgba(5,9,20,0.88)';
+      ctx.fillStyle = 'rgba(5,9,20,0.9)';
       ctx.fill();
       ctx.strokeStyle = pp.color || '#fde047';
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ptext(pp.text, sx, sy + 1, sc, pp.color || '#fde047', 'center', true);
+      ptextFit(pp.text, sx, sy + 1, textW - 14, sc, pp.color || '#fde047', 'center', true);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
   }
 
   /* ------------------------------------------------------------------------
-     MAIN FRAME RENDER (v8.0.0 INFINITY)
+     v9.0 STORY MODE SCREENS, DINO TOWER MAP, RUN HISTORY & SHADERS
+     ------------------------------------------------------------------------ */
+
+  // STORY MODE — 4-Chapter Interactive World Map Progression Screen!
+  function drawStoryMap() {
+    const Wd = R.World;
+    const nodes = R.STORY_NODES || [];
+    const chs = R.STORY_CHAPTERS || [];
+    const prog = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
+    const sel = clamp(Wd.storyNodeIdx != null ? Wd.storyNodeIdx : (Wd.storyMapSel || 0), 0, Math.max(0, nodes.length - 1));
+    const curNode = nodes[sel] || nodes[0];
+    const curCh = chs[curNode ? curNode.chapterIdx : 0] || chs[0];
+    const curSt = R.STAGES[curNode ? curNode.stageIdx : 0] || R.STAGES[0];
+    const unlocked = sel <= (prog.unlockedNode || 0);
+    const cleared = prog.clearedNodes.includes(sel);
+    const slotNum = R.SaveManager ? R.SaveManager.getActiveSlot() : 1;
+
+    rect(0, 0, W, H, '#060c1a');
+    // Tactical map grid
+    ctx.strokeStyle = 'rgba(56,189,248,0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 36) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 36) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Chapter Header Band
+    rr(24, 14, W - 48, 54, 12);
+    ctx.fillStyle = 'rgba(15,23,42,0.94)';
+    ctx.fill();
+    ctx.strokeStyle = curCh ? (curCh.accent || '#fde047') : '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ptextFit('STORY MODE · DR. FESSENDEN & KING REX CAMPAIGN', W / 2, 22, W - 100, 2.05, '#fde047', 'center');
+    ptextFit('PROGRESS: ' + prog.clearedNodes.length + '/' + nodes.length + ' MISSIONS · SLOT ' + slotNum + ' · HERO: ' + (R.HEROES[Wd.heroIdx] ? R.HEROES[Wd.heroIdx].name : 'ROOK'), W / 2, 48, W - 100, 1.12, '#38bdf8', 'center');
+
+    // Chapter Zone Labels along top of map
+    chs.forEach((c, idx) => {
+      const cx = 44 + idx * 224;
+      const col = c.accent || '#38bdf8';
+      rr(cx, 78, 212, 26, 6);
+      ctx.fillStyle = curCh && curCh.id === c.id ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.82)';
+      ctx.fill();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = curCh && curCh.id === c.id ? 2.2 : 1.2;
+      ctx.stroke();
+      const shortTitle = String(c.title || '').replace(/^CHAPTER \d+:\s*/, '');
+      ptextFit('CH ' + c.num + ': ' + shortTitle, cx + 106, 86, 198, 0.96, col, 'center');
+    });
+
+    // Connected World Route Path
+    ctx.save();
+    ctx.lineWidth = 3.5;
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const a = nodes[i];
+      const b = nodes[i + 1];
+      ctx.strokeStyle = i < (prog.unlockedNode || 0) ? '#4ade80' : '#334155';
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 14 Clickable Mission Nodes
+    nodes.forEach((n, i) => {
+      const isUnl = i <= (prog.unlockedNode || 0);
+      const isClr = prog.clearedNodes.includes(i);
+      const isSel = i === sel;
+      const ch = chs[n.chapterIdx];
+      const col = (ch && ch.accent) || n.accent || '#38bdf8';
+      const rad = isSel ? 18 + Math.sin(Wd.time * 10) * 2.5 : 13;
+      ocirc(n.x, n.y, rad, isSel ? '#fde047' : isClr ? '#22c55e' : isUnl ? col : '#1e293b', isSel ? '#ef4444' : '#ffffff');
+      ptext(isClr ? 'OK' : String(i + 1), n.x, n.y - 6, 1.15, isSel || isClr || isUnl ? '#090d16' : '#64748b', 'center', false);
+      ptextFit(n.label, n.x, n.y + 20, 74, 0.9, isSel ? '#fde047' : isUnl ? '#e2e8f0' : '#475569', 'center');
+    });
+
+    // Selected Mission Briefing Panel
+    rr(24, 376, W - 48, 108, 12);
+    ctx.fillStyle = 'rgba(15,23,42,0.95)';
+    ctx.fill();
+    ctx.strokeStyle = unlocked ? '#fde047' : '#ef4444';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    if (curNode) {
+      const chAccent = (curCh && curCh.accent) || '#fde047';
+      ptextFit((curCh ? curCh.title : 'CHAPTER ' + curNode.chapterNum) + ' — ' + curSt.code + ' ' + curSt.title, 44, 390, 580, 1.42, chAccent);
+      ptextFit(curSt.subtitle + (cleared ? '  [CLEARED]' : unlocked ? '  [AVAILABLE]' : '  [LOCKED - CLEAR PREVIOUS MISSION]'), 44, 418, 580, 1.12, unlocked ? '#e2e8f0' : '#f87171');
+      ptextFit('LEFT/RIGHT OR CLICK NODE · ENTER: LAUNCH MISSION · ESC: BACK', 44, 452, 580, 1.05, '#94a3b8');
+    }
+
+    // Launch & Back Buttons
+    rr(644, 392, 168, 42, 9);
+    ctx.fillStyle = unlocked ? '#16a34a' : '#334155';
+    ctx.fill();
+    ctx.strokeStyle = unlocked ? '#bbf7d0' : '#64748b';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit(unlocked ? 'LAUNCH >' : 'LOCKED', 728, 405, 152, 1.65, '#ffffff', 'center', false);
+
+    rr(824, 392, 96, 42, 9);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', 872, 405, 1.5, '#ffffff', 'center', false);
+  }
+
+  // STORY MODE — Chapter Intro Splash Card (Skippable!)
+  function drawChapterIntro() {
+    const Wd = R.World;
+    const ci = Wd.chapterIntro || { chapterIdx: 0, panelIdx: 0 };
+    const ch = (R.STORY_CHAPTERS && R.STORY_CHAPTERS[ci.chapterIdx]) || (R.STORY_CHAPTERS && R.STORY_CHAPTERS[0]);
+    if (!ch) return;
+    const accent = ch.accent || '#fde047';
+    const panels = ch.introPanels || [];
+    const pIdx = clamp(ci.panelIdx || 0, 0, Math.max(0, panels.length - 1));
+    const pan = panels[pIdx];
+
+    drawDowntownBG(Wd.time * 24, Wd.time, 0.55);
+    rect(0, 0, W, H, 'rgba(4,7,18,0.84)');
+
+    rr(68, 66, W - 136, 378, 16);
+    ctx.fillStyle = 'rgba(11,18,36,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ptext('CHAPTER ' + ch.num + ' OF 4  ·  PANEL ' + (pIdx + 1) + ' / ' + Math.max(1, panels.length), W / 2, 90, 1.65, '#94a3b8', 'center');
+    ptextFit(ch.title, W / 2, 126, W - 180, 3.0, accent, 'center');
+    ptextFit(ch.subtitle, W / 2, 174, W - 180, 1.45, '#38bdf8', 'center');
+    rect(W / 2 - 220, 206, 440, 3, accent);
+
+    if (pan) {
+      ptextFit(pan.speaker || ch.villain || 'TRANSMISSION', W / 2, 224, W - 200, 1.65, pan.color || '#fde047', 'center');
+      const words = String(pan.text || '').split(' ');
+      let line = '';
+      let ly = 264;
+      words.forEach((w) => {
+        if ((line + ' ' + w).length > 42) {
+          ptextFit(line.trim(), W / 2, ly, W - 190, 1.45, '#ffffff', 'center');
+          line = w;
+          ly += 32;
+        } else line += ' ' + w;
+      });
+      if (line.trim()) ptextFit(line.trim(), W / 2, ly, W - 190, 1.45, '#ffffff', 'center');
+    }
+
+    const alpha = 0.55 + 0.45 * Math.sin(Wd.time * 5);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ptext('PRESS ENTER OR TAP TO CONTINUE (ESC TO SKIP)', W / 2, 396, 1.45, '#fde047', 'center');
+    ctx.restore();
+  }
+
+  // STORY MODE — Comic-Panel Dialogue Cutscene (Hero Intro, Pre-Boss, Post-Boss — Skippable!)
+  function drawStoryDialogue() {
+    const Wd = R.World;
+    const dlg = Wd.storyDialog;
+    const panels = (dlg && dlg.panels) || Wd.storyDialogPanels || [];
+    const idx = clamp((dlg ? dlg.idx : Wd.storyDialogIdx) || 0, 0, Math.max(0, panels.length - 1));
+    const pan = panels[idx] || { speaker: 'ROOK', color: '#fde047', text: '...' };
+
+    rect(0, 0, W, H, '#060a16');
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Comic Halftone Speed Lines
+    ctx.save();
+    ctx.strokeStyle = 'rgba(253,224,71,0.08)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, i * 42);
+      ctx.lineTo(W, i * 42 - 90);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Comic Panel Frame
+    rr(64, 52, W - 128, 360, 16);
+    ctx.fillStyle = 'rgba(9,13,26,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = pan.color || '#fde047';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Portrait Badge + Animated Hero Sprite on left
+    const heroById = dlg && dlg.heroId ? R.HEROES.find((h) => h.id === dlg.heroId) : null;
+    const hero = heroById || (Wd.player && Wd.player.hero) || R.HEROES[Wd.heroIdx] || R.HEROES[0];
+    rr(90, 96, 178, 224, 12);
+    ctx.fillStyle = 'rgba(30,41,59,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = pan.color || '#38bdf8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(179, 272);
+    shadow(0, 6, 28, 0.45);
+    const pal = R.getHeroPalette ? R.getHeroPalette(hero, Wd.skinIdx || 0) : hero.palette;
+    drawFighterBody(pal, { anim: Wd.time * 4, state: 'idle', isHero: true, scale: 1.45, flash: 0 });
+    ctx.restore();
+
+    const headerTxt = (dlg && dlg.headline ? dlg.headline + ' · ' : 'STORY CUTSCENE · ') + 'PANEL ' + (idx + 1) + ' / ' + Math.max(1, panels.length);
+    ptextFit(headerTxt, 296, 76, 560, 1.25, '#94a3b8');
+    ptextFit(pan.speaker || 'TRANSMISSION', 296, 114, 560, 2.5, pan.color || '#fde047');
+
+    // Word-wrap comic dialogue cleanly
+    const words = String(pan.text || '').split(' ');
+    let line = '';
+    let ly = 178;
+    words.forEach((w) => {
+      if ((line + ' ' + w).length > 34) {
+        ptextFit(line.trim(), 296, ly, 566, 1.55, '#ffffff');
+        line = w;
+        ly += 34;
+      } else line += ' ' + w;
+    });
+    if (line.trim()) ptextFit(line.trim(), 296, ly, 566, 1.55, '#ffffff');
+
+    // Bottom Navigation Buttons
+    rr(240, 434, 240, 42, 10);
+    ctx.fillStyle = '#16a34a';
+    ctx.fill();
+    ctx.strokeStyle = '#bbf7d0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext(idx + 1 < panels.length ? 'NEXT PANEL >' : 'CONTINUE >', 360, 448, 1.65, '#ffffff', 'center', false);
+
+    rr(500, 434, 220, 42, 10);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('SKIP [ESC]', 610, 448, 1.65, '#ffffff', 'center', false);
+  }
+
+  // #18 ROGUELIKE DINO TOWER — 10-Floor Branching Room Picker!
+  function drawTowerMap() {
+    const Wd = R.World;
+    const tw = Wd.tower || { floor: 1, maxFloor: 10, choices: [], sel: 0, buffs: [] };
+    rect(0, 0, W, H, '#080b18');
+    rr(34, 18, W - 68, H - 36, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('ROGUELIKE DINO TOWER · FLOOR ' + tw.floor + ' / ' + (tw.maxFloor || 10), W / 2, 32, 2.7, '#fde047', 'center');
+    const p = Wd.player;
+    ptextFit('HP: ' + Math.ceil(p ? p.hp : 100) + '/' + (p ? p.maxHp : 100) + '  ·  GOLD: ' + Wd.gold + 'G  ·  PICK YOUR NEXT ROOM', W / 2, 72, W - 100, 1.3, '#38bdf8', 'center');
+
+    // Floor Progress Bar (1..10)
+    for (let f = 1; f <= 10; f++) {
+      const fx = 110 + (f - 1) * 78;
+      const done = f < tw.floor;
+      const cur = f === tw.floor;
+      rr(fx, 102, 62, 22, 5);
+      ctx.fillStyle = cur ? '#f97316' : done ? '#16a34a' : '#1e293b';
+      ctx.fill();
+      ctx.strokeStyle = cur ? '#fde047' : '#475569';
+      ctx.lineWidth = cur ? 2 : 1;
+      ctx.stroke();
+      ptext(f === 10 ? 'BOSS' : 'F' + f, fx + 31, 108, 1.05, cur || done ? '#ffffff' : '#64748b', 'center', false);
+    }
+
+    const choices = tw.choices || [];
+    const cardW = 248;
+    const gap = 22;
+    const startX = (W - (cardW * choices.length + gap * Math.max(0, choices.length - 1))) / 2;
+
+    choices.forEach((rm, i) => {
+      const bx = startX + i * (cardW + gap);
+      const by = 152;
+      const sel = i === (tw.sel || 0);
+      rr(bx, by, cardW, 248, 14);
+      ctx.fillStyle = sel ? 'rgba(30,58,138,0.94)' : 'rgba(30,41,59,0.84)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : (rm.color || '#38bdf8');
+      ctx.lineWidth = sel ? 4 : 2;
+      ctx.stroke();
+
+      ocirc(bx + cardW / 2, by + 56, 28, rm.color || '#38bdf8', sel ? '#fde047' : '#090d16');
+      ptextFit(rm.icon || '!', bx + cardW / 2, by + 46, 44, 1.8, '#090d16', 'center', false);
+      ptextFit(rm.name, bx + cardW / 2, by + 104, cardW - 22, 1.55, sel ? '#fde047' : (rm.color || '#ffffff'), 'center');
+      ptextFit(rm.desc, bx + cardW / 2, by + 144, cardW - 24, 1.12, '#e2e8f0', 'center');
+
+      rr(bx + 36, by + 194, cardW - 72, 34, 8);
+      ctx.fillStyle = sel ? '#16a34a' : '#334155';
+      ctx.fill();
+      ptextFit(sel ? '[ENTER] ENTER' : 'SELECT', bx + cardW / 2, by + 204, cardW - 84, 1.3, '#ffffff', 'center', false);
+    });
+
+    ptextFit('LEFT/RIGHT OR CLICK A ROOM · ENTER TO ASCEND · ESC TO EXIT TOWER', W / 2, 434, W - 80, 1.18, '#94a3b8', 'center');
+    rr(W / 2 - 96, 456, 192, 34, 8);
+    ctx.fillStyle = '#dc2626';
+    ctx.fill();
+    ptext('ABANDON RUN', W / 2, 467, 1.25, '#ffffff', 'center', false);
+  }
+
+  // #30 RUN HISTORY LOG SCREEN — Last 10 Runs!
+  function drawRunHistory() {
+    const runs = R.RunHistory ? R.RunHistory.load() : [];
+    rect(0, 0, W, H, '#070b16');
+    rr(34, 16, W - 68, H - 32, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ptext('RUN HISTORY LOG (LAST 10 RUNS)', W / 2, 28, 2.7, '#fde047', 'center');
+
+    // Column Header
+    rr(54, 68, W - 108, 28, 6);
+    ctx.fillStyle = 'rgba(30,41,59,0.92)';
+    ctx.fill();
+    ptext('#', 72, 77, 1.1, '#94a3b8');
+    ptext('HERO', 112, 77, 1.1, '#fde047');
+    ptext('MODE', 240, 77, 1.1, '#38bdf8');
+    ptext('SCORE', 430, 77, 1.1, '#ffffff');
+    ptext('GRADE', 575, 77, 1.1, '#4ade80');
+    ptext('TIME', 670, 77, 1.1, '#c084fc');
+    ptext('RESULT', 785, 77, 1.1, '#fb923c');
+
+    if (runs.length === 0) {
+      ptext('NO COMPLETED RUNS YET — FINISH A RUN TO RECORD IT HERE!', W / 2, 240, 1.45, '#94a3b8', 'center');
+    } else {
+      runs.slice(0, 10).forEach((r, idx) => {
+        const y = 104 + idx * 33;
+        rr(54, y, W - 108, 28, 6);
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(15,23,42,0.85)' : 'rgba(30,41,59,0.65)';
+        ctx.fill();
+        ctx.strokeStyle = r.victory ? 'rgba(74,222,128,0.45)' : 'rgba(148,163,184,0.25)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        const mins = Math.floor((r.timeSec || 0) / 60);
+        const secs = String((r.timeSec || 0) % 60).padStart(2, '0');
+        ptext(String(idx + 1), 72, y + 8, 1.1, '#94a3b8');
+        ptextFit(r.hero || 'ROOK', 112, y + 8, 118, 1.15, '#fde047');
+        ptextFit(r.mode || 'ARCADE', 240, y + 8, 180, 1.1, '#38bdf8');
+        ptext(String(r.score || 0).padStart(7, '0'), 430, y + 8, 1.15, '#ffffff');
+        ptext(r.grade || 'C', 588, y + 8, 1.25, r.grade === 'S' ? '#fde047' : r.grade === 'A' ? '#4ade80' : '#cbd5e1');
+        ptext(mins + ':' + secs, 670, y + 8, 1.1, '#c084fc');
+        ptextFit(r.victory ? 'VICTORY' : 'KO', 785, y + 8, 105, 1.12, r.victory ? '#4ade80' : '#f87171');
+      });
+    }
+
+    rr(W / 2 - 96, 446, 192, 40, 10);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('BACK', W / 2, 459, 2.0, '#ffffff', 'center', false);
+  }
+
+  // #12 Danger Zone Red Heartbeat Edge Vignette (<20% HP!)
+  function drawDangerZoneVignette() {
+    const Wd = R.World;
+    const p = Wd.player;
+    if (!p || Wd.state !== 'playing') return;
+    if (p.hp <= 0 || p.hp > p.maxHp * 0.2) return;
+    const pulse = 0.22 + 0.18 * Math.abs(Math.sin(Wd.time * 6.5));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(220,38,38,' + pulse.toFixed(2) + ')';
+    ctx.lineWidth = 26;
+    ctx.strokeRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // #26 Shader Presets Canvas Post-Process Overlay (CPS-2 Crisp / CRT Scanline / Synthwave Neon!)
+  function drawShaderOverlay() {
+    const shader = (R.Settings && R.Settings.data && R.Settings.data.shader) || 'cps2';
+    if (shader === 'crt') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      for (let y = 0; y < H; y += 3) {
+        ctx.fillRect(0, y, W, 1);
+      }
+      ctx.restore();
+    } else if (shader === 'synthwave') {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, 'rgba(236,72,153,0.12)');
+      grad.addColorStop(0.5, 'rgba(56,189,248,0.04)');
+      grad.addColorStop(1, 'rgba(139,92,246,0.14)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     MAIN FRAME RENDER (v9.0.0 STORY & TITAN EDITION)
      ------------------------------------------------------------------------ */
   function render(photoClean) {
     const Wd = R.World;
@@ -3911,6 +4468,16 @@ window.ROOK = window.ROOK || {};
       drawCharSelect();
     } else if (Wd.state === 'modeGrid') {
       drawModeGrid();
+    } else if (Wd.state === 'storyMap') {
+      drawStoryMap();
+    } else if (Wd.state === 'chapterIntro') {
+      drawChapterIntro();
+    } else if (Wd.state === 'storyDialogue') {
+      drawStoryDialogue();
+    } else if (Wd.state === 'towerMap') {
+      drawTowerMap();
+    } else if (Wd.state === 'runHistory') {
+      drawRunHistory();
     } else if (Wd.state === 'profile') {
       drawProfileScreen();
     } else if (Wd.state === 'saveSlots') {
@@ -3951,6 +4518,15 @@ window.ROOK = window.ROOK || {};
       const isMirrored = Wd.stageRemixIdx === 2 && st.mode !== 'cadillac' && st.mode !== 'raptorChase';
 
       ctx.save();
+      // #24 Dynamic Camera Micro-Zoom around dramatic focus point!
+      if ((Wd.camZoom || 1) > 1.002 && !Wd.photoMode) {
+        const z = Wd.camZoom;
+        const zx = clamp(Wd.camZoomX || W / 2, 180, W - 180);
+        const zy = clamp(Wd.camZoomY || H / 2, 120, H - 120);
+        ctx.translate(zx, zy);
+        ctx.scale(z, z);
+        ctx.translate(-zx, -zy);
+      }
       if (isMirrored) {
         ctx.translate(W, 0);
         ctx.scale(-1, 1);
@@ -3964,6 +4540,7 @@ window.ROOK = window.ROOK || {};
       else if (st.theme === 'museum') drawMuseumBG(camX, Wd.time, Wd.alarmActive);
       else if (st.theme === 'sewer') drawSewerBG(camX, Wd.time, Wd.floodLevel);
       else if (st.theme === 'sky') drawSkyBG(camX, Wd.time, Wd.windForce);
+      else if (st.theme === 'orbital') drawOrbitalBG(camX, Wd.time);
       else drawJungleBG(st.mode === 'raptorChase' ? Wd.raptorChase.dist : camX, Wd.time, Wd.lightning, Wd.lightningX);
 
       // #40 Background World Events (Dino Stampede / Police Chase / Fireworks!)
@@ -4119,6 +4696,55 @@ window.ROOK = window.ROOK || {};
           for (const cr of Wd.cracks) R.Sprites.drawCrack(ctx, cr);
           for (const sw of Wd.shockwaves) R.Sprites.drawShockwave(ctx, sw);
           for (const rt of Wd.reticles) R.Sprites.drawReticle(ctx, rt, Wd.time);
+          // #23 Sprite Juice: Ground Scorch Decals, Slash Smear Arcs & Shell Casings!
+          if (R.Sprites.drawSmearsCasingsDecals) R.Sprites.drawSmearsCasingsDecals(ctx, Wd);
+        }
+
+        // #19 Stage 13 Orbital Carrier & Tower Low-G Jump Pads & Cycling Laser Grids!
+        const lowGList = (Wd.lowGZones && Wd.lowGZones.length) ? Wd.lowGZones : (st.lowGZones || []);
+        if (lowGList.length) {
+          for (const lz of lowGList) {
+            const x1 = lz.x != null ? lz.x : (lz.x1 || 0);
+            const lw = lz.w != null ? lz.w : ((lz.x2 || x1 + 180) - x1);
+            const pulse = 0.22 + 0.14 * Math.sin(Wd.time * 6);
+            ctx.save();
+            ctx.fillStyle = 'rgba(56,189,248,' + pulse.toFixed(2) + ')';
+            ctx.fillRect(x1, Z_MIN + 8, lw, Z_MAX - Z_MIN - 12);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.strokeRect(x1, Z_MIN + 8, lw, Z_MAX - Z_MIN - 12);
+            ptext('LOW-G ZONE', x1 + lw / 2, Z_MIN + 18, 1.15, '#7dd3fc', 'center');
+            ctx.restore();
+          }
+        }
+        const laserList = (Wd.laserGrids && Wd.laserGrids.length) ? Wd.laserGrids : (st.laserGrids || []);
+        if (laserList.length) {
+          for (const lg of laserList) {
+            const active = lg.active != null ? lg.active : (((Wd.time + (lg.phase || 0)) % (lg.period || 4.0)) < 1.75);
+            const warn = !!lg.warn;
+            const lx = lg.x + (lg.w ? lg.w * 0.5 : 0);
+            orect(lx - 8, Z_MIN - 44, 16, 44, '#334155', active ? '#ef4444' : warn ? '#facc15' : '#64748b');
+            if (active) {
+              ctx.save();
+              ctx.fillStyle = 'rgba(239,68,68,0.34)';
+              ctx.fillRect(lx - 10, Z_MIN, 20, Z_MAX - Z_MIN);
+              ctx.fillStyle = '#fef08a';
+              ctx.fillRect(lx - 3, Z_MIN, 6, Z_MAX - Z_MIN);
+              ptext('LASER!', lx, Z_MIN - 60, 1.1, '#ef4444', 'center');
+              ctx.restore();
+            } else {
+              ctx.save();
+              ctx.strokeStyle = warn ? 'rgba(250,204,21,0.75)' : 'rgba(239,68,68,0.35)';
+              ctx.setLineDash([4, 6]);
+              ctx.beginPath();
+              ctx.moveTo(lx, Z_MIN);
+              ctx.lineTo(lx, Z_MAX);
+              ctx.stroke();
+              if (warn) ptext('WARN', lx, Z_MIN - 60, 0.95, '#fde047', 'center');
+              ctx.restore();
+            }
+          }
         }
 
         // #35 Interactive Stage Switches (Crane Drop / Gate Trap / Sprinkler!)
@@ -4167,9 +4793,9 @@ window.ROOK = window.ROOK || {};
           const bx = Wd.branchPrompt.x;
           orect(bx - 6, Z_MIN - 92, 12, 92, '#475569');
           orect(bx - 76, Z_MIN - 98, 152, 24, '#1e293b', '#fde047');
-          ptext('UP: ' + Wd.branchPrompt.labels.upper.slice(0, 14), bx, Z_MIN - 91, 1.05, '#fde047', 'center', false);
+          ptextFit('UP: ' + Wd.branchPrompt.labels.upper, bx, Z_MIN - 91, 142, 1.02, '#fde047', 'center', false);
           orect(bx - 76, Z_MIN - 70, 152, 24, '#1e293b', '#4ade80');
-          ptext('DN: ' + Wd.branchPrompt.labels.lower.slice(0, 14), bx, Z_MIN - 63, 1.05, '#4ade80', 'center', false);
+          ptextFit('DN: ' + Wd.branchPrompt.labels.lower, bx, Z_MIN - 63, 142, 1.02, '#4ade80', 'center', false);
         }
 
         // #26 Glowing Secret Vault Portal!
@@ -4213,6 +4839,19 @@ window.ROOK = window.ROOK || {};
           for (const c of Wd.civilians || []) {
             drawables.push({ z: c.z, draw: () => R.Sprites.drawCivilian(ctx, c, Wd.time, ptext) });
           }
+          // #22 Baby Dino Stampede Rescue Critters!
+          if (Wd.rescueBabies && Wd.rescueBabies.length && R.Sprites.drawBabyDino) {
+            for (const bd of Wd.rescueBabies) {
+              if (!bd.rescued) {
+                drawables.push({ z: bd.z, draw: () => R.Sprites.drawBabyDino(ctx, bd, Wd.time, ptext) });
+              }
+            }
+          }
+          // #8 Active AI Striker Assist Hero!
+          if (Wd.strikerEntity && R.Sprites.drawStriker) {
+            const stEnt = Wd.strikerEntity;
+            drawables.push({ z: stEnt.z, draw: () => R.Sprites.drawStriker(ctx, stEnt, Wd.time, ptext) });
+          }
           for (const m of Wd.mounts) {
             drawables.push({ z: m.z, draw: () => R.Sprites.drawWildMount(ctx, m, Wd.time, ptext) });
           }
@@ -4249,7 +4888,7 @@ window.ROOK = window.ROOK || {};
                 ctx.globalAlpha = clamp((1 - ai.t / 0.24) * 0.42, 0, 0.42);
                 ctx.translate(ai.x, ai.z - ai.y);
                 ctx.scale(ai.facing, 1);
-                drawFighterBody(pal, { anim: p.anim, state: 'dash', scale: 1.04, flash: 0 });
+                drawFighterBody(pal, { anim: p.anim, state: 'dash', isHero: true, scale: 1.04, flash: 0 });
                 ctx.restore();
               }
               const airScale = clamp(1 - p.y / 280, 0.55, 1);
@@ -4263,6 +4902,8 @@ window.ROOK = window.ROOK || {};
                 state: p.victoryPoseT > 0 ? 'taunt' : p.state,
                 comboStep: p.comboStep,
                 weaponId: p.weapon ? p.weapon.id : null,
+                elemColor: p.weapon ? p.weapon.elemColor : null,
+                isHero: true,
                 scale: 1.05,
                 flash: p.flash,
                 rageOn: p.rageT > 0,
@@ -4302,11 +4943,13 @@ window.ROOK = window.ROOK || {};
                 return;
               }
               const airScale = clamp(1 - e.y / 280, 0.55, 1);
-              shadow(e.x, e.z + 4, 26 * (e.def.scale || 1) * airScale, 0.42 * airScale);
+              shadow(e.x, e.z + 4, (e.type === 'boss_titan' ? 96 : 26 * (e.def.scale || 1)) * airScale, 0.42 * airScale);
               ctx.save();
               ctx.translate(e.x, e.z - e.y);
-              ctx.scale(e.facing, 1);
-              if (e.type === 'turret_boss' && R.Sprites && R.Sprites.drawTurretBoss) {
+              ctx.scale(e.type === 'boss_titan' ? 1 : e.facing, 1);
+              if (e.type === 'boss_titan' && R.Sprites && R.Sprites.drawTitanBoss) {
+                R.Sprites.drawTitanBoss(ctx, e, Wd.time, ptext);
+              } else if (e.type === 'turret_boss' && R.Sprites && R.Sprites.drawTurretBoss) {
                 R.Sprites.drawTurretBoss(ctx, e, Wd.time, ptext);
               } else if (e.type === 'boss_fessenden' && R.Sprites && R.Sprites.drawFessenden) {
                 R.Sprites.drawFessenden(ctx, e, ptext);
@@ -4506,6 +5149,7 @@ window.ROOK = window.ROOK || {};
       if (Wd.photoMode) {
         drawPhotoModeOverlay(!!photoClean);
       } else {
+        drawDangerZoneVignette();
         drawEnrageCutIn();
         drawKOAndParryOverlays();
         drawHUD();
@@ -4526,18 +5170,25 @@ window.ROOK = window.ROOK || {};
         rect(0, 184, W, 4, '#fde047');
         rect(0, 314, W, 4, '#fde047');
         ptext(st.code, W / 2, 202, 3.2, '#38bdf8', 'center');
-        ptext(st.title, W / 2, 236, 4.4, '#fde047', 'center');
-        ptext(st.subtitle, W / 2, 282, 1.85, '#e2e8f0', 'center');
+        ptextFit(st.title, W / 2, 236, W - 80, 4.2, '#fde047', 'center');
+        ptextFit(st.subtitle, W / 2, 282, W - 80, 1.8, '#e2e8f0', 'center');
       } else if (Wd.state === 'stageClear') {
         rect(0, 112, W, 288, 'rgba(4,7,18,0.88)');
         rect(0, 112, W, 4, '#4ade80');
         rect(0, 396, W, 4, '#4ade80');
         ptext(st.code + ' CLEAR!', W / 2, 130, 4.0, '#4ade80', 'center');
         if (Wd.bonusResult) {
-          const msg = Wd.bonusResult.hits != null
-            ? (Wd.bonusResult.success ? 'PERFECT! ' + Wd.bonusResult.hits + ' DRONES +1UP!' : 'TIME UP! ' + Wd.bonusResult.hits + ' DRONES HIT')
-            : (Wd.bonusResult.success ? 'PERFECT WRECK! +1 EXTRA LIFE!' : 'TIME UP! ' + Wd.bonusResult.pct + '% WRECKED');
-          ptext(msg, W / 2, 204, 2.0, '#38bdf8', 'center');
+          let msg = '';
+          if (Wd.bonusResult.saved != null) {
+            msg = Wd.bonusResult.success
+              ? 'PERFECT RESCUE! ' + Wd.bonusResult.saved + ' BABY DINOS SAVED (+1UP)!'
+              : 'TIME UP! ' + Wd.bonusResult.saved + ' BABY DINOS RESCUED';
+          } else if (Wd.bonusResult.hits != null) {
+            msg = Wd.bonusResult.success ? 'PERFECT! ' + Wd.bonusResult.hits + ' DRONES +1UP!' : 'TIME UP! ' + Wd.bonusResult.hits + ' DRONES HIT';
+          } else {
+            msg = Wd.bonusResult.success ? 'PERFECT WRECK! +1 EXTRA LIFE!' : 'TIME UP! ' + Wd.bonusResult.pct + '% WRECKED';
+          }
+          ptextFit(msg, W / 2, 204, W - 100, 1.9, '#38bdf8', 'center');
           ptext('BONUS +' + Wd.bonusResult.bonus, W / 2, 248, 2.6, '#fde047', 'center');
         } else if (Wd.stageGrade) {
           const g = Wd.stageGrade;
@@ -4574,8 +5225,11 @@ window.ROOK = window.ROOK || {};
         const hero = (Wd.player && Wd.player.hero) || R.HEROES[0];
         const epi = (R.HERO_EPILOGUES && R.HERO_EPILOGUES[hero.id]) || R.HERO_EPILOGUES.rook;
         const isIron = R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'ironman';
+        const isStory = R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'story';
+        const isTower = R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'tower';
         rect(0, 0, W, H, 'rgba(4,7,18,0.92)');
-        ptext(isIron ? 'IRONMAN COMPLETE! [IRON S+]' : 'MISSION COMPLETE!', W / 2, 26, 3.8, '#fde047', 'center');
+        const vTitle = isIron ? 'IRONMAN COMPLETE! [IRON S+]' : isTower ? 'DINO TOWER CONQUERED!' : isStory ? 'STORY CAMPAIGN COMPLETE!' : 'MISSION COMPLETE!';
+        ptextFit(vTitle, W / 2, 26, W - 80, 3.6, '#fde047', 'center');
         ptext('FINAL SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0') + ' · KOS ' + Wd.kos + ' · +2 SP', W / 2, 78, 1.85, '#4ade80', 'center');
 
         // Hero Epilogue Card
@@ -4590,14 +5244,14 @@ window.ROOK = window.ROOK || {};
         ctx.translate(154, 266);
         shadow(0, 6, 30, 0.5);
         const pal = R.getHeroPalette ? R.getHeroPalette(hero, Wd.skinIdx) : hero.palette;
-        drawFighterBody(pal, { anim: Wd.time * 5, state: 'taunt', scale: 1.45, flash: 0, rageOn: true });
+        drawFighterBody(pal, { anim: Wd.time * 5, state: 'taunt', isHero: true, scale: 1.45, flash: 0, rageOn: true });
         ctx.restore();
 
-        ptext(epi.headline, 248, 134, 2.0, epi.accent || '#fde047');
-        ptext(epi.quote, 248, 174, 1.45, '#ffffff');
-        ptext(epi.lines[0], 248, 214, 1.2, '#cbd5e1');
-        ptext(epi.lines[1], 248, 242, 1.2, '#cbd5e1');
-        ptext('STAGE REMIXES, NG+ & ENDING GALLERY UNLOCKED!', 248, 278, 1.2, '#38bdf8');
+        ptextFit(epi.headline, 248, 134, 620, 1.95, epi.accent || '#fde047');
+        ptextFit(epi.quote, 248, 174, 620, 1.4, '#ffffff');
+        ptextFit(epi.lines[0], 248, 214, 620, 1.2, '#cbd5e1');
+        ptextFit(epi.lines[1], 248, 242, 620, 1.2, '#cbd5e1');
+        ptextFit('STAGE REMIXES, NG+ & ENDING GALLERY UNLOCKED!', 248, 278, 620, 1.2, '#38bdf8');
 
         drawShareButton(332);
         const vAlpha = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
@@ -4614,6 +5268,7 @@ window.ROOK = window.ROOK || {};
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
       ctx.fillRect(0, 0, W, H);
     }
+    if (!Wd.photoMode) drawShaderOverlay();
     if (vignetteGrad && !Wd.photoMode) {
       ctx.fillStyle = vignetteGrad;
       ctx.fillRect(0, 0, W, H);

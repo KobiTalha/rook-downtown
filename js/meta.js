@@ -227,7 +227,15 @@ window.ROOK = window.ROOK || {};
     { id: 'rook_collector', name: 'R-O-O-K HUNTER', desc: 'COLLECT ALL 4 R-O-O-K LETTERS', reward: '+2 SP', sp: 2, color: '#fde047' },
     { id: 'part_breaker', name: 'PART BREAKER', desc: 'BREAK A BOSS ARMOR PART', reward: '+2 SP', sp: 2, color: '#fb923c' },
     { id: 'ironman_clear', name: 'IRONMAN GOD', desc: 'CLEAR IRONMAN MODE (1 LIFE)', reward: 'VOICE + 3 SP', sp: 3, color: '#22d3ee' },
-    { id: 'weekly_champ', name: 'WEEKLY CHAMPION', desc: 'CLEAR A WEEKLY CHALLENGE RUN', reward: '+2 SP', sp: 2, color: '#a855f7' }
+    { id: 'weekly_champ', name: 'WEEKLY CHAMPION', desc: 'CLEAR A WEEKLY CHALLENGE RUN', reward: '+2 SP', sp: 2, color: '#a855f7' },
+    { id: 'story_clear', name: 'STORY SAVIOR', desc: 'CLEAR ALL 4 STORY CHAPTERS', reward: '+3 SP', sp: 3, color: '#fde047' },
+    { id: 'titan_slayer', name: 'TITAN BREAKER', desc: 'DESTROY ALL 3 PARTS OF OMEGA TITAN', reward: '+2 SP', sp: 2, color: '#f97316' },
+    { id: 'tower_clear', name: 'TOWER CONQUEROR', desc: 'CLEAR FLOOR 10 OF DINO TOWER', reward: '+3 SP', sp: 3, color: '#c084fc' },
+    { id: 'nemesis_avenged', name: 'NEMESIS AVENGED', desc: 'DEFEAT YOUR PROMOTED NEMESIS', reward: '+2 SP', sp: 2, color: '#ef4444' },
+    { id: 'bounty_hunter_ko', name: 'MYTHIC COLLECTOR', desc: 'KO THE BOUNTY HUNTER WITHIN 20S', reward: '+2 SP', sp: 2, color: '#facc15' },
+    { id: 'baby_savior', name: 'HATCHLING HERO', desc: 'RESCUE 8+ BABY DINOS IN BONUS', reward: '+1 SP', sp: 1, color: '#4ade80' },
+    { id: 'striker_ace', name: 'STRIKER SYNERGY', desc: 'LAND AN AI STRIKER ASSIST KO', reward: '+1 SP', sp: 1, color: '#38bdf8' },
+    { id: 'infusion_master', name: 'ELEMENTAL SMITH', desc: 'INFUSE A WEAPON WITH AN ELEM CORE', reward: '+1 SP', sp: 1, color: '#22d3ee' }
   ];
 
   R.Achievements = {
@@ -300,7 +308,9 @@ window.ROOK = window.ROOK || {};
     { id: 'acid_spitter', name: 'ACID HYDRA-DINO', kind: 'DINO', hp: 105, weak: 'FREEZE / JUMP', hint: 'ENCOUNTER IN STAGE 11 SEWER', desc: 'COATS THE FLOOR IN BUBBLING ACID POOLS THAT BURN ON CONTACT.' },
     { id: 'mimic', name: 'CRATE MIMIC', kind: 'AMBUSH', hp: 112, weak: 'HEAVY / CHARGE', hint: 'APPROACH SUSPICIOUS CRATES', desc: 'DISGUISED AS A BREAKABLE CRATE — SPRINGS TO LIFE WHEN APPROACHED!' },
     { id: 'turret_boss', name: 'TURRET RIG MK-II', kind: 'MINI-BOSS', hp: 320, weak: 'ROTATING REAR CORE', hint: 'ENCOUNTER IN STAGE 10 / 12', desc: 'ARMORED GUN PLATFORM — FLANK ITS ROTATING WEAK POINT FOR 2X DMG!' },
-    { id: 'boss_apex', name: 'APEX CYBER-REX', kind: 'POSTGAME BOSS', hp: 740, weak: 'SHOCK & PART BREAK', hint: 'FACE IN STAGE 6 NEON ZOO', desc: 'POSTGAME NEON ZOO WARDEN WITH BREAKABLE CRYO-JAW AND PLASMA CHARGE.' }
+    { id: 'boss_apex', name: 'APEX CYBER-REX', kind: 'POSTGAME BOSS', hp: 740, weak: 'SHOCK & PART BREAK', hint: 'FACE IN STAGE 6 NEON ZOO', desc: 'POSTGAME NEON ZOO WARDEN WITH BREAKABLE CRYO-JAW AND PLASMA CHARGE.' },
+    { id: 'bounty_hunter', name: 'BOUNTY ASSASSIN', kind: 'TIMED AMBUSH', hp: 195, weak: 'BEAT IN 20S FOR MYTHIC', hint: 'RANDOM MID-STAGE AMBUSH', desc: 'CHROME SYNDICATE ASSASSIN. KO WITHIN 20S TO CLAIM A MYTHIC WEAPON!' },
+    { id: 'boss_titan', name: 'OMEGA DINO-TITAN', kind: 'MULTI-PART BOSS', hp: 960, weak: 'CLAW / CANNON / CORE', hint: 'FACE IN STAGE 13 ORBITAL', desc: 'SCREEN-SPANNING DREADNOUGHT! SHATTER LEFT CLAW & RIGHT CANNON TO EXPOSE CORE.' }
   ];
 
   R.Codex = {
@@ -528,7 +538,7 @@ window.ROOK = window.ROOK || {};
   /* ------------------------------------------------------------------------
      #10 & #44 SAVE-DATA VERSIONING + 3 SAVE SLOTS + EXPORT/IMPORT SAVE CODE
      ------------------------------------------------------------------------ */
-  const SAVE_SCHEMA_VER = 8;
+  const SAVE_SCHEMA_VER = 9;
   const SLOT_KEYS = [
     'rook_dino_hi', 'rook_dino_board', 'rook_dino_medals', 'rook_dino_stats',
     'rook_unlock_cyber', 'rook_unlock_kai', 'rook_v7_cleared', 'rook_v7_skills',
@@ -536,7 +546,8 @@ window.ROOK = window.ROOK || {};
     'rook_v7_seen', 'rook_v7_timeattack', 'rook_v8_stage_records',
     'rook_v8_hero_mastery', 'rook_v8_weapon_mastery', 'rook_v8_profile',
     'rook_v8_weekly_claimed', 'rook_v8_endings', 'rook_v8_tutorial_done',
-    'rook_v8_voice_pack', 'rook_v8_schema'
+    'rook_v8_voice_pack', 'rook_v8_schema',
+    'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout'
   ];
 
   function calcChecksum(str) {
@@ -612,13 +623,13 @@ window.ROOK = window.ROOK || {};
       });
       const payload = JSON.stringify({ v: SAVE_SCHEMA_VER, slot: this.getActiveSlot(), ts: Date.now(), data });
       const b64 = btoa(unescape(encodeURIComponent(payload)));
-      return 'ROOK8-' + calcChecksum(b64) + '-' + b64;
+      return 'ROOK9-' + calcChecksum(b64) + '-' + b64;
     },
     importCode(rawStr) {
       if (!rawStr || typeof rawStr !== 'string') return { ok: false, err: 'EMPTY CODE' };
       const trimmed = rawStr.trim();
-      const m = trimmed.match(/^ROOK8-([A-Z0-9]{4})-(.+)$/);
-      if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK8-...)' };
+      const m = trimmed.match(/^ROOK[89]-([A-Z0-9]{4})-(.+)$/);
+      if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK9-...)' };
       const sum = m[1];
       const b64 = m[2];
       if (calcChecksum(b64) !== sum) return { ok: false, err: 'CHECKSUM MISMATCH' };
@@ -1000,7 +1011,7 @@ window.ROOK = window.ROOK || {};
         g.strokeRect(14, 14, 732, 392);
         g.fillStyle = '#fde047';
         g.font = 'bold 30px monospace';
-        g.fillText('ROOK: DINO STREETS v8.0', 38, 64);
+        g.fillText('ROOK: DINO STREETS v9.0', 38, 64);
         g.fillStyle = badgeObj.color;
         g.fillRect(540, 32, 184, 38);
         g.fillStyle = '#090d1f';
@@ -1060,6 +1071,430 @@ window.ROOK = window.ROOK || {};
     },
     reset() {
       R.store.set('rook_v8_tutorial_done', '0');
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     v9.0 MAIN FEATURE — STORY MODE (4 Chapters, Dr. Fessenden / King Rex Arc)
+     Organizes all 12 core stages + Bonus Baby Dino Rescue + Stage 13 Orbital
+     ------------------------------------------------------------------------ */
+  R.STORY_CHAPTERS = [
+    {
+      id: 'ch1',
+      num: 1,
+      title: 'CHAPTER 1: NEON SYNDICATE UPRISING',
+      subtitle: 'DR. FESSENDEN UNLEASHES CYBER-DINOS ON DOWNTOWN',
+      accent: '#facc15',
+      villain: 'VICE COMMANDER & KING REX VANGUARD',
+      introPanels: [
+        { speaker: 'NEWS FLASH · 2513 AD', color: '#38bdf8', text: 'TECTONIC ALARMS BLARE! DR. FESSENDEN AND HIS KING REX SYNDICATE SEIZED DOWNTOWN.' },
+        { speaker: 'DR. FESSENDEN', color: '#f43f5e', text: '"MUTAGEN X WILL REBUILD EVOLUTION! CRUSH ANY STREET HERO WHO INTERFERES!"' }
+      ],
+      stages: [0, 1, 2],
+      mapCoords: [
+        { stageIdx: 0, label: 'DOWNTOWN', x: 112, y: 318 },
+        { stageIdx: 1, label: 'CAR BONUS', x: 178, y: 266 },
+        { stageIdx: 2, label: 'HIGHWAY', x: 248, y: 318 }
+      ]
+    },
+    {
+      id: 'ch2',
+      num: 2,
+      title: 'CHAPTER 2: IRON RAILS & SWAMP CITADEL',
+      subtitle: 'INTERCEPT KING REX BIO-CARGO BEFORE IT REACHES THE CORE',
+      accent: '#4ade80',
+      villain: 'IRON CONDUCTOR & REX-MECH ALPHA',
+      introPanels: [
+        { speaker: 'INTEL INTERCEPT', color: '#4ade80', text: 'STOLEN DINO EGGS ARE SPEEDING OUT OF THE CITY ON THE MIDNIGHT ELEVATED TRAIN.' },
+        { speaker: 'KING REX', color: '#fb923c', text: '"LET THEM CHASE US INTO THE SWAMP CITADEL. REX-MECH ALPHA WILL BURY THEM!"' }
+      ],
+      stages: [3, 4, 5, 6],
+      mapCoords: [
+        { stageIdx: 3, label: 'SUBWAY', x: 320, y: 248 },
+        { stageIdx: 4, label: 'CANYON', x: 386, y: 306 },
+        { stageIdx: 5, label: 'DRONES', x: 446, y: 246 },
+        { stageIdx: 6, label: 'CITADEL', x: 512, y: 302 }
+      ]
+    },
+    {
+      id: 'ch3',
+      num: 3,
+      title: 'CHAPTER 3: MUTAGEN X FALLOUT',
+      subtitle: 'HUNT FESSENDEN FROM THE VOLCANO CORE THROUGH THE FLOODED CITY',
+      accent: '#f97316',
+      villain: 'DR. FESSENDEN & APEX CYBER-REX',
+      introPanels: [
+        { speaker: 'VOLCANO SENSOR', color: '#f97316', text: 'FESSENDEN TRIGGERED THE CORE REACTOR! MUTATED APEX CLONES FLOOD THE ZOO & MUSEUM.' },
+        { speaker: 'DR. FESSENDEN', color: '#f43f5e', text: '"MY VOLCANO LAB WAS ONLY PHASE ONE! PREPARE THE ORBITAL DINO CARRIER!"' }
+      ],
+      stages: [7, 8, 9, 10],
+      mapCoords: [
+        { stageIdx: 7, label: 'VOLCANO', x: 576, y: 234 },
+        { stageIdx: 8, label: 'NEON ZOO', x: 642, y: 294 },
+        { stageIdx: 9, label: 'MUSEUM', x: 702, y: 234 },
+        { stageIdx: 10, label: 'SEWERS', x: 760, y: 294 }
+      ]
+    },
+    {
+      id: 'ch4',
+      num: 4,
+      title: 'CHAPTER 4: SKYLINE & ORBITAL TITAN',
+      subtitle: 'BOARD THE ORBITAL CARRIER AND SHATTER OMEGA DINO-TITAN',
+      accent: '#22d3ee',
+      villain: 'KING REX & OMEGA DINO-TITAN',
+      introPanels: [
+        { speaker: 'ORBITAL ALERT', color: '#22d3ee', text: 'THE SKY BRIDGE LEADS TO FESSENDEN\'S LAUNCH DECK! BABY DINOS ARE CAUGHT IN THE STAMPEDE!' },
+        { speaker: 'OMEGA DINO-TITAN', color: '#ef4444', text: '"ORBITAL DREADNOUGHT ONLINE. LEFT CLAW, RIGHT CANNON, CORE REACTOR: ARMED!"' }
+      ],
+      stages: [11, 12, 13],
+      mapCoords: [
+        { stageIdx: 11, label: 'SKY BRIDGE', x: 816, y: 224 },
+        { stageIdx: 12, label: 'BABY DINO', x: 856, y: 288 },
+        { stageIdx: 13, label: 'ORBITAL', x: 896, y: 186 }
+      ]
+    }
+  ];
+
+  // Flat ordered story nodes (14 nodes across 4 chapters)
+  R.STORY_NODES = [];
+  R.STORY_CHAPTERS.forEach((ch) => {
+    ch.mapCoords.forEach((mc) => {
+      R.STORY_NODES.push({
+        chapterIdx: ch.num - 1,
+        chapterNum: ch.num,
+        chapterTitle: ch.title,
+        stageIdx: mc.stageIdx,
+        label: mc.label,
+        x: mc.x,
+        y: mc.y,
+        accent: ch.accent
+      });
+    });
+  });
+
+  // Hero-Specific Story Intros (replayable from Ending Gallery alongside Hero Endings!)
+  R.HERO_STORY_INTROS = {
+    rook: {
+      headline: 'ROOK · STREET BRAWLER PROLOGUE',
+      accent: '#facc15',
+      panels: [
+        { speaker: 'ROOK', text: '"SIX MONTHS OF PEACE AND NOW FESSENDEN DROPS ARMORED RAPTORS ON MY BLOCK."' },
+        { speaker: 'ROOK', text: '"TAPE THE KNUCKLES. NOBODY TURNS DOWNTOWN INTO A SYNDICATE ZOO ON MY WATCH!"' }
+      ]
+    },
+    jack: {
+      headline: 'JACK · 1953 CADILLAC DRIVER PROLOGUE',
+      accent: '#f97316',
+      panels: [
+        { speaker: 'JACK', text: '"THEY SMASHED MY GARAGE SIGN AND STOLE NITRO CELLS FOR KING REX\'S WAR RIGS."' },
+        { speaker: 'JACK', text: '"TURN THE KEY, DROP THE CLUTCH — TIME TO RUN OVER THE WHOLE SYNDICATE!"' }
+      ]
+    },
+    hanna: {
+      headline: 'HANNA · DINO DIPLOMAT PROLOGUE',
+      accent: '#38bdf8',
+      panels: [
+        { speaker: 'HANNA', text: '"THESE DINOSAURS AREN\'T MONSTERS — FESSENDEN\'S NEURAL COLLARS ARE DRIVING THEM MAD."' },
+        { speaker: 'HANNA', text: '"MY BLADE CUTS EVERY COLLAR LOOSE, ALL THE WAY TO HIS ORBITAL CARRIER!"' }
+      ]
+    },
+    cyber: {
+      headline: 'CYBER-ROOK · FUTURE PROTOCOL PROLOGUE',
+      accent: '#22d3ee',
+      panels: [
+        { speaker: 'CYBER-ROOK', text: '"CHRONO-JUMP COMPLETE. YEAR 2513. OMEGA TITAN LAUNCH DETECTED IN 4 CHAPTERS."' },
+        { speaker: 'CYBER-ROOK', text: '"DIRECTIVE: TERMINATE DR. FESSENDEN\'S TIMELINE ANOMALY AT ALL COSTS."' }
+      ]
+    },
+    kai: {
+      headline: 'KAI · RAPTOR WHISPERER PROLOGUE',
+      accent: '#4ade80',
+      panels: [
+        { speaker: 'KAI', text: '"THE PACK CRIES OUT FROM THE CANYONS. POACHERS LOCKED THE HATCHLINGS IN CAGES."' },
+        { speaker: 'KAI', text: '"CRACK THE SONIC WHIP! WE RIDE TOGETHER AND FREE EVERY LAST DINO!"' }
+      ]
+    }
+  };
+
+  // Pre-Boss & Post-Boss Comic Cutscenes for Story Mode
+  R.STORY_BOSS_CUTSCENES = {
+    0: {
+      pre: [
+        { speaker: 'VICE COMMANDER', color: '#f97316', text: '"DOWNTOWN BELONGS TO KING REX! MY RIOT SQUAD WILL CRUSH YOU FLAT!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"TELL DR. FESSENDEN HIS STREET TOLL ENDS RIGHT HERE!"' }
+      ],
+      post: [
+        { speaker: 'VICE COMMANDER', color: '#f97316', text: '"GHHK... YOU\'RE TOO LATE! THE HIGHWAY CONVOY ALREADY ROLLED OUT!"' },
+        { speaker: 'HERO', color: '#4ade80', text: '"THEN WE SMASH THEIR ESCORT CAR AND HIT THE JURASSIC HIGHWAY!"' }
+      ]
+    },
+    3: {
+      pre: [
+        { speaker: 'IRON CONDUCTOR', color: '#38bdf8', text: '"ALL ABOARD THE GHOST LINE! NEXT STOP: SWAMP CITADEL BIO-LAB!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"PULL THE BRAKES OR I\'LL DERAIL THIS WHOLE TRAIN MYSELF!"' }
+      ],
+      post: [
+        { speaker: 'IRON CONDUCTOR', color: '#38bdf8', text: '"NO! MY RAPTOR RIDERS IN THE CANYON WILL FINISH WHAT I STARTED!"' },
+        { speaker: 'HERO', color: '#4ade80', text: '"SADDLE UP A RAPTOR — WE\'RE CHASING THEM STRAIGHT THROUGH THE CANYON!"' }
+      ]
+    },
+    6: {
+      pre: [
+        { speaker: 'REX-MECH ALPHA', color: '#ef4444', text: '"ROAAAR!! TITANIUM JAW LOCKED! INTRUDER DETECTED IN SWAMP CITADEL!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"KING REX BUILT A CYBER-TYRANT... LET\'S SCRAP IT BOLT BY BOLT!"' }
+      ],
+      post: [
+        { speaker: 'SWAMP COMM', color: '#facc15', text: '"WARNING: DR. FESSENDEN HAS RETREATED INTO THE VOLCANO CORE ELEVATOR!"' },
+        { speaker: 'HERO', color: '#4ade80', text: '"INTO THE VOLCANO! NO ESCAPE THIS TIME, DOC!"' }
+      ]
+    },
+    7: {
+      pre: [
+        { speaker: 'DR. FESSENDEN', color: '#f43f5e', text: '"BEHOLD MUTAGEN X!! HUMANITY IS OBSOLETE — I AM THE APEX REX!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"YOUR SERUM ENDS TONIGHT, FESSENDEN! BRING EVERYTHING YOU\'VE GOT!"' }
+      ],
+      post: [
+        { speaker: 'DR. FESSENDEN', color: '#f43f5e', text: '"IMPOSSIBLE! ACTIVATE PROTOCOL ZOO... RELEASE THE APEX CLONE AND LAUNCH THE CARRIER!"' },
+        { speaker: 'HERO', color: '#38bdf8', text: '"HE\'S HEADED FOR ORBIT! WE HAVE TO CLEAR THE NEON ZOO AND TRACK HIS SIGNAL!"' }
+      ]
+    },
+    8: {
+      pre: [
+        { speaker: 'APEX CYBER-REX', color: '#c084fc', text: '"SKREEEEEE!! BIODOME SEALED! CRYOGENIC JAWS ENGAGED!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"SHATTER ITS ARMOR PLATES AND FREE THE ZOO DINOS!"' }
+      ],
+      post: [
+        { speaker: 'ZOO TERMINAL', color: '#4ade80', text: '"DECRYPTED: LAUNCH KEY HIDDEN INSIDE THE DINO MUSEUM VAULT!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"NIGHT HEIST AT THE MUSEUM — LET\'S MOVE!"' }
+      ]
+    },
+    9: {
+      pre: [
+        { speaker: 'TURRET RIG MK-II', color: '#facc15', text: '"SECURITY BREACH! ALARM WAVES ACTIVE — PROTECT THE LAUNCH KEY!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"FLANK THAT ROTATING CORE AND TAKE THE KEY!"' }
+      ],
+      post: [
+        { speaker: 'HERO', color: '#38bdf8', text: '"GOT THE LAUNCH KEY! THE FLOODED SEWERS LEAD STRAIGHT UNDER THE SKY BRIDGE!"' }
+      ]
+    },
+    10: {
+      pre: [
+        { speaker: 'SEWER WARDEN', color: '#4ade80', text: '"RISING TOXIC TIDE! NOBODY SURVIVES THE UNDERCITY DRAIN!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"WATCH ME SURF THIS FLOOD RIGHT UP TO THE SKY BRIDGE!"' }
+      ],
+      post: [
+        { speaker: 'HERO', color: '#4ade80', text: '"FRESH AIR AHEAD! THE SKY BRIDGE LAUNCH PAD IS RIGHT ABOVE US!"' }
+      ]
+    },
+    11: {
+      pre: [
+        { speaker: 'KING REX LIEUTENANT', color: '#38bdf8', text: '"GALE FORCE WINDS ON DECK! YOU\'LL NEVER BOARD THE ORBITAL CARRIER!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"CLEAR THE BRIDGE — AND SAVE THOSE BABY DINOS ON THE LAUNCH RAMP!"' }
+      ],
+      post: [
+        { speaker: 'HERO', color: '#fde047', text: '"HOLD ON HATCHLINGS! RESCUE THE STAMPEDE, THEN WE BOARD THE ORBITAL CARRIER!"' }
+      ]
+    },
+    13: {
+      pre: [
+        { speaker: 'DR. FESSENDEN (TITAN CORE)', color: '#ef4444', text: '"WELCOME TO ORBIT!! OMEGA DINO-TITAN WILL ERASE THE SUNKEN CITY FROM SPACE!"' },
+        { speaker: 'HERO', color: '#fde047', text: '"SHATTER THE LEFT CLAW, WRECK THE RIGHT CANNON, AND BLOW THAT CORE SKY HIGH!"' }
+      ],
+      post: [
+        { speaker: 'DR. FESSENDEN', color: '#f43f5e', text: '"NOOO!! MY TITAN... MY ORBITAL EMPIRE... IMPOSSIBLE!!"' },
+        { speaker: 'HERO', color: '#4ade80', text: '"THE ORBITAL CARRIER IS DOWN. DINOS AND HUMANS CAN FINALLY SHARE THE STREETS IN PEACE!"' }
+      ]
+    }
+  };
+
+  // Per-Slot Story Mode Progression Persistence
+  R.StoryProgress = {
+    load() {
+      try {
+        const raw = R.store.get('rook_v9_story', null);
+        if (raw) {
+          const d = JSON.parse(raw);
+          return Object.assign({ unlockedNode: 0, clearedNodes: [], introSeen: {}, storyCleared: false, heroId: 'rook' }, d);
+        }
+      } catch (_) {}
+      return { unlockedNode: 0, clearedNodes: [], introSeen: {}, storyCleared: false, heroId: 'rook' };
+    },
+    save(data) {
+      R.store.set('rook_v9_story', JSON.stringify(data));
+    },
+    isUnlocked(nodeIdx) {
+      return nodeIdx <= this.load().unlockedNode;
+    },
+    isCleared(nodeIdx) {
+      return this.load().clearedNodes.indexOf(nodeIdx) >= 0;
+    },
+    markIntroSeen(heroId) {
+      const d = this.load();
+      d.introSeen = d.introSeen || {};
+      d.introSeen[heroId] = true;
+      d.heroId = heroId;
+      this.save(d);
+    },
+    hasSeenIntro(heroId) {
+      const d = this.load();
+      return !!(d.introSeen && d.introSeen[heroId]);
+    },
+    completeNode(nodeIdx, heroId) {
+      const d = this.load();
+      if (d.clearedNodes.indexOf(nodeIdx) < 0) d.clearedNodes.push(nodeIdx);
+      if (nodeIdx + 1 > d.unlockedNode && nodeIdx + 1 < R.STORY_NODES.length) {
+        d.unlockedNode = nodeIdx + 1;
+      }
+      if (heroId) d.heroId = heroId;
+      if (nodeIdx >= R.STORY_NODES.length - 1) {
+        d.storyCleared = true;
+        if (R.Progress) R.Progress.markGameCleared();
+        if (R.EndingGallery && heroId) R.EndingGallery.unlock(heroId);
+        if (R.Achievements) R.Achievements.unlock('story_clear');
+      }
+      this.save(d);
+      return d;
+    },
+    reset() {
+      this.save({ unlockedNode: 0, clearedNodes: [], introSeen: {}, storyCleared: false, heroId: 'rook' });
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     #14 NEMESIS BOUNTY SYSTEM (Killer Enemy Returns Promoted with Gold Bounty)
+     ------------------------------------------------------------------------ */
+  const NEMESIS_TITLES = ['DREAD', 'CHROME', 'APEX', 'SAVAGE', 'CRIMSON', 'IRON', 'VENOM'];
+  R.Nemesis = {
+    load() {
+      try {
+        const raw = R.store.get('rook_v9_nemesis', null);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    },
+    promote(enemyType, baseName, stageIdx) {
+      const prev = this.load();
+      const rank = prev && prev.type === enemyType ? Math.min(5, (prev.rank || 1) + 1) : 1;
+      const prefix = NEMESIS_TITLES[(stageIdx + rank) % NEMESIS_TITLES.length];
+      const rec = {
+        type: enemyType || 'brawler',
+        name: prefix + ' ' + String(baseName || enemyType || 'RAIDER').toUpperCase().slice(0, 12),
+        rank,
+        bountyGold: 180 + rank * 90,
+        bountyScore: 2500 + rank * 1200,
+        stageOrigin: stageIdx || 0,
+        createdAt: Date.now()
+      };
+      R.store.set('rook_v9_nemesis', JSON.stringify(rec));
+      return rec;
+    },
+    clear() {
+      if (R.store.remove) R.store.remove('rook_v9_nemesis');
+      else R.store.set('rook_v9_nemesis', '');
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     #27 MOBILE DRAG-AND-DROP TOUCH LAYOUT PERSISTENCE (Per Profile/Slot)
+     ------------------------------------------------------------------------ */
+  R.TouchLayout = {
+    defaults() {
+      return {
+        left: { dx: 0, dy: 0 },
+        right: { dx: 0, dy: 0 },
+        smart: { dx: 0, dy: 0 }
+      };
+    },
+    load() {
+      try {
+        const raw = R.store.get('rook_v9_touch_layout', null);
+        if (raw) {
+          const p = JSON.parse(raw);
+          return Object.assign(this.defaults(), p);
+        }
+      } catch (_) {}
+      return this.defaults();
+    },
+    save(layout) {
+      R.store.set('rook_v9_touch_layout', JSON.stringify(layout));
+    },
+    reset() {
+      this.save(this.defaults());
+      return this.defaults();
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     #29 FIRST-ENCOUNTER TACTICAL TIPS (One Line, Toggleable in Settings)
+     ------------------------------------------------------------------------ */
+  R.TACTICAL_TIPS = {
+    phalanx: 'TIP: FLANK OR JUMP-KICK SHIELD PHALANX — HEAVY BREAKS SHIELDS INTO THROWABLES!',
+    sniper: 'TIP: WATCH THE RED LASER — DASH OUT OR PERFECT-BLOCK (Q) TO REFLECT SNIPER SHOTS!',
+    bomber_dino: 'TIP: GRAB BEEPING BOMBER DINOS AND THROW THEM INTO OTHER ENEMIES!',
+    burrower: 'TIP: JUMP WHEN THE DIRT TRAIL REACHES YOUR FEET TO DODGE BURROWER AMBUSH!',
+    tele_ninja: 'TIP: BLINK NINJA APPEARS BEHIND YOU — ATTACK BACKWARD FOR INSTANT TURN-AROUND HIT!',
+    brute_grab: 'TIP: MASH ATTACK/JUMP TO ESCAPE BRUTE GRABS, OR PRESS SPECIAL TO COMBO BREAK!',
+    bounty_hunter: 'TIP: KO THE BOUNTY ASSASSIN WITHIN 20S FOR A GUARANTEED MYTHIC WEAPON!',
+    boss_titan: 'TIP: SHATTER TITAN LEFT CLAW & RIGHT CANNON FIRST TO EXPOSE THE REACTOR CORE!',
+    nemesis: 'TIP: YOUR PROMOTED NEMESIS RETURNED! KO THEM TO CLAIM THEIR GOLD BOUNTY!',
+    danger_zone: 'TIP: DANGER ZONE (<20% HP) — +15% CRIT CHANCE & FASTER GUARD REGEN ACTIVE!',
+    striker: 'TIP: PRESS B (OR STRK BUTTON) TO CALL YOUR AI STRIKER ASSIST ON COOLDOWN!',
+    low_g: 'TIP: STEP ON CYAN LOW-G PADS TO SOAR OVER ORBITAL LASER GRIDS!',
+    baby_rescue: 'TIP: TOUCH FLEEING BABY DINOS TO RESCUE THEM — 8+ RESCUES EARNS +1UP!'
+  };
+
+  R.TacticalTips = {
+    loadSeen() {
+      try {
+        const raw = R.store.get('rook_v9_tips_seen', '[]');
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    },
+    trigger(key) {
+      if (R.Settings && R.Settings.data && R.Settings.data.tacticalTips === false) return null;
+      const text = R.TACTICAL_TIPS[key];
+      if (!text) return null;
+      const seen = this.loadSeen();
+      if (seen.indexOf(key) >= 0) return null;
+      seen.push(key);
+      R.store.set('rook_v9_tips_seen', JSON.stringify(seen));
+      return text;
+    },
+    reset() {
+      R.store.set('rook_v9_tips_seen', '[]');
+    }
+  };
+
+  /* ------------------------------------------------------------------------
+     #30 RUN HISTORY LOG (Last 10 Runs: Hero, Mode, Score, Grade, Time)
+     ------------------------------------------------------------------------ */
+  R.RunHistory = {
+    load() {
+      try {
+        const raw = R.store.get('rook_v9_runs', '[]');
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr.slice(0, 10) : [];
+      } catch (_) {
+        return [];
+      }
+    },
+    record(entry) {
+      const list = this.load();
+      list.unshift({
+        hero: String(entry.hero || 'ROOK').toUpperCase(),
+        mode: String(entry.mode || 'ARCADE').toUpperCase(),
+        score: Math.floor(entry.score || 0),
+        grade: String(entry.grade || 'C'),
+        timeSec: Math.round((entry.timeSec || 0) * 10) / 10,
+        outcome: entry.victory ? 'CLEAR' : 'KO',
+        ts: Date.now()
+      });
+      const trimmed = list.slice(0, 10);
+      R.store.set('rook_v9_runs', JSON.stringify(trimmed));
+      return trimmed;
     }
   };
 })(window.ROOK);

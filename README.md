@@ -2,10 +2,10 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Hyper CPS-2 Infinity Edition (v8.0.0)
+# ROOK: DINO STREETS — Story & Titan Edition (v9.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
-Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
+Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
 
 [![Play Live](https://img.shields.io/badge/PLAY%20LIVE-GitHub%20Pages-brightgreen?style=for-the-badge)](https://kobitalha.github.io/rook-downtown/)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
@@ -29,15 +29,16 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v8.0.0 Hyper CPS-2 Infinity Edition)
+## Features (v9.0.0 Story & Titan Edition)
 
 | Area | Highlights |
 |---|---|
-| **v8 Polish, Strict Popups & Accessibility** | **Strict Non-Overlapping Popups** (max 3 active in 3 guaranteed 48px-spaced pill lanes + priority queue; medals queue until post-fight/calm), **Raptor Mount Range Ring + `"TOO FAR!"` + Tail-Sweep Hitbox Flash**, **Mode Overview Grid** (all 10 modes at once), **Completed Codex (`12/12` Lore + `16/16` Dino)** with every entry named + unlock hint, **Always-Visible Pulsing Start Prompt**, **Verified Portrait (`390×844`) & Landscape (`844×390`) Mobile** with enforced `>=44×44px` touch targets, **Colorblind-Safe High-Contrast Palette**, **Combo Input Buffering (`140ms`) + Key-Remap Conflict Detection**, and **Versioned `ROOK8` Save Code Export/Import** |
-| **CPS-2 Combat Mastery** | **Air Dash & Hero-Variant Double Jump**, **3-Tier Charge Attack** (hold & release `U`/`HVY`), **EX Special** (`U+L`, 50% Rage), **Stance Switch** (`V`: Speed vs. Power stance), **Grab Escape Mash & Combo Breaker** (35 Rage), **Pullable Environmental Weapons** (Signposts & Heavy Pipes), **Lock-On Reticle & Target Switch (`Tab`)**, **Juggle Gravity Scaling & Enemy Air-Tech**, **Perfect-Block Projectile Reflect**, and **Low-HP Finisher Execution (`[E] EXECUTE!`)** — plus v7 Parry, Back Strike, Dash-Cancel, OTG, Elemental Statuses, and Taunt |
-| **8 New Enemies, Boss Parts & Modifiers** | **Sniper** (laser sight telegraph), **Suicide Bomber Dino** (beeping blast radius, throwable!), **Burrower Dino** (underground dirt trail), **Teleport Ninja**, **Brute Grabber** (clinch & throw), **Poison Spitter** (acid pools), **Mimic Crate**, and **Turret Rig MK-II Mini-Boss** (rotating rear weak point) — plus **Boss Elemental Weakness Chart**, **Breakable Boss Parts** with bonus drops, and selectable **Boss Rematch Modifiers** (*Hyper Speed*, *Heavy Armor*, *Minion Swarm*) |
-| **12 Stages, Remixes & World Events** | 12-stage campaign adding **Stage 10: Dino Museum** (night heist + alarm waves), **Stage 11: Sewer Flood** (rising toxic water timer), and **Stage 12: Sky Bridge** (pushing gale wind gusts) — with **3 new BGM tracks (11 total)**, **Stage Select Preview Cards** (best grade, best time, R-O-O-K letters, secrets), **Interactive Stage Switches** (*Crane Drop*, *Gate Trap*, *Sprinkler Valve*), **Checkpoint + Arcade Continue Countdown (`9..0`)**, unlockable **Night & Mirrored Stage Remixes**, mid-stage **Rare NPC Shop Van**, hidden **`R-O-O-K` Letters** (`+1UP`) in every stage, and **Background World Events** (*Dino Stampede*, *Police Chase*, *Fireworks*) |
-| **10 Modes, Mastery, Profile & 3 Save Slots** | **10 Modes** (adding **WEEKLY CHALLENGE** serverless ISO-week seed + reward & **IRONMAN** 1-life `IRON S+` gauntlet), **Hero Mastery Ranks (`1–10`)**, **Weapon Class Mastery (`1–5`)**, **Profile Card** with equippable Titles & Badges + **Shareable PNG Export**, **3 Independent Save Slots**, **40 Achievements**, **Interactive First-Run Tutorial**, **Dojo Frame-Data & Hitbox Viewer (`H`)**, **4 Unlockable Announcer Voice Packs**, and **Victory Poses + Hero Ending Gallery** |
+| **Headline: Full STORY MODE** | **4-Chapter Villain Campaign** (*Dr. Fessenden & King Rex Arc*) across **14 World Map Nodes** (Stages 1–12 + Baby Dino Rescue Bonus + Stage 13 Orbital Carrier), skippable **Chapter Intro** & **Pre/Post-Boss Comic Cutscenes**, **Interactive World Map Progression** persisted per save slot, and **5 Hero-Specific Story Intros + Epilogue Endings** replayable anytime from the **Ending Gallery** — while Free Stage Select remains available outside Story Mode |
+| **v9 Fixes & Zero-Overlap Polish** | **Strict UI Overlap Final Fix** (bottom-center Medal Toasts, compact 3-part Titan HP bars, right-aligned Combo/Style, 3 center-corridor popup lanes — verified via live screenshot QA), **Zero Label Truncation (`ptextFit`)**, **Garage Shop `Enter` Fix** (`Enter` purchases items, only leaves on `NEXT STAGE >` or `Esc`), **Playable Mobile Portrait (`390×844`)** with docked 2-row gamepad deck, and **Auto Performance Mode** scaling particle budgets dynamically on FPS drops |
+| **Expanded Single-Player Combat** | **Directional Command Normals** (`Fwd+Heavy` Armored Tackle, `Down+Heavy` Sweep Knockdown, `Midair Down+Atk` Divekick), **Single-Player AI Striker Assist (`B` / `STRK`)** summoning an inactive hero on cooldown (100% AI, no co-op), **Wake-Up Tech Roll & Reversal Uppercut**, **Weapon Disarm & Shield Shatter** (broken shields become throwable!), **Elemental Weapon Infusion** (*Fire / Cryo / Volt / Venom* cores at Garage Shop & Shop Van), and **Danger Zone Comeback (`<20%` HP)** with heartbeat audio, red edge glow, `+15%` crit, and faster guard regen |
+| **Multi-Part Titan, Mounts & Encounters** | **Screen-Spanning Multi-Part Boss: Omega Dino-Titan** (*Left Claw*, *Right Cannon*, *Core Reactor* with independent HP bars & destruction), **Nemesis Bounty System** (enemies that KO you return promoted in later stages with a gold bounty), **2 New Dino Mounts** (**Armored Stegosaurus** tail-spike tank & **Acid Dilophosaurus** ranged spitter), **Enemy Team-Up Synergy Combos** (*Brute hurls Bomber Dino*, *Medic buffs Shield Phalanx*), and **20-Second Bounty Hunter Assassin Ambush** (beat in 20s for a guaranteed Mythic weapon!) |
+| **14 Stages, 12 Modes & Presentation** | **Roguelike Dino Tower** (10 floors of branching *Combat / Elite / Treasure / Trap / Mystery / Rest / Boss* rooms), **Stage 13: Orbital Dino Carrier** (Low-G jump pads, cycling laser grids & new `orbital` BGM), **Bonus Stage: Baby Dino Stampede Rescue** (`+1UP` & gold), **New Game+ Hard Remix**, **Hyper Turbo `1.5×` Mutator**, **Sprite Juice** (motion smear arcs, brass shell casings, ground scorch decals, cloth bandana motion), **Dynamic Camera Micro-Zoom** (toggleable), **Adaptive Multi-Layer WebAudio Music**, and **3 Switchable Shader Presets** (`CPS-2 Crisp`, `CRT`, `Synthwave Neon`) |
+| **Mobile Pro Controls & Meta** | **Drag-and-Drop Mobile Touch Layout Editor** saved per profile/slot, **Mobile `ACT`, `STN` & `STRK` Smart Buttons** (`>=44×44px`) so every desktop move works on touch, **Toggleable 1-Line First-Encounter Tactical Tips**, **Run History Log** (last 10 runs: Hero, Mode, Score, Grade, Time), **48 Achievements**, **18/18 Dino Codex**, **3 Save Slots**, and **`ROOK9` Save Code Export/Import** |
 
 ---
 
@@ -45,21 +46,22 @@ python3 -m http.server 8000
 
 | Action | Keyboard (Remappable in Settings) | Mobile Touch | Gamepad |
 |---|---|---|---|
-| Move (8-way) / Steer Cadillac / Raptor | `WASD` or Arrow Keys | 8-Way Thumbstick (rim = sprint) | Left Stick / D-Pad |
-| Light Attack / Pick Up / Shoot | `J`, `Z`, or `X` (hold = auto-combo) | `HIT` button (tap or hold!) | `X` / `B` |
-| Heavy Strike / Hold 3-Tier Charge / OTG | `U` (tap = Heavy, hold & release = Charge) | `HVY` button (tap or hold!) | `RB` |
+| Move (8-way) / Steer Cadillac / Mounts | `WASD` or Arrow Keys | 8-Way Thumbstick (rim = sprint) | Left Stick / D-Pad |
+| Light Attack / Pick Up / Divekick (`Air ↓+J`) | `J`, `Z`, or `X` (hold = auto-combo) | `HIT` button (tap or hold!) | `X` / `B` |
+| Heavy / Charge / Tackle (`→+U`) / Sweep (`↓+U`) | `U` (tap Heavy · hold Charge · `→+U` Tackle · `↓+U` Sweep) | `HVY` button (tap or hold!) | `RB` |
 | Block / Timed Parry & Projectile Reflect | Hold/Tap `Q` | `BLK` button | `LB` |
-| Jump / Hero Double Jump / Air Kick | `Space` or `K` (tap again midair = 2× Jump) | `JUMP` button | `A` |
+| Jump / Hero Double Jump / Tech Roll | `Space` or `K` (tap on knockdown = Tech Roll!) | `JUMP` button | `A` |
 | Dash / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` | `DASH` button | `RB` / Stick rim |
 | Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
-| Stance Switch (Speed ↔ Power) | `V` | Keyboard `V` / Gamepad `L3` | `L3` |
+| Single-Player AI Striker Assist | `B` | `STRK` smart button | `RB + LB` / `Select` |
+| Stance Switch (Speed ↔ Power) | `V` | `STN` smart button | `L3` |
+| Action: Mount / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
 | Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
-| Action / Mount / Pull Sign / Shop Van / Execute | `E` | `E` / `DASH` near target | `LT` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |
 | Risky Taunt (+RAGE Boost) | `T` | Desktop `T` | `Select` |
-| Title Shortcuts & Dojo Hitboxes | `P`/`Esc` Pause · `V` Mode Grid · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | `Start` |
+| Title Shortcuts & Menus | `P`/`Esc` Pause · `V` Mode Grid · `R` Run History · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | `Start` |
 
-Full combat move list, v8 mechanics, weapons guide, mounted Raptor controls, and mode breakdowns in [docs/CONTROLS.md](docs/CONTROLS.md).
+Full Story Mode guide, combat move list, v9 mechanics, Titan Boss breakdown, and mobile layout editor details in [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ---
 

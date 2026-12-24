@@ -361,8 +361,43 @@ window.ROOK = window.ROOK || {};
         72, 76, 79, 84, 71, 74, 78, 83, 69, 72, 76, 81, 67, 71, 74, 79,
         64, 67, 71, 76, 62, 66, 69, 74, 64, -1, 71, -1, 76, -1, -1, -1
       ]
+    },
+    // #19 Stage 13: Orbital Dino Carrier (Zero-G Synthwave Space Boss Anthem!)
+    orbital: {
+      title: 'ORBITAL DINO CARRIER',
+      bpm: 166,
+      style: 'boss',
+      lead: [
+        69, -1, 72, -1, 76, -1, 79, -1, 81, -1, 79, 76, 72, -1, 76, -1,
+        68, -1, 71, -1, 76, -1, 80, -1, 83, -1, 80, 76, 71, -1, -1, -1,
+        84, -1, 83, -1, 81, -1, 79, -1, 76, -1, 79, 81, 84, -1, 88, -1,
+        86, -1, 84, -1, 81, -1, 79, -1, 76, 79, 81, 83, 88, -1, -1, -1
+      ],
+      harmony: [
+        64, -1, 69, -1, 72, -1, 76, -1, 76, -1, 72, -1, 69, -1, 72, -1,
+        64, -1, 68, -1, 71, -1, 76, -1, 76, -1, 71, -1, 68, -1, -1, -1,
+        79, -1, 77, -1, 76, -1, 72, -1, 71, -1, 72, 76, 79, -1, 83, -1,
+        81, -1, 79, -1, 76, -1, 74, -1, 71, 74, 76, 79, 83, -1, -1, -1
+      ],
+      bass: [
+        33, 33, 45, 33, 33, 33, 45, 33, 36, 36, 48, 36, 38, -1, 33, -1,
+        32, 32, 44, 32, 32, 32, 44, 32, 35, 35, 47, 35, 32, -1, 35, -1,
+        41, 41, 53, 41, 40, 40, 52, 40, 38, 38, 50, 38, 36, -1, 40, -1,
+        38, 38, 50, 38, 36, 36, 48, 36, 35, 35, 47, 35, 45, -1, 33, -1
+      ],
+      arp: [
+        57, 60, 64, 69, 57, 60, 64, 69, 60, 64, 67, 72, 57, 60, 64, 69,
+        56, 59, 64, 68, 56, 59, 64, 68, 59, 64, 68, 71, 56, 59, 64, 68,
+        65, 69, 72, 77, 64, 67, 71, 76, 62, 65, 69, 74, 60, 64, 67, 72,
+        62, 65, 69, 74, 60, 64, 67, 72, 59, 64, 68, 71, 69, -1, 64, -1
+      ]
     }
   };
+
+  // #25 Adaptive Multi-Layer Music State
+  let adaptiveCombo = 0;
+  let adaptiveLowHp = false;
+  let adaptiveBossP2 = false;
 
   function pulseWave(duty) {
     const n = 32;
@@ -450,20 +485,32 @@ window.ROOK = window.ROOK || {};
 
   function scheduleStep(tr, s, t, stepDur) {
     const i = s % 64;
+    // #25 Adaptive Music: +2 semitone key shift during Boss Phase 2!
+    const shift = adaptiveBossP2 ? 2 : 0;
+
     // Lead + Counter-Harmony + Bass + Arp
     if (tr.lead[i] > 0) {
       const leadWave = tr.style === 'tribal' ? waveBrass : waveLead;
-      tone(mf(tr.lead[i]), t, stepDur * 1.8, null, 0.13, leadWave, musicGain);
+      tone(mf(tr.lead[i] + shift), t, stepDur * 1.8, null, 0.13, leadWave, musicGain);
+      // #25 High-Combo Extra Octave Lead Layer (8+ combo)
+      if (adaptiveCombo >= 8 && i % 2 === 0) {
+        tone(mf(tr.lead[i] + shift + 12), t, stepDur * 1.15, null, 0.055, waveSynth, musicGain);
+      }
     }
     if (tr.harmony && tr.harmony[i] > 0) {
-      tone(mf(tr.harmony[i]), t, stepDur * 1.5, null, 0.065, waveSynth, musicGain);
+      tone(mf(tr.harmony[i] + shift), t, stepDur * 1.5, null, 0.065, waveSynth, musicGain);
     }
     if (tr.arp && tr.arp[i] > 0) {
-      tone(mf(tr.arp[i]), t, stepDur * 0.88, null, 0.048, waveSynth, musicGain);
+      tone(mf(tr.arp[i] + shift), t, stepDur * 0.88, null, adaptiveCombo >= 12 ? 0.068 : 0.048, waveSynth, musicGain);
     }
     if (tr.bass[i] > 0) {
       const bassType = tr.style === 'tribal' ? 'triangle' : 'sawtooth';
-      tone(mf(tr.bass[i] + 12), t, stepDur * 1.55, bassType, tr.style === 'tribal' ? 0.28 : 0.17, null, musicGain);
+      tone(mf(tr.bass[i] + 12 + shift), t, stepDur * 1.55, bassType, tr.style === 'tribal' ? 0.28 : 0.17, null, musicGain);
+    }
+
+    // #25 Danger Zone (<20% HP) Sub-Bass Heartbeat Pulse Layer
+    if (adaptiveLowHp && (s % 8 === 0 || s % 8 === 2)) {
+      tone(s % 8 === 0 ? 74 : 62, t, 0.14, 'sine', 0.26, null, musicGain, 34);
     }
 
     // Stage-tailored percussion!
@@ -490,7 +537,7 @@ window.ROOK = window.ROOK || {};
         noise(t, 0.12, 0.19, 1750, 'bandpass', musicGain);
         tone(215, t, 0.07, 'triangle', 0.12, null, musicGain, 90);
       }
-      if (s % 2 === 0) noise(t, 0.025, 0.045, 7600, 'highpass', musicGain);
+      if (s % 2 === 0 || adaptiveCombo >= 8) noise(t, 0.025, adaptiveCombo >= 8 ? 0.06 : 0.045, 7600, 'highpass', musicGain);
     }
   }
 
@@ -529,7 +576,13 @@ window.ROOK = window.ROOK || {};
     playMusic,
     stopMusic,
     setTempoMult(m) {
-      tempoMult = R.clamp(Number(m) || 1.0, 0.75, 1.45);
+      tempoMult = R.clamp(Number(m) || 1.0, 0.75, 1.55);
+    },
+    setAdaptiveState(opts) {
+      if (!opts) return;
+      adaptiveCombo = Math.max(0, Number(opts.combo) || 0);
+      adaptiveLowHp = !!opts.lowHp;
+      adaptiveBossP2 = !!opts.bossPhase2;
     },
     get currentTrack() {
       return currentTrack;
@@ -1004,6 +1057,51 @@ window.ROOK = window.ROOK || {};
     continueTick() {
       const t = now();
       tone(587, t, 0.1, 'square', 0.15, null, null, 440);
+    },
+    // v9.0 SFX Suite
+    heartbeat() {
+      const t = now();
+      tone(78, t, 0.11, 'sine', 0.24, null, null, 38);
+      tone(66, t + 0.16, 0.13, 'sine', 0.2, null, null, 32);
+    },
+    strikerCall() {
+      const t = now();
+      [440, 587, 880, 1175].forEach((f, i) => tone(f, t + i * 0.035, 0.15, 'square', 0.14));
+      noise(t + 0.08, 0.16, 0.18, 2200, 'bandpass');
+    },
+    techRoll() {
+      const t = now();
+      tone(340, t, 0.1, 'triangle', 0.16, null, null, 760);
+      noise(t, 0.08, 0.12, 3200, 'highpass');
+    },
+    disarm() {
+      const t = now();
+      tone(980, t, 0.08, 'square', 0.16, null, null, 360);
+      noise(t, 0.14, 0.2, 2600, 'bandpass');
+    },
+    infuse() {
+      const t = now();
+      [392, 523, 659, 1046].forEach((f, i) => tone(f, t + i * 0.045, 0.2, 'triangle', 0.16, null, null, f * 1.15));
+    },
+    titanBeam() {
+      const t = now();
+      tone(120, t, 0.42, 'sawtooth', 0.26, null, null, 48);
+      tone(640, t, 0.36, 'square', 0.14, null, null, 180);
+      noise(t, 0.4, 0.28, 920, 'bandpass');
+    },
+    bountyAlarm() {
+      const t = now();
+      tone(880, t, 0.11, 'sawtooth', 0.16, null, null, 1240);
+      tone(880, t + 0.15, 0.11, 'sawtooth', 0.16, null, null, 1240);
+    },
+    babyRescue() {
+      const t = now();
+      tone(659, t, 0.08, 'triangle', 0.16, null, null, 880);
+      tone(880, t + 0.07, 0.12, 'triangle', 0.16, null, null, 1318);
+    },
+    towerAscend() {
+      const t = now();
+      [330, 440, 554, 659, 880].forEach((f, i) => tone(f, t + i * 0.05, 0.18, 'square', 0.13));
     }
   };
 })(window.ROOK);
