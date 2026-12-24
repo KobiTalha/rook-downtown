@@ -915,6 +915,22 @@ window.ROOK = window.ROOK || {};
 
   // Friendly Saddled Raptor (idle pickup OR ridden by the hero!)
   function drawMountedHero(ctx, p, opts) {
+    // #2 Vivid 360-degree Tail-Attack Hitbox Flash so mounted hits are ultra-readable!
+    if (p.mountTailFlashT > 0) {
+      const prog = 1 - p.mountTailFlashT / 0.42;
+      ctx.save();
+      ctx.globalAlpha = clamp((1 - prog) * 0.85, 0, 1);
+      ctx.fillStyle = 'rgba(74, 222, 128, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 152, 62, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 152, 62, 0, prog * TAU, prog * TAU + Math.PI * 1.45);
+      ctx.stroke();
+      ctx.restore();
+    }
     const raptorDef = {
       scale: 1.24,
       colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
@@ -1002,22 +1018,40 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  // #2 Wild Raptor Mount with Visible Range Ring + "TOO FAR" Feedback Ring!
   function drawWildMount(ctx, m, t, ptext) {
     const bob = Math.sin(t * 5) * 2;
     const p = R.World && R.World.player;
-    const near = p && !p.mountedRaptor && Math.abs(p.x - m.x) < 120 && Math.abs(p.z - m.z) < 70;
+    const inMountRange = p && !p.mountedRaptor && Math.abs(p.x - m.x) < 68 && Math.abs(p.z - m.z) < 44;
+    const near = p && !p.mountedRaptor && Math.abs(p.x - m.x) < 160 && Math.abs(p.z - m.z) < 95;
+    const tooFar = (m.tooFarT || 0) > 0;
     ctx.save();
-    ctx.translate(m.x, m.z + bob);
+    ctx.translate(m.x, m.z);
+    // Ground Mount Range Ring (exact 68x44 pickup zone!)
+    ctx.save();
+    ctx.setLineDash(inMountRange ? [] : [6, 5]);
+    ctx.strokeStyle = tooFar ? '#facc15' : inMountRange ? '#4ade80' : 'rgba(74, 222, 128, 0.55)';
+    ctx.lineWidth = inMountRange || tooFar ? 3.2 : 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 66, 26, 0, 0, TAU);
+    ctx.stroke();
+    if (inMountRange || tooFar) {
+      ctx.fillStyle = tooFar ? 'rgba(250, 204, 21, 0.14)' : 'rgba(74, 222, 128, 0.18)';
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.translate(0, bob);
     const raptorDef = {
       scale: 1.18,
       colors: { body: '#16a34a', bodyDark: '#14532d', belly: '#bef264', stripe: '#facc15', eye: '#38bdf8' }
     };
     drawDinosaur(ctx, { type: 'mount', def: raptorDef, anim: t * 3, state: 'idle', flash: 0 }, null);
     orect(ctx, -14, -66, 26, 12, '#92400e');
-    // #49 Clear Mount Prompt!
     if (ptext) {
-      const col = near && (Math.floor(t * 8) & 1) ? '#fde047' : '#4ade80';
-      ptext(near ? '[E/ACT] MOUNT RAPTOR' : 'RIDE RAPTOR!', 0, -118, near ? 1.55 : 1.45, col, 'center');
+      const label = tooFar ? 'TOO FAR! STEP IN RING' : inMountRange ? '[E] MOUNT NOW!' : near ? '[E] MOUNT RAPTOR' : 'RIDE RAPTOR';
+      const col = tooFar ? '#facc15' : inMountRange ? '#fde047' : '#4ade80';
+      ptext(label, 0, -120, inMountRange ? 1.65 : 1.45, col, 'center');
     }
     ctx.restore();
   }
@@ -1262,6 +1296,103 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
   }
 
+  // #28 Turret Vehicle Mini-Boss with Rotating Cannon & Exposed Rear Weak-Point Core!
+  function drawTurretBoss(ctx, e, t, ptext) {
+    const f = e.flash > 0 ? '#ffffff' : null;
+    const dir = Math.cos(e.turretAngle || 0) >= 0 ? 1 : -1;
+    ctx.save();
+    // Armored caterpillar treads
+    orect(ctx, -56, -24, 112, 24, f || '#1e293b', '#090d16');
+    for (let wx = -44; wx <= 44; wx += 22) ocirc(ctx, wx, -12, 8, '#475569');
+    // Armored hull
+    orect(ctx, -46, -64, 92, 42, f || '#334155', '#090d16');
+    rect(ctx, -40, -56, 80, 6, '#facc15');
+    // Rotating gun barrel on front side, glowing cyan WEAK CORE on rear side!
+    orect(ctx, dir > 0 ? 22 : -70, -58, 48, 12, f || '#64748b', '#090d16');
+    const coreX = -dir * 38;
+    const pulse = 1 + Math.sin(t * 14) * 0.25;
+    ocirc(ctx, coreX, -44, 11 * pulse, '#22d3ee');
+    circ(ctx, coreX, -44, 5, '#ffffff');
+    if (ptext) ptext('WEAK', coreX, -78, 1.35, '#22d3ee', 'center');
+    ctx.restore();
+  }
+
+  // #21-27 V8 Enemy Overlays (Sniper laser, Bomber blast ring, Burrower dirt trail, Mimic disguise)
+  function drawV8EnemyOverlay(ctx, e, t, ptext) {
+    if (!e || e.state === 'dead') return;
+    // #21 Sniper visible red laser sight telegraph!
+    if (e.def.sniper && e.sniperAimT > 0) {
+      ctx.save();
+      ctx.strokeStyle = (Math.floor(t * 18) & 1) ? '#ef4444' : '#fca5a5';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.moveTo(e.facing * 26, -52);
+      ctx.lineTo(e.facing * 520, -52);
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('LOCKED!', 0, -104, 1.5, '#ef4444', 'center');
+    }
+    // #22 Suicide Bomber Dino pulsing blast-radius ring + fuse countdown!
+    if (e.def.bomberDino && e.state !== 'grabbed') {
+      const pulse = 1 + Math.sin(t * 22) * 0.08;
+      ctx.save();
+      ctx.strokeStyle = '#ef4444';
+      ctx.fillStyle = 'rgba(239,68,68,0.14)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 125 * pulse, 46 * pulse, 0, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('BOMB ' + Math.max(0, e.bombFuseT || 0).toFixed(1) + 'S', 0, -106, 1.45, '#fde047', 'center');
+    }
+    // #23 Burrower underground dirt mound!
+    if (e.def.burrower && e.burrowState === 'burrowed') {
+      ctx.save();
+      ctx.fillStyle = '#92400e';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, -4, 30 + Math.sin(t * 20) * 4, 12, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('UNDERGROUND!', 0, -34, 1.35, '#fde047', 'center');
+    }
+  }
+
+  // #12 Charge Tier Rings, #14 Stance Aura & #50 Victory Pose Glow around Player
+  function drawPlayerV8Auras(ctx, p, t, ptext) {
+    if (!p) return;
+    if ((p.chargeTier || 0) > 0) {
+      const cols = ['#fde047', '#f97316', '#f43f5e'];
+      const col = cols[Math.min(2, p.chargeTier - 1)];
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5 + p.chargeTier;
+      ctx.beginPath();
+      ctx.ellipse(0, -42, 26 + p.chargeTier * 8 + Math.sin(t * 24) * 3, 44 + p.chargeTier * 6, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+      if (ptext) ptext('CHG LV' + p.chargeTier, 0, -116, 1.45, col, 'center');
+    }
+    if ((p.stanceFlashT || 0) > 0) {
+      ctx.save();
+      ctx.globalAlpha = clamp(p.stanceFlashT * 2, 0, 0.8);
+      ctx.strokeStyle = p.stance === 'power' ? '#f97316' : '#22d3ee';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(0, -40, 38, 52, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (p.grabbedBy && ptext) {
+      ptext('MASH TO ESCAPE! ' + (p.grabEscapeMash || 0) + '/4', 0, -124, 1.65, '#fde047', 'center');
+    }
+  }
+
   R.Sprites = {
     drawFighter,
     drawDinosaur,
@@ -1269,6 +1400,9 @@ window.ROOK = window.ROOK || {};
     drawAnkylo,
     drawFessenden,
     drawMechaTriceratops,
+    drawTurretBoss,
+    drawV8EnemyOverlay,
+    drawPlayerV8Auras,
     drawCivilian,
     drawArmorBar,
     drawStatusOverlays,

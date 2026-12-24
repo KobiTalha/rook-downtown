@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Ultimate CPS-1 Masterpiece Edition (v7.0.0)
+# ROOK: DINO STREETS — Hyper CPS-2 Infinity Edition (v8.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -29,17 +29,15 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v7.0.0 Ultimate CPS-1 Masterpiece Edition)
+## Features (v8.0.0 Hyper CPS-2 Infinity Edition)
 
 | Area | Highlights |
 |---|---|
-| **Deep CPS-1 Combat** | **Dedicated Block & Timed Parry** (`Q` + Guard-Break Meter), **Back Attack** turn-around strikes, **Dash-Cancel** & branching **Light (`J`) / Heavy (`U`)** combo routes, **Hero-Specific Grab Finishers** (Suplex / Piledriver / Flip Throw / Plasma Slam / Dino Chomp) with bowling throws, **Ground-Bounce & OTG** pickup attacks, **Per-Weapon-Class Finishers** (Melee / Gun / Heavy), **Elemental Status Effects** (*Burn*, *Freeze*, *Shock*, *Poison*), **Enemy Super-Armor & Visible Stagger Meter**, **Counter-Hit Bonus + Micro Slow-Mo**, and **Risky Taunt (`T`)** for rapid RAGE gain |
-| **Smarter Enemies & Bosses** | **Enemy AI Director** (surrounds player, retreats when hurt, calls backup, picks up dropped weapons), **Rare Golden & Silver Elites**, **Rival Mirror Boss** (`DARK <HERO>`), **Boss Desperation Phases** (<35% HP arena hazards), **Faction Fights** (dinosaurs vs. thugs), **Priority Summoner & Field Medic** enemies, **Shield Phalanx** formations (flank or jump-attack), and **Interactive Boss-Intro Clash QTE** |
-| **9 Stages, Routes & World** | 9-stage campaign including **Stage 3B: Raptor Chase** (mounted race-fight with obstacles & rival riders), unlockable postgame **Stage 6: Neon Dino Zoo** (`Apex Bio-Rex`), **Mid-Stage Branching Routes** (Upper/Lower forks), **Chain-Reaction Props** (Gas Pumps, Falling Neon Signs, Exploding Crates), **Vertical Elevator Fight** section, **Rescuable Fleeing Civilians** (`+1000` & Life Shards), **Gameplay Weather** (*Rain* slippery ground, *Fog* reduced visibility, *Heat* faster RAGE), and a **Hidden Secret Route + Secret Boss** (*Mecha-Triceratops* behind Stage 1's Secret Vault!) |
-| **5 Heroes & Meta-Progression** | 5 playable heroes including unlockable **CYBER-ROOK** and **5th Hero KAI** (Dino-Tamer with *Raptor Stampede* Super), **Permanent Hero Skill Tree** (spend SP earned per clear), **Charm Loadout** (equip 2 of 8 run perks), **Custom Costume Palette Studio** per hero (`CUSTOM` skin), **Hero-Specific Ending & Epilogue Cards**, **New Game+ (`NG+`)**, **32 Achievements with Rewards**, and **12 Collectible Lore Cards + 10-Entry Dinosaur Codex** |
-| **8 Modes, Photo Mode & Replay** | **ARCADE**, **TIME ATTACK** (with local Best-Time Ghost), **BOSS RUSH**, **BOSS RUSH EX** (6 bosses back-to-back, no healing), **ENDLESS SURVIVAL** (with **Mutator Draft** — pick 1 of 3 between waves), **DAILY RUN**, **RANDOMIZER** (with shareable `?seed=XXXXXX` URLs), and **TRAINING DOJO** — plus **Photo Mode** (pause, hide HUD, 5 filters, 3 frames, save PNG) and **KO Instant Replay** slow-mo cam on boss KOs |
-| **Audio, Visual & Title Polish** | **Hero Voice/Grunt Formant Synth** + combo-reactive **Crowd Ambience**, **8 Stage-Specific Music Tracks** (including *Neon Dino Zoo*), **Scaled Hitstop/Shake & Chromatic Super Flash** (respects Reduced Flash), **Foreground Parallax Silhouettes & Wet-Street Reflections**, **Wave Day-Cycle Palette Shifts**, and **Animated Title Screen** (Logo Slam + live playable Attract-Mode Fight) |
-| **Mobile, UX & Performance** | **Anti-Stacking Spatial Popups**, dedicated **Challenges Hub (`G`)**, **Verified Portrait (`390×844`) & Landscape (`844×390`) Mobile Layouts** with 8-way thumbstick + 6-button action deck (`HIT/JUMP/DASH/SPEC/BLK/HVY`), reliable **Raptor Mount** floating prompts & HUD guide, **Live FPS Counter**, and **Auto Low-End Quality Mode** |
+| **v8 Polish, Strict Popups & Accessibility** | **Strict Non-Overlapping Popups** (max 3 active in 3 guaranteed 48px-spaced pill lanes + priority queue; medals queue until post-fight/calm), **Raptor Mount Range Ring + `"TOO FAR!"` + Tail-Sweep Hitbox Flash**, **Mode Overview Grid** (all 10 modes at once), **Completed Codex (`12/12` Lore + `16/16` Dino)** with every entry named + unlock hint, **Always-Visible Pulsing Start Prompt**, **Verified Portrait (`390×844`) & Landscape (`844×390`) Mobile** with enforced `>=44×44px` touch targets, **Colorblind-Safe High-Contrast Palette**, **Combo Input Buffering (`140ms`) + Key-Remap Conflict Detection**, and **Versioned `ROOK8` Save Code Export/Import** |
+| **CPS-2 Combat Mastery** | **Air Dash & Hero-Variant Double Jump**, **3-Tier Charge Attack** (hold & release `U`/`HVY`), **EX Special** (`U+L`, 50% Rage), **Stance Switch** (`V`: Speed vs. Power stance), **Grab Escape Mash & Combo Breaker** (35 Rage), **Pullable Environmental Weapons** (Signposts & Heavy Pipes), **Lock-On Reticle & Target Switch (`Tab`)**, **Juggle Gravity Scaling & Enemy Air-Tech**, **Perfect-Block Projectile Reflect**, and **Low-HP Finisher Execution (`[E] EXECUTE!`)** — plus v7 Parry, Back Strike, Dash-Cancel, OTG, Elemental Statuses, and Taunt |
+| **8 New Enemies, Boss Parts & Modifiers** | **Sniper** (laser sight telegraph), **Suicide Bomber Dino** (beeping blast radius, throwable!), **Burrower Dino** (underground dirt trail), **Teleport Ninja**, **Brute Grabber** (clinch & throw), **Poison Spitter** (acid pools), **Mimic Crate**, and **Turret Rig MK-II Mini-Boss** (rotating rear weak point) — plus **Boss Elemental Weakness Chart**, **Breakable Boss Parts** with bonus drops, and selectable **Boss Rematch Modifiers** (*Hyper Speed*, *Heavy Armor*, *Minion Swarm*) |
+| **12 Stages, Remixes & World Events** | 12-stage campaign adding **Stage 10: Dino Museum** (night heist + alarm waves), **Stage 11: Sewer Flood** (rising toxic water timer), and **Stage 12: Sky Bridge** (pushing gale wind gusts) — with **3 new BGM tracks (11 total)**, **Stage Select Preview Cards** (best grade, best time, R-O-O-K letters, secrets), **Interactive Stage Switches** (*Crane Drop*, *Gate Trap*, *Sprinkler Valve*), **Checkpoint + Arcade Continue Countdown (`9..0`)**, unlockable **Night & Mirrored Stage Remixes**, mid-stage **Rare NPC Shop Van**, hidden **`R-O-O-K` Letters** (`+1UP`) in every stage, and **Background World Events** (*Dino Stampede*, *Police Chase*, *Fireworks*) |
+| **10 Modes, Mastery, Profile & 3 Save Slots** | **10 Modes** (adding **WEEKLY CHALLENGE** serverless ISO-week seed + reward & **IRONMAN** 1-life `IRON S+` gauntlet), **Hero Mastery Ranks (`1–10`)**, **Weapon Class Mastery (`1–5`)**, **Profile Card** with equippable Titles & Badges + **Shareable PNG Export**, **3 Independent Save Slots**, **40 Achievements**, **Interactive First-Run Tutorial**, **Dojo Frame-Data & Hitbox Viewer (`H`)**, **4 Unlockable Announcer Voice Packs**, and **Victory Poses + Hero Ending Gallery** |
 
 ---
 
@@ -49,16 +47,19 @@ python3 -m http.server 8000
 |---|---|---|---|
 | Move (8-way) / Steer Cadillac / Raptor | `WASD` or Arrow Keys | 8-Way Thumbstick (rim = sprint) | Left Stick / D-Pad |
 | Light Attack / Pick Up / Shoot | `J`, `Z`, or `X` (hold = auto-combo) | `HIT` button (tap or hold!) | `X` / `B` |
-| Heavy Strike / Branch Finisher / OTG | `U` | `HVY` button | `RB` |
-| Block / Timed Parry (Guard Meter) | Hold/Tap `Q` | `BLK` button | `LB` |
-| Jump / Air Kick / Cadillac Hop | `Space` or `K` | `JUMP` button | `A` |
-| Lift / Throw Weapon / Dodge / Mount Raptor | `E` (or `Down + Attack` to throw) | `E/ACT` / `DASH` | `LT` |
-| Desperation Special / Turbo Ram | `L` or `Shift` | `SPEC` button | `Y` |
+| Heavy Strike / Hold 3-Tier Charge / OTG | `U` (tap = Heavy, hold & release = Charge) | `HVY` button (tap or hold!) | `RB` |
+| Block / Timed Parry & Projectile Reflect | Hold/Tap `Q` | `BLK` button | `LB` |
+| Jump / Hero Double Jump / Air Kick | `Space` or `K` (tap again midair = 2× Jump) | `JUMP` button | `A` |
+| Dash / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` | `DASH` button | `RB` / Stick rim |
+| Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
+| Stance Switch (Speed ↔ Power) | `V` | Keyboard `V` / Gamepad `L3` | `L3` |
+| Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
+| Action / Mount / Pull Sign / Shop Van / Execute | `E` | `E` / `DASH` near target | `LT` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |
-| Risky Taunt (+RAGE Boost) | `T` | Tap in Pause / Desktop `T` | `Select` |
-| Title Shortcuts & Pause | `P`/`Esc` Pause · `G` Challenges · `K` Skills · `H` Moves · `B` Achievements · `U` Jukebox · `I` Stats · `O` Settings | `II` pill / Title buttons | `Start` |
+| Risky Taunt (+RAGE Boost) | `T` | Desktop `T` | `Select` |
+| Title Shortcuts & Dojo Hitboxes | `P`/`Esc` Pause · `V` Mode Grid · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | `Start` |
 
-Full combat move list, weapons guide, mounted Raptor controls, and mode breakdowns in [docs/CONTROLS.md](docs/CONTROLS.md).
+Full combat move list, v8 mechanics, weapons guide, mounted Raptor controls, and mode breakdowns in [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ---
 

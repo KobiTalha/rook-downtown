@@ -64,11 +64,13 @@ body {
 
 .btn-landscape {
   flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
   background: linear-gradient(135deg, #f59e0b, #ea580c);
   color: #0b1020;
   border: none;
   border-radius: 7px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-family: inherit;
   font-size: 11px;
   font-weight: 900;
@@ -314,11 +316,12 @@ body.menu-screen .touch-right {
 
 .tmini {
   min-width: 44px;
-  height: 32px;
-  padding: 0 9px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 10px;
   border-radius: 999px;
   border: 1.5px solid rgba(148, 163, 184, 0.55);
-  background: rgba(8, 14, 28, 0.68);
+  background: rgba(8, 14, 28, 0.72);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   color: #e2e8f0;
@@ -608,8 +611,9 @@ body.menu-screen .touch-right {
 
   .tmini {
     min-width: 44px;
-    height: 28px;
-    padding: 0 7px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
     font-size: 10px;
   }
 

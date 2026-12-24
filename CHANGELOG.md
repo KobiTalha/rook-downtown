@@ -1,5 +1,67 @@
 # Changelog
 
+## v8.0.0 — 2026-12-24 (Hyper CPS-2 Infinity Edition — 50 Improvements)
+
+### Fix & Polish First (1–10)
+- **Strict Popup Non-Overlap Fix (#1)**: Enforced hard max 3 active popups on screen in 3 dedicated 48px-spaced pill lanes (`ko` > `combo` > `status` > `damage` priority queue) with dark pill backdrops — verified via busy-fight screenshot QA with zero overlap
+- **Raptor Mount Range Ring, `"TOO FAR!"` Feedback & Tail Hitbox Flash (#2)**: Visual green ground mount ring around wild raptors, out-of-range prompt feedback, and crisp tail-whip hitbox flash on mounted `SPEC`
+- **Mode Overview Grid Screen (#3)**: Dedicated `ALL MODES` (`V` on Title / `M` on Select) 2×5 visual grid showing all 10 game modes simultaneously
+- **Completed Codex (`12/12` Lore + `16/16` Dino) (#4)**: Every entry displays its real name even when locked, paired with an explicit unlock hint and exact counts matching entries shown (with pagination for all 16 Dino Codex entries)
+- **Always-Visible Start Prompt (#5)**: Title/Game Over/Victory start prompts smoothly pulse to minimum `0.48` opacity instead of blinking out
+- **Verified Portrait (`390×844`) & Landscape (`844×390`) Safe-Area + `>=44px` Touch Targets (#6)**: Enforced `>=44×44px` touch targets on all mobile buttons, rotate button, and utility pills (`VOL`/`FULL`/`II`) with zero overlaps
+- **Post-Fight Queued Medal/Achievement Banners (#7)**: Achievement banners queue during active combat and flush only during calm/KO/post-fight/menu moments so they never stack on combat popups
+- **Enemy Health/Stagger Readability + Colorblind-Safe Palette (#8)**: High-contrast dark-backed enemy HP/stagger bars plus Settings **Colorblind-Safe** palette toggle (`R.getUiColor()`)
+- **Combo Input Buffering & Key-Remap Conflict Detection (#9)**: `140ms` combat input buffer for smoother strings plus live keybind clash highlighting (`[!]`) and warning banner in Settings
+- **Versioned Save Data (`SCHEMA_VER = 8`) & Export/Import Save Code (#10)**: Offline copy-paste `ROOK8-<checksum>-<base64>` backup codes with integrity verification
+
+### Combat Depth (11–20)
+- **Air Dash & Hero-Variant Double Jump (#11)**: Midair double jump tailored per hero plus horizontal Air Dash (`Shift` midair)
+- **3-Tier Charge Attack (#12)**: Hold & release Heavy (`U` / mobile `HVY`) across 3 charge tiers with radial aura rings
+- **EX Special (#13)**: Press `U + L` spending 50% Rage for a supercharged Special variant
+- **Stance Switch per Hero (#14)**: Press `V` to swap live between Speed Stance (`SPD`) and Power Stance (`PWR`) with visual aura + HUD badge
+- **Grab Escape Mash & Combo Breaker (#15)**: Mash out of enemy clinches or press `L` while hit (35 Rage) for an invincible Combo Breaker
+- **Pullable Environmental Weapons (#16)**: Rip `STOP` signposts (`env_signpost`) and valve pipes (`env_pipe`) off the street via `E` and swing them
+- **Lock-On Indicator & Target Switch (#17)**: Live `[LOCK]` reticle on nearest enemy with `Tab` target cycling
+- **Juggle Gravity Scaling & Enemy Air-Tech (#18)**: Progressive juggle gravity scaling with enemy midair Air-Tech recovery
+- **Perfect-Block Projectile Reflect (#19)**: Timing a Perfect Parry on enemy shots reflects them right back at the shooter
+- **Low-HP Finisher Prompt & Execution (#20)**: Flashing `[E] EXECUTE!` prompt on `<18%` HP elites & bosses with cinematic execution burst
+
+### Enemies & Bosses (21–30)
+- **Sniper (`sniper`) (#21)**: Visible red laser lock-on telegraph before firing high-velocity rounds
+- **Suicide Bomber Dino (`bomber_dino`) (#22)**: Beeping countdown with visible blast radius ring — grab & throw away before detonation!
+- **Burrower Dino (`burrower`) (#23)**: Dives underground with a moving dirt-trail telegraph before ambushing
+- **Teleport Ninja (`tele_ninja`) (#24)**: Vanishes in smoke and reappears behind the player
+- **Brute Grabber (`brute_grab`) (#25)**: Clinches and hurls the player unless escaped
+- **Poison Spitter (`acid_spitter`) (#26)**: Spits corrosive blobs leaving bubbling ground Acid Pools
+- **Mimic Crate (`mimic`) (#27)**: Disguised as a normal breakable wooden crate until approached or struck
+- **Turret Rig MK-II Mini-Boss (`turret_boss`) (#28)**: Armored war-turret vehicle with a rotating rear weak point
+- **Boss Elemental Weakness Chart & Breakable Boss Parts (#29)**: HUD weakness tag per boss plus breakable part HP bar that shatters for bonus loot & score
+- **Selectable Boss Rematch Modifiers (#30)**: Toggle *Hyper Speed*, *Heavy Armor*, and *Minion Swarm* in Boss Rush / Boss Rush EX
+
+### Stages & World (31–40)
+- **Stage 10 — Dino Museum (#31)**: Night heist with fossil displays, alarm siren waves, dedicated `museum` BGM, and Boss *Fossil Warden*
+- **Stage 11 — Sewer Flood (#32)**: Rising toxic water timer sections, drainable valves, dedicated `sewer` BGM, and Boss *Sludge Rex*
+- **Stage 12 — Sky Bridge (#33)**: High-altitude suspension bridge with pushing gale wind gusts, dedicated `sky` BGM, and Boss *Sky Commander*
+- **Stage Select Preview Cards (#34)**: Live Character Select strip showing Best Grade, Best Time, `R-O-O-K` letters (`x/4`), and Secret status per stage
+- **Interactive Stage Switches (#35)**: Strikeable *Crane Drop*, *Gate Trap*, and *Sprinkler Valve* switches across stages
+- **Checkpoint + Arcade Continue Countdown (`9..0`) (#36)**: Mid-stage checkpoints and classic animated `9..0` Continue countdown screen
+- **Unlockable Stage Remix Variants (#37)**: *Night* and *Mirrored* arena remixes (with auto-mirrored horizontal input!) unlocked after clearing
+- **Mid-Stage Random NPC Shop Van (#38)**: Park-side Rare Shop Van (`E`) offering 3 mid-stage rare items (`1`/`2`/`3` or click)
+- **Hidden `R-O-O-K` Letters in Every Stage (#39)**: Collect all 4 floating golden letters in a stage for `+1UP` (tracked in HUD & Stage Records)
+- **Background World Events (#40)**: Dynamic background *Dino Stampede*, *Police Chase*, and *Fireworks* spectacles during fights
+
+### Heroes, Modes & Meta (41–50)
+- **Hero Mastery Ranks (`1–10`) (#41)**: Per-hero XP & Mastery Ranks granting permanent damage/rage perks and Skill Points
+- **Weapon Mastery Levels (`1–5`) (#42)**: Per-class mastery (`melee`, `gun`, `heavy`, `env`) boosting damage & durability
+- **Profile Card with Titles, Badges & PNG Export (#43)**: Equippable Titles & Badges on a Profile screen (`N`) with one-click shareable PNG export
+- **Three Independent Save Slots (#44)**: Isolated `SLOT 1 / 2 / 3` localStorage partitions (`E` on Title or via Settings) with Load/Clear/Code backup
+- **Weekly Challenge Seed (#45)**: Serverless deterministic ISO-week challenge mode with weekly modifier & `+3 SP` reward
+- **Ironman Mode (#46)**: 1-life, 0-continue full-clear gauntlet awarding the special `IRON S+` grade
+- **Interactive First-Run Tutorial (#47)**: 5-step live bottom-HUD tutorial teaching Move → Attack → Dash → Special → Mount (`Backspace` to skip)
+- **Dojo Frame-Data & Hitbox Viewer (`H`) (#48)**: Toggle live green hurtboxes, red/orange attack hitboxes, and Startup/Active/Recovery frame readout in Dojo
+- **4 Unlockable Announcer Voice Packs (#49)**: Synthesized *Classic CPS-1*, *Hyper Cyber*, *Dino Roar*, and *Retro 8-Bit* announcer calls selectable in Settings
+- **Victory Poses, Idle Animations & Ending Gallery (#50)**: Celebratory stage-clear victory poses, living hero idles, and replayable **Hero Ending Gallery** inside Profile
+
 ## v7.0.0 — 2026-12-24 (Ultimate CPS-1 Masterpiece Edition — 50 Improvements)
 
 ### Combat Depth (1–10)

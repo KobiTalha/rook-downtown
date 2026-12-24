@@ -465,6 +465,273 @@ window.ROOK = window.ROOK || {};
           ]
         }
       ]
+    },
+    {
+      // #31 Stage 10: Dino Museum Night Heist (Alarm Waves + Sniper + Blink Ninja + Turret Mini-Boss!)
+      id: 7,
+      code: 'STAGE 10',
+      title: 'DINO MUSEUM',
+      subtitle: 'NIGHT HEIST · ALARM LASER WAVES',
+      theme: 'museum',
+      mode: 'brawler',
+      music: 'museum',
+      weather: 'none',
+      alarmHeist: true,
+      length: 3650,
+      civilians: [
+        { x: 720, z: 392 },
+        { x: 2050, z: 446 }
+      ],
+      switches: [
+        { type: 'gate', x: 1040, z: 348, label: 'LASER GATE' },
+        { type: 'sprinkler', x: 2260, z: 348, label: 'SPRINKLER' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 520, z: 368 },
+        { letter: 'O', x: 1380, z: 468 },
+        { letter: 'O', x: 2220, z: 372 },
+        { letter: 'K', x: 3060, z: 455 }
+      ],
+      props: [
+        { type: 'pullSign', x: 420, z: 360, drop: null },
+        { type: 'crate', x: 640, z: 445, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'mimicCrate', x: 960, z: 418, drop: { kind: 'item', id: 'gold' } },
+        { type: 'neonSign', x: 1280, z: 346, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'barrel', x: 1680, z: 452, drop: { kind: 'item', id: 'bbq' } },
+        { type: 'pullPipe', x: 2040, z: 366, drop: null },
+        { type: 'chainCrate', x: 2480, z: 438, drop: { kind: 'weapon', id: 'taser' } },
+        { type: 'crate', x: 2980, z: 382, drop: { kind: 'item', id: 'bbq' } }
+      ],
+      mounts: [{ x: 1560, z: 438 }],
+      zones: [
+        {
+          triggerX: 280,
+          lockX: 120,
+          alarm: true,
+          spawns: [
+            { type: 'sniper', side: 'right', z: 380, delay: 0.15 },
+            { type: 'tele_ninja', side: 'right', z: 445, delay: 0.6 },
+            { type: 'raptor', side: 'left', z: 405, delay: 1.3 },
+            { type: 'bomber_dino', side: 'right', z: 430, delay: 2.0 }
+          ]
+        },
+        {
+          triggerX: 1220,
+          lockX: 1020,
+          midBoss: true,
+          alarm: true,
+          spawns: [
+            { type: 'turret_boss', side: 'right', z: 418, delay: 0.25 },
+            { type: 'tele_ninja', side: 'left', z: 380, delay: 1.4 }
+          ]
+        },
+        {
+          triggerX: 2140,
+          lockX: 1940,
+          alarm: true,
+          spawns: [
+            { type: 'sniper', side: 'right', z: 372, delay: 0.1 },
+            { type: 'brute_grab', side: 'right', z: 440, delay: 0.65 },
+            { type: 'bomber_dino', side: 'left', z: 412, delay: 1.4 },
+            { type: 'medic', side: 'right', z: 392, delay: 2.1 }
+          ]
+        },
+        {
+          triggerX: 2920,
+          lockX: 2720,
+          boss: true,
+          spawns: [
+            { type: 'boss_museum', side: 'right', z: 415, delay: 0.45 },
+            { type: 'tele_ninja', side: 'left', z: 380, delay: 4.5 }
+          ]
+        }
+      ]
+    },
+    {
+      // #32 Stage 11: Sewer Flood (Rising Water Timer Sections + Acid Spitter + Burrower!)
+      id: 8,
+      code: 'STAGE 11',
+      title: 'SEWER FLOOD',
+      subtitle: 'TOXIC TUNNELS · RISING WATER SURGE',
+      theme: 'sewer',
+      mode: 'brawler',
+      music: 'sewer',
+      weather: 'fog',
+      floodTimer: true,
+      length: 3650,
+      civilians: [
+        { x: 860, z: 388 },
+        { x: 2240, z: 440 }
+      ],
+      switches: [
+        { type: 'sprinkler', x: 960, z: 350, label: 'DRAIN VALVE' },
+        { type: 'crane', x: 2180, z: 348, label: 'SLUDGE CRANE' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 460, z: 455 },
+        { letter: 'O', x: 1320, z: 368 },
+        { letter: 'O', x: 2180, z: 462 },
+        { letter: 'K', x: 3020, z: 374 }
+      ],
+      traps: [
+        { type: 'mud', x: 1120, z: 425, w: 170 },
+        { type: 'mud', x: 2420, z: 415, w: 170 }
+      ],
+      props: [
+        { type: 'pullPipe', x: 390, z: 362, drop: null },
+        { type: 'flameBarrel', x: 740, z: 448, drop: { kind: 'weapon', id: 'flamethrower' } },
+        { type: 'mimicCrate', x: 1160, z: 390, drop: { kind: 'item', id: 'burger' } },
+        { type: 'crate', x: 1620, z: 455, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'gasPump', x: 2060, z: 382, drop: { kind: 'item', id: 'bbq' } },
+        { type: 'chainCrate', x: 2560, z: 446, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'crate', x: 3040, z: 378, drop: { kind: 'item', id: 'bbq' } }
+      ],
+      mounts: [{ x: 1480, z: 432 }],
+      zones: [
+        {
+          triggerX: 280,
+          lockX: 120,
+          flood: true,
+          spawns: [
+            { type: 'acid_spitter', side: 'right', z: 395, delay: 0.15 },
+            { type: 'burrower', side: 'right', z: 445, delay: 0.7 },
+            { type: 'brute_grab', side: 'left', z: 415, delay: 1.4 }
+          ]
+        },
+        {
+          triggerX: 1180,
+          lockX: 980,
+          flood: true,
+          midBoss: true,
+          spawns: [
+            { type: 'ankylo', side: 'right', z: 425, delay: 0.2 },
+            { type: 'acid_spitter', side: 'left', z: 382, delay: 0.8 },
+            { type: 'bomber_dino', side: 'right', z: 450, delay: 1.5 },
+            { type: 'burrower', side: 'left', z: 412, delay: 2.2 }
+          ]
+        },
+        {
+          triggerX: 2120,
+          lockX: 1920,
+          flood: true,
+          spawns: [
+            { type: 'brute_grab', side: 'right', z: 395, delay: 0.15 },
+            { type: 'acid_spitter', side: 'right', z: 450, delay: 0.6 },
+            { type: 'summoner', side: 'left', z: 378, delay: 1.3 },
+            { type: 'burrower', side: 'right', z: 425, delay: 2.0 }
+          ]
+        },
+        {
+          triggerX: 2920,
+          lockX: 2720,
+          boss: true,
+          spawns: [
+            { type: 'boss_sewer', side: 'right', z: 415, delay: 0.5 },
+            { type: 'acid_spitter', side: 'left', z: 378, delay: 4.8 }
+          ]
+        }
+      ]
+    },
+    {
+      // #33 Stage 12: Sky Bridge Gale (Pushing Wind Gusts + Turret Rig + Aero-Raptor Ace!)
+      id: 9,
+      code: 'STAGE 12',
+      title: 'SKY BRIDGE',
+      subtitle: 'HIGH-ALTITUDE DECK · GALE WIND GUSTS',
+      theme: 'sky',
+      mode: 'brawler',
+      music: 'sky',
+      weather: 'wind',
+      windGusts: true,
+      length: 3750,
+      civilians: [
+        { x: 760, z: 395 },
+        { x: 2180, z: 448 }
+      ],
+      switches: [
+        { type: 'crane', x: 1120, z: 348, label: 'SKY CRANE' },
+        { type: 'gate', x: 2380, z: 348, label: 'WIND BARRIER' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 480, z: 368 },
+        { letter: 'O', x: 1360, z: 465 },
+        { letter: 'O', x: 2320, z: 372 },
+        { letter: 'K', x: 3140, z: 458 }
+      ],
+      props: [
+        { type: 'pullSign', x: 420, z: 362, drop: null },
+        { type: 'neonSign', x: 720, z: 345, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'mimicCrate', x: 1120, z: 442, drop: { kind: 'item', id: 'gold' } },
+        { type: 'gasPump', x: 1620, z: 382, drop: { kind: 'weapon', id: 'bazooka' } },
+        { type: 'pullPipe', x: 1980, z: 366, drop: null },
+        { type: 'chainCrate', x: 2440, z: 448, drop: { kind: 'weapon', id: 'cryo_bomb' } },
+        { type: 'dinoCage', x: 2740, z: 456, drop: null },
+        { type: 'crate', x: 3180, z: 382, drop: { kind: 'item', id: 'bbq' } }
+      ],
+      mounts: [{ x: 1520, z: 438 }],
+      zones: [
+        {
+          triggerX: 280,
+          lockX: 120,
+          spawns: [
+            { type: 'pterodactyl', side: 'right', z: 385, delay: 0.1 },
+            { type: 'sniper', side: 'right', z: 440, delay: 0.5 },
+            { type: 'tele_ninja', side: 'left', z: 405, delay: 1.2 },
+            { type: 'bomber_dino', side: 'right', z: 435, delay: 1.9 }
+          ]
+        },
+        {
+          triggerX: 1220,
+          lockX: 1020,
+          midBoss: true,
+          spawns: [
+            { type: 'turret_boss', side: 'right', z: 418, delay: 0.25 },
+            { type: 'sniper', side: 'left', z: 376, delay: 1.4 },
+            { type: 'pterodactyl', side: 'right', z: 448, delay: 2.2 }
+          ]
+        },
+        {
+          triggerX: 2140,
+          lockX: 1940,
+          spawns: [
+            { type: 'brute_grab', side: 'right', z: 438, delay: 0.15 },
+            { type: 'phalanx', side: 'right', z: 390, delay: 0.6 },
+            { type: 'tele_ninja', side: 'left', z: 415, delay: 1.3 },
+            { type: 'sniper', side: 'right', z: 372, delay: 2.0 }
+          ]
+        },
+        {
+          triggerX: 2980,
+          lockX: 2780,
+          boss: true,
+          spawns: [
+            { type: 'boss_sky', side: 'right', z: 415, delay: 0.5 },
+            { type: 'pterodactyl', side: 'left', z: 378, delay: 4.5 }
+          ]
+        }
+      ]
     }
   ];
+
+  // Auto-populate hidden R-O-O-K letters, switches & pullable env weapons on earlier brawler stages too!
+  const letters = ['R', 'O', 'O', 'K'];
+  R.STAGES.forEach((st, idx) => {
+    if (st.mode !== 'brawler') return;
+    if (!st.rookLetters) {
+      const len = st.length || 3400;
+      st.rookLetters = letters.map((ch, i) => ({
+        letter: ch,
+        x: Math.round(len * (0.16 + i * 0.22)),
+        z: i % 2 === 0 ? 370 : 458
+      }));
+    }
+    if (!st.switches) {
+      const swTypes = ['crane', 'gate', 'sprinkler'];
+      const t0 = swTypes[idx % 3];
+      st.switches = [{ type: t0, x: Math.round((st.length || 3200) * 0.36), z: 348, label: t0.toUpperCase() + ' SWITCH' }];
+    }
+    if (st.props && !st.props.some((p) => p.type === 'pullSign' || p.type === 'pullPipe')) {
+      st.props.push({ type: idx % 2 === 0 ? 'pullSign' : 'pullPipe', x: 520, z: 360, drop: null });
+    }
+  });
 })(window.ROOK);

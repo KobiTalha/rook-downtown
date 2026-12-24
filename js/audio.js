@@ -271,6 +271,96 @@ window.ROOK = window.ROOK || {};
         68, 71, 75, 80, 66, 69, 73, 78, 64, 68, 71, 76, 61, 64, 68, 73,
         59, 63, 66, 71, 61, 64, 68, 73, 61, -1, 68, -1, 73, -1, -1, -1
       ]
+    },
+    // Stage 10: Dino Museum Night Heist (Stealth Synth-Funk Groove)
+    museum: {
+      title: 'DINO MUSEUM HEIST',
+      bpm: 146,
+      style: 'rock',
+      lead: [
+        69, -1, 72, -1, 76, 75, 72, -1, 69, -1, 67, -1, 69, -1, -1, -1,
+        72, -1, 76, -1, 79, 78, 76, -1, 74, -1, 72, -1, 69, -1, -1, -1,
+        81, -1, 79, -1, 76, -1, 74, -1, 72, -1, 74, 76, 79, -1, -1, -1,
+        76, -1, 74, -1, 72, -1, 69, -1, 67, -1, 69, 72, 76, -1, -1, -1
+      ],
+      harmony: [
+        64, -1, -1, -1, 69, -1, -1, -1, 64, -1, 62, -1, 64, -1, -1, -1,
+        67, -1, -1, -1, 72, -1, -1, -1, 69, -1, 67, -1, 64, -1, -1, -1,
+        76, -1, 74, -1, 72, -1, 69, -1, 67, -1, -1, 72, 74, -1, -1, -1,
+        72, -1, 69, -1, 67, -1, 64, -1, 62, -1, 64, 67, 72, -1, -1, -1
+      ],
+      bass: [
+        33, -1, 45, 33, 36, -1, 45, 33, 33, -1, 43, 33, 33, 36, 40, -1,
+        36, -1, 48, 36, 38, -1, 48, 36, 38, -1, 45, 38, 33, -1, 40, -1,
+        41, -1, 53, 41, 40, -1, 52, 40, 38, -1, 50, 38, 36, -1, 48, -1,
+        38, -1, 50, 38, 36, -1, 48, 36, 33, -1, 40, 43, 45, -1, -1, -1
+      ],
+      arp: [
+        57, 60, 64, 69, 57, 60, 64, 69, 55, 59, 62, 67, 57, 60, 64, 69,
+        60, 64, 67, 72, 60, 64, 67, 72, 62, 65, 69, 74, 57, 60, 64, 69,
+        65, 69, 72, 77, 64, 67, 71, 76, 62, 65, 69, 74, 60, 64, 67, 72,
+        62, 65, 69, 74, 60, 64, 67, 72, 57, -1, 64, -1, 69, -1, -1, -1
+      ]
+    },
+    // Stage 11: Sewer Flood (Dark Industrial Bass Pulse)
+    sewer: {
+      title: 'TOXIC SEWER FLOOD',
+      bpm: 142,
+      style: 'jungle',
+      lead: [
+        64, -1, 67, -1, 70, -1, 69, 67, 64, -1, 62, -1, 64, -1, -1, -1,
+        67, -1, 70, -1, 74, -1, 72, 70, 67, -1, 64, -1, 62, -1, -1, -1,
+        76, -1, 74, -1, 72, -1, 70, -1, 69, -1, 67, -1, 64, -1, 67, -1,
+        69, -1, 67, -1, 64, -1, 62, -1, 64, -1, 67, 70, 76, -1, -1, -1
+      ],
+      harmony: [
+        59, -1, 62, -1, 64, -1, 62, -1, 59, -1, 57, -1, 59, -1, -1, -1,
+        62, -1, 64, -1, 67, -1, 64, -1, 62, -1, 59, -1, 57, -1, -1, -1,
+        71, -1, 69, -1, 67, -1, 64, -1, 62, -1, 60, -1, 59, -1, 62, -1,
+        64, -1, 62, -1, 59, -1, 57, -1, 59, -1, 62, 64, 71, -1, -1, -1
+      ],
+      bass: [
+        28, 28, 40, 28, 28, 31, 40, 28, 31, 31, 43, 31, 28, -1, 35, -1,
+        31, 31, 43, 31, 34, 34, 46, 34, 31, 31, 43, 31, 28, -1, 33, -1,
+        36, 36, 48, 36, 34, 34, 46, 34, 33, 33, 45, 33, 31, -1, 35, -1,
+        33, 33, 45, 33, 31, 31, 43, 31, 28, -1, 35, -1, 40, -1, -1, -1
+      ],
+      arp: [
+        52, 55, 59, 64, 52, 55, 59, 64, 55, 58, 62, 67, 52, 55, 59, 64,
+        55, 58, 62, 67, 58, 62, 65, 70, 55, 58, 62, 67, 52, 55, 59, 64,
+        60, 64, 67, 72, 58, 62, 65, 70, 57, 60, 64, 69, 55, 59, 62, 67,
+        57, 60, 64, 69, 55, 59, 62, 67, 52, -1, 59, -1, 64, -1, -1, -1
+      ]
+    },
+    // Stage 12: Sky Bridge Gale (Soaring Heroic CPS-2 Anthem!)
+    sky: {
+      title: 'SKY BRIDGE GALE',
+      bpm: 164,
+      style: 'rock',
+      lead: [
+        76, -1, 79, -1, 83, -1, 88, -1, 86, -1, 83, 81, 79, -1, 76, -1,
+        74, -1, 76, -1, 79, -1, 83, -1, 81, -1, 79, -1, 76, -1, -1, -1,
+        88, -1, 86, -1, 83, -1, 81, -1, 79, -1, 81, 83, 86, -1, 83, -1,
+        81, -1, 79, -1, 76, -1, 74, -1, 76, -1, 79, 83, 88, -1, -1, -1
+      ],
+      harmony: [
+        71, -1, 74, -1, 79, -1, 83, -1, 81, -1, 79, 76, 74, -1, 71, -1,
+        69, -1, 71, -1, 74, -1, 79, -1, 76, -1, 74, -1, 71, -1, -1, -1,
+        83, -1, 81, -1, 79, -1, 76, -1, 74, -1, 76, 79, 81, -1, 79, -1,
+        76, -1, 74, -1, 71, -1, 69, -1, 71, -1, 74, 79, 83, -1, -1, -1
+      ],
+      bass: [
+        40, 40, 52, 40, 40, 40, 52, 40, 43, 43, 55, 43, 45, -1, 40, -1,
+        38, 38, 50, 38, 38, 38, 50, 38, 40, 40, 52, 40, 38, -1, 40, -1,
+        48, 48, 60, 48, 47, 47, 59, 47, 45, 45, 57, 45, 43, -1, 45, -1,
+        40, 40, 52, 40, 38, 38, 50, 38, 43, -1, 47, -1, 52, -1, -1, -1
+      ],
+      arp: [
+        64, 67, 71, 76, 64, 67, 71, 76, 67, 71, 74, 79, 64, 67, 71, 76,
+        62, 66, 69, 74, 62, 66, 69, 74, 64, 67, 71, 76, 62, 66, 69, 74,
+        72, 76, 79, 84, 71, 74, 78, 83, 69, 72, 76, 81, 67, 71, 74, 79,
+        64, 67, 71, 76, 62, 66, 69, 74, 64, -1, 71, -1, 76, -1, -1, -1
+      ]
     }
   };
 
@@ -808,6 +898,112 @@ window.ROOK = window.ROOK || {};
       const t = now();
       tone(110, t, 0.35, 'sine', 0.35, null, null, 32);
       noise(t, 0.28, 0.3, 620, 'lowpass');
+    },
+    // #49 Unlockable Announcer Voice Packs (classic / cyber / dino / retro8)
+    announcerCall(kind) {
+      if (!ac) return;
+      const t = now();
+      const pack = R.VoicePacks ? R.VoicePacks.getSelected() : 'classic';
+      const wave = pack === 'cyber' ? 'square' : pack === 'retro8' ? 'triangle' : 'sawtooth';
+      const basePitch = pack === 'dino' ? 98 : pack === 'cyber' ? 215 : pack === 'retro8' ? 320 : 165;
+      const calls = {
+        ko: [[1.4, 0.14, 1.0], [0.82, 0.28, 0.55]],
+        combo: [[1.0, 0.08, 1.2], [1.28, 0.12, 1.5]],
+        super: [[0.9, 0.12, 1.4], [1.35, 0.16, 1.85], [1.65, 0.22, 1.4]],
+        perfect: [[1.2, 0.09, 1.5], [1.55, 0.18, 1.9]],
+        finish: [[1.1, 0.11, 0.85], [0.95, 0.16, 0.65]],
+        round: [[1.0, 0.1, 1.25], [1.25, 0.14, 1.5]],
+        continue: [[1.1, 0.12, 0.9], [0.9, 0.16, 0.72]]
+      };
+      const seq = calls[kind] || calls.ko;
+      let off = 0;
+      seq.forEach(([m0, dur, m1]) => {
+        const o = ac.createOscillator();
+        const f = ac.createBiquadFilter();
+        const g = ac.createGain();
+        o.type = wave;
+        f.type = 'bandpass';
+        f.Q.value = pack === 'cyber' ? 6.5 : 3.2;
+        o.frequency.setValueAtTime(basePitch * m0, t + off);
+        o.frequency.exponentialRampToValueAtTime(Math.max(45, basePitch * m1), t + off + dur);
+        f.frequency.setValueAtTime(pack === 'dino' ? 520 : 980 * m0, t + off);
+        f.frequency.exponentialRampToValueAtTime(pack === 'dino' ? 240 : 620 * m1, t + off + dur);
+        g.gain.setValueAtTime(0.14, t + off);
+        g.gain.exponentialRampToValueAtTime(0.001, t + off + dur);
+        o.connect(f);
+        f.connect(g);
+        g.connect(sfxGain);
+        o.start(t + off);
+        o.stop(t + off + dur + 0.015);
+        off += dur * 0.88;
+      });
+      if (pack === 'retro8') {
+        tone(basePitch * 2.5, t, 0.18, 'square', 0.08, null, null, basePitch * 3.2);
+      } else if (pack === 'dino') {
+        noise(t, 0.26, 0.18, 520, 'bandpass');
+      }
+    },
+    laserLock() {
+      const t = now();
+      tone(1320, t, 0.09, 'sine', 0.11, null, null, 1760);
+    },
+    bombBeep() {
+      const t = now();
+      tone(1480, t, 0.05, 'square', 0.11);
+    },
+    burrow() {
+      const t = now();
+      noise(t, 0.22, 0.22, 420, 'lowpass');
+      tone(95, t, 0.2, 'sawtooth', 0.14, null, null, 45);
+    },
+    teleport() {
+      const t = now();
+      tone(920, t, 0.12, 'triangle', 0.14, null, null, 280);
+      noise(t, 0.1, 0.14, 3400, 'highpass');
+    },
+    chargeRelease(tier) {
+      const t = now();
+      const lv = Math.max(1, Math.min(3, tier || 1));
+      tone(240 * lv, t, 0.22, 'sawtooth', 0.2, null, null, 880 + lv * 220);
+      noise(t, 0.18, 0.22, 1800, 'bandpass');
+    },
+    exBurst() {
+      const t = now();
+      [330, 440, 659, 880].forEach((f, i) => tone(f, t + i * 0.03, 0.2, 'sawtooth', 0.16, null, null, f * 1.25));
+      noise(t, 0.26, 0.24, 2200, 'bandpass');
+    },
+    stanceSwap(isPower) {
+      const t = now();
+      tone(isPower ? 260 : 520, t, 0.11, 'square', 0.14, null, null, isPower ? 180 : 880);
+    },
+    reflect() {
+      const t = now();
+      tone(1046, t, 0.12, 'triangle', 0.2, null, null, 1860);
+      noise(t, 0.07, 0.16, 4800, 'highpass');
+    },
+    execute() {
+      const t = now();
+      tone(140, t, 0.28, 'sawtooth', 0.28, null, null, 42);
+      [523, 659, 1046].forEach((f, i) => tone(f, t + 0.04 + i * 0.035, 0.18, 'square', 0.14));
+      noise(t, 0.26, 0.3, 1400, 'bandpass');
+    },
+    switchHit() {
+      const t = now();
+      tone(440, t, 0.08, 'square', 0.16, null, null, 720);
+      tone(720, t + 0.07, 0.1, 'triangle', 0.14);
+    },
+    windGust() {
+      const t = now();
+      noise(t, 0.55, 0.14, 780, 'bandpass');
+    },
+    firework() {
+      const t = now();
+      tone(420, t, 0.16, 'sine', 0.09, null, null, 980);
+      noise(t + 0.14, 0.22, 0.16, 2600, 'highpass');
+    },
+    continueTick() {
+      const t = now();
+      tone(587, t, 0.1, 'square', 0.15, null, null, 440);
     }
   };
 })(window.ROOK);

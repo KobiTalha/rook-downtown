@@ -7,7 +7,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '7.0.0';
+  R.VERSION = '8.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -22,10 +22,41 @@ window.ROOK = window.ROOK || {};
     apiKey: ''
   };
 
+  // #44 3 Save Slots (Slot 1 preserves legacy keys seamlessly; Slots 2 & 3 use rook_s2_ / rook_s3_)
+  const GLOBAL_STORE_KEYS = {
+    rook_dino_settings: 1,
+    rook_dino_muted: 1,
+    rook_dino_crt: 1,
+    rook_dino_bgm: 1,
+    rook_dino_sfx: 1,
+    rook_dino_touch: 1,
+    rook_v8_active_slot: 1
+  };
+  let activeSlot = 1;
+  try {
+    const savedSlot = parseInt(window.localStorage.getItem('rook_v8_active_slot') || '1', 10);
+    if (savedSlot >= 1 && savedSlot <= 3) activeSlot = savedSlot;
+  } catch (_) {}
+
+  function slotKey(k) {
+    if (activeSlot === 1 || GLOBAL_STORE_KEYS[k]) return k;
+    return 'rook_s' + activeSlot + '_' + k;
+  }
+
   R.store = {
+    getSlot() {
+      return activeSlot;
+    },
+    setSlot(s) {
+      activeSlot = Math.max(1, Math.min(3, parseInt(s, 10) || 1));
+      try {
+        window.localStorage.setItem('rook_v8_active_slot', String(activeSlot));
+      } catch (_) {}
+      return activeSlot;
+    },
     get(k, fallback) {
       try {
-        const v = window.localStorage.getItem(k);
+        const v = window.localStorage.getItem(slotKey(k));
         return v === null ? fallback : v;
       } catch (_) {
         return fallback;
@@ -33,7 +64,12 @@ window.ROOK = window.ROOK || {};
     },
     set(k, v) {
       try {
-        window.localStorage.setItem(k, String(v));
+        window.localStorage.setItem(slotKey(k), String(v));
+      } catch (_) {}
+    },
+    remove(k) {
+      try {
+        window.localStorage.removeItem(slotKey(k));
       } catch (_) {}
     }
   };
@@ -254,7 +290,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // #20 & #50 Customizable Settings, Touch Scale/Opacity, Quality/FPS & Key Remapping
+  // #8, #9, #20 & #50 Customizable Settings, Colorblind Palette, Quality/FPS & Key Remapping + Conflict Detection
   const DEFAULT_SETTINGS = {
     touchScale: 1.0,
     touchOpacity: 0.88,
@@ -263,6 +299,7 @@ window.ROOK = window.ROOK || {};
     autoCombo: false,
     showFps: false,
     lowQuality: 'auto',
+    colorblind: false,
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',
@@ -299,10 +336,30 @@ window.ROOK = window.ROOK || {};
         cur[key] = val;
         this.save();
       },
+      findKeyConflicts() {
+        const keys = cur.keys || DEFAULT_SETTINGS.keys;
+        const seen = {};
+        const conflicts = {};
+        Object.keys(keys).forEach((act) => {
+          const code = keys[act];
+          if (seen[code]) {
+            conflicts[act] = seen[code];
+            conflicts[seen[code]] = act;
+          } else {
+            seen[code] = act;
+          }
+        });
+        return conflicts;
+      },
       setKey(action, code) {
         if (!cur.keys) cur.keys = Object.assign({}, DEFAULT_SETTINGS.keys);
+        let conflictWith = null;
+        Object.keys(cur.keys).forEach((k) => {
+          if (k !== action && cur.keys[k] === code) conflictWith = k;
+        });
         cur.keys[action] = code;
         this.save();
+        return conflictWith;
       },
       reset() {
         cur = Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
@@ -311,6 +368,43 @@ window.ROOK = window.ROOK || {};
     };
   })();
 
+  // #8 Colorblind-Safe Palette Helper (Okabe-Ito high-contrast palette when Colorblind Mode is ON)
+  R.getUiColor = function (role) {
+    const cb = !!(R.Settings && R.Settings.data && R.Settings.data.colorblind);
+    if (cb) {
+      const map = {
+        hpHigh: '#56b4e9',
+        hpMid: '#e69f00',
+        hpLow: '#d55e00',
+        enemyHp: '#d55e00',
+        enemyHpBg: '#1c1917',
+        stagger: '#f0e442',
+        poison: '#cc79a7',
+        burn: '#e69f00',
+        freeze: '#56b4e9',
+        shock: '#f0e442',
+        danger: '#d55e00',
+        safe: '#009e73'
+      };
+      return map[role] || '#f0e442';
+    }
+    const def = {
+      hpHigh: '#4ade80',
+      hpMid: '#facc15',
+      hpLow: '#ef4444',
+      enemyHp: '#f97316',
+      enemyHpBg: '#27120a',
+      stagger: '#38bdf8',
+      poison: '#4ade80',
+      burn: '#f97316',
+      freeze: '#67e8f9',
+      shock: '#fde047',
+      danger: '#ef4444',
+      safe: '#4ade80'
+    };
+    return def[role] || '#fde047';
+  };
+
   // Difficulty Presets
   R.DIFFICULTIES = [
     { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.7, lives: 5, scoreMult: 0.85, color: '#4ade80' },
@@ -318,16 +412,32 @@ window.ROOK = window.ROOK || {};
     { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
   ];
 
-  // 8 Game Modes (Arcade, Boss Rush, Boss Rush EX, Endless + Mutators, Daily, Time Attack, Randomizer, Dojo)
+  // #3, #45, #46 10 Game Modes (Viewable all at once in the Mode Overview Grid!)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '9 STAGES + SHOP' },
-    { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSS GAUNTLET' },
-    { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '6 BOSSES · NO HEAL' },
-    { id: 'endless', name: 'ENDLESS', desc: 'MUTATOR SURVIVAL' },
-    { id: 'daily', name: 'DAILY RUN', desc: R.Daily.mod.name },
-    { id: 'timeattack', name: 'TIME ATTACK', desc: 'GHOST SPEEDRUN' },
-    { id: 'randomizer', name: 'RANDOMIZER', desc: 'SEEDED CHAOS' },
-    { id: 'dojo', name: 'DOJO MODE', desc: 'FREE PRACTICE' }
+    { id: 'arcade', name: 'ARCADE', desc: '12 STAGES + SHOP', tag: 'STORY', color: '#fde047' },
+    { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
+    { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '6 BOSSES · NO HEAL', tag: 'EXTREME', color: '#ef4444' },
+    { id: 'endless', name: 'ENDLESS', desc: 'MUTATOR SURVIVAL', tag: 'ROGUELITE', color: '#4ade80' },
+    { id: 'daily', name: 'DAILY RUN', desc: R.Daily.mod.name, tag: 'DAILY', color: '#38bdf8' },
+    { id: 'weekly', name: 'WEEKLY RUN', desc: 'WEEKLY SEED + 3 SP', tag: 'WEEKLY', color: '#a855f7' },
+    { id: 'timeattack', name: 'TIME ATTACK', desc: 'GHOST SPEEDRUN', tag: 'SPEED', color: '#22d3ee' },
+    { id: 'randomizer', name: 'RANDOMIZER', desc: 'SEEDED CHAOS', tag: 'SEED', color: '#f472b6' },
+    { id: 'ironman', name: 'IRONMAN', desc: '1 LIFE · NO CONTINUE', tag: 'HARDCORE', color: '#fb7185' },
+    { id: 'dojo', name: 'DOJO MODE', desc: 'HITBOX + FRAME DATA', tag: 'PRACTICE', color: '#94a3b8' }
+  ];
+
+  // #30 Boss Rematch Modifiers (Selectable in Boss Rush / Boss Rush EX!)
+  R.BOSS_MODS = [
+    { id: 'speed', name: 'TURBO BOSS', desc: '+30% BOSS SPEED', scoreMult: 1.25, color: '#38bdf8' },
+    { id: 'armor', name: 'TITAN ARMOR', desc: '+60% STAGGER ARMOR', scoreMult: 1.25, color: '#facc15' },
+    { id: 'minions', name: 'MINION SWARM', desc: 'PERIODIC BACKUP FOES', scoreMult: 1.3, color: '#f43f5e' }
+  ];
+
+  // #37 Stage Remix Variants (Unlocked after clearing game!)
+  R.STAGE_REMIXES = [
+    { id: 'normal', name: 'STANDARD', desc: 'ORIGINAL LIGHTING', color: '#94a3b8' },
+    { id: 'night', name: 'NIGHT REMIX', desc: 'NEON NIGHT + ELITES', color: '#818cf8' },
+    { id: 'mirrored', name: 'MIRRORED', desc: 'FLIPPED ARENA + 1.2X', color: '#f472b6' }
   ];
 
   // Between-Stage Gold Garage Shop Items
@@ -892,6 +1002,32 @@ window.ROOK = window.ROOK || {};
       knockdown: false,
       color: '#06b6d4',
       accent: '#e0f2fe'
+    },
+    // #16 Environmental Weapons (pulled from street signposts & pipes!)
+    env_signpost: {
+      name: 'STOP SIGNPOST',
+      short: 'SIGN',
+      kind: 'melee',
+      wClass: 'env',
+      damage: 36,
+      reach: 108,
+      uses: 8,
+      knockdown: true,
+      color: '#ef4444',
+      accent: '#f8fafc'
+    },
+    env_pipe: {
+      name: 'STEAM PIPE',
+      short: 'STEAM',
+      kind: 'melee',
+      wClass: 'env',
+      elem: 'burn',
+      damage: 34,
+      reach: 100,
+      uses: 9,
+      knockdown: true,
+      color: '#64748b',
+      accent: '#fb923c'
     }
   };
 
@@ -1163,6 +1299,9 @@ window.ROOK = window.ROOK || {};
       gold: 200,
       scale: 1.38,
       boss: true,
+      weakElem: 'shock',
+      partName: 'CLEAVER GUARD',
+      partDrop: 'gold',
       armorMax: 110,
       grabable: false,
       colors: { skin: '#d58c6a', skinShade: '#9e5d40', hair: '#ef4444', shirt: '#1e1b4b', jacketDark: '#0f172a', pants: '#111827', accent: '#f59e0b' }
@@ -1182,6 +1321,9 @@ window.ROOK = window.ROOK || {};
       scale: 1.42,
       boss: true,
       flamer: true,
+      weakElem: 'freeze',
+      partName: 'FLAME TANK',
+      partDrop: 'bbq',
       armorMax: 125,
       grabable: false,
       colors: { skin: '#c48362', skinShade: '#8c5338', hair: '#cbd5e1', shirt: '#334155', jacketDark: '#0f172a', pants: '#1e293b', accent: '#f97316' }
@@ -1201,6 +1343,9 @@ window.ROOK = window.ROOK || {};
       scale: 1.65,
       dino: true,
       boss: true,
+      weakElem: 'shock',
+      partName: 'CYBER JAW',
+      partDrop: 'bazooka',
       armorMax: 145,
       grabable: false,
       colors: { body: '#991b1b', bodyDark: '#631010', belly: '#fca5a5', stripe: '#450a0a', metal: '#64748b', eye: '#22d3ee' }
@@ -1221,6 +1366,9 @@ window.ROOK = window.ROOK || {};
       boss: true,
       mutantBoss: true,
       flamer: true,
+      weakElem: 'freeze',
+      partName: 'SERUM POD',
+      partDrop: 'bbq',
       armorMax: 160,
       grabable: false,
       colors: {
@@ -1254,6 +1402,9 @@ window.ROOK = window.ROOK || {};
       scale: 1.18,
       boss: true,
       rival: true,
+      weakElem: 'poison',
+      partName: 'SHADOW VISOR',
+      partDrop: 'gold',
       armorMax: 120,
       grabable: false,
       colors: { skin: '#94a3b8', skinShade: '#475569', hair: '#f43f5e', shirt: '#090d16', jacketDark: '#020617', pants: '#1e1b4b', accent: '#f43f5e' }
@@ -1274,6 +1425,9 @@ window.ROOK = window.ROOK || {};
       dino: true,
       boss: true,
       apexBoss: true,
+      weakElem: 'shock',
+      partName: 'CRYO CREST',
+      partDrop: 'cryo_bomb',
       armorMax: 180,
       grabable: false,
       colors: { body: '#0f172a', bodyDark: '#020617', belly: '#22d3ee', stripe: '#f43f5e', metal: '#e2e8f0', eye: '#fde047' }
@@ -1294,9 +1448,225 @@ window.ROOK = window.ROOK || {};
       dino: true,
       boss: true,
       secretBoss: true,
+      weakElem: 'burn',
+      partName: 'TRI-HORN CROWN',
+      partDrop: 'gold',
       armorMax: 165,
       grabable: false,
       colors: { body: '#1e3a8a', bodyDark: '#0f172a', belly: '#fde047', stripe: '#38bdf8', metal: '#f59e0b', eye: '#ef4444' }
+    },
+    // #21-28 New v8.0.0 Enemies & Mini-Boss!
+    sniper: {
+      name: 'DEADEYE',
+      role: 'LASER SNIPER',
+      faction: 'syndicate',
+      hp: 76,
+      speed: 112,
+      zSpeed: 90,
+      damage: 22,
+      reach: 520,
+      ranged: true,
+      sniper: true,
+      score: 1200,
+      gold: 75,
+      scale: 1.0,
+      grabable: true,
+      colors: { skin: '#d8a07a', skinShade: '#9e6a47', hair: '#0f172a', shirt: '#1e293b', jacketDark: '#020617', pants: '#334155', accent: '#ef4444' }
+    },
+    bomber_dino: {
+      name: 'BOMB RAPTOR',
+      role: 'SUICIDE BOMBER',
+      faction: 'dino',
+      hp: 74,
+      speed: 196,
+      zSpeed: 124,
+      damage: 28,
+      reach: 86,
+      dino: true,
+      bomberDino: true,
+      score: 1150,
+      gold: 70,
+      scale: 1.04,
+      grabable: true, // CAN BE GRABBED AND THROWN AWAY!
+      colors: { body: '#dc2626', bodyDark: '#7f1d1d', belly: '#fde047', stripe: '#111827', eye: '#ffffff' }
+    },
+    burrower: {
+      name: 'SAND BURROWER',
+      role: 'UNDERGROUND DINO',
+      faction: 'dino',
+      hp: 96,
+      speed: 158,
+      zSpeed: 108,
+      damage: 18,
+      reach: 78,
+      dino: true,
+      burrower: true,
+      score: 1250,
+      gold: 75,
+      scale: 1.08,
+      grabable: false,
+      colors: { body: '#b45309', bodyDark: '#78350f', belly: '#fde68a', stripe: '#451a03', eye: '#facc15' }
+    },
+    tele_ninja: {
+      name: 'BLINK NINJA',
+      role: 'TELEPORT ASSASSIN',
+      faction: 'syndicate',
+      hp: 86,
+      speed: 176,
+      zSpeed: 118,
+      damage: 16,
+      reach: 76,
+      teleNinja: true,
+      hasKnife: true,
+      score: 1350,
+      gold: 85,
+      scale: 1.0,
+      grabable: true,
+      colors: { skin: '#cbd5e1', skinShade: '#64748b', hair: '#0f172a', shirt: '#312e81', jacketDark: '#1e1b4b', pants: '#0f172a', accent: '#c084fc' }
+    },
+    brute_grab: {
+      name: 'TITAN GRABBER',
+      role: 'GRAPPLER BRUTE',
+      faction: 'syndicate',
+      hp: 150,
+      speed: 112,
+      zSpeed: 82,
+      damage: 20,
+      reach: 76,
+      bruteGrab: true,
+      armor: 1,
+      armorMax: 75,
+      score: 1450,
+      gold: 95,
+      scale: 1.26,
+      grabable: false,
+      colors: { skin: '#b47852', skinShade: '#7c4d30', hair: '#facc15', shirt: '#7c2d12', jacketDark: '#431407', pants: '#1f2937', accent: '#fb923c' }
+    },
+    acid_spitter: {
+      name: 'ACID HYDRA',
+      role: 'ACID POOL DINO',
+      faction: 'dino',
+      hp: 105,
+      speed: 136,
+      zSpeed: 96,
+      damage: 15,
+      reach: 340,
+      dino: true,
+      ranged: true,
+      acidPool: true,
+      score: 1300,
+      gold: 80,
+      scale: 1.12,
+      grabable: false,
+      colors: { body: '#166534', bodyDark: '#052e16', belly: '#a3e635', stripe: '#facc15', eye: '#ef4444' }
+    },
+    mimic: {
+      name: 'CRATE MIMIC',
+      role: 'AMBUSH MIMIC',
+      faction: 'dino',
+      hp: 112,
+      speed: 142,
+      zSpeed: 96,
+      damage: 19,
+      reach: 76,
+      dino: true,
+      mimic: true,
+      score: 1400,
+      gold: 110,
+      scale: 1.06,
+      grabable: false,
+      colors: { body: '#92400e', bodyDark: '#451a03', belly: '#f43f5e', stripe: '#fde047', eye: '#ef4444' }
+    },
+    turret_boss: {
+      name: 'TURRET RIG MK-II',
+      role: 'ARMORED MINI-BOSS',
+      faction: 'syndicate',
+      hp: 320,
+      speed: 74,
+      zSpeed: 54,
+      damage: 22,
+      reach: 420,
+      ranged: true,
+      turretBoss: true,
+      boss: false,
+      weakElem: 'shock',
+      partName: 'GUN BARREL',
+      partDrop: 'bazooka',
+      armorMax: 120,
+      score: 4500,
+      gold: 220,
+      scale: 1.48,
+      grabable: false,
+      colors: { body: '#334155', bodyDark: '#0f172a', belly: '#facc15', stripe: '#ef4444', metal: '#94a3b8', eye: '#22d3ee' }
+    },
+    // #31-33 New Stage 10-12 Bosses!
+    boss_museum: {
+      name: 'BONE WARDEN REX',
+      role: 'STAGE 10 MUSEUM BOSS',
+      faction: 'dino',
+      quote: 'WELCOME TO THE NIGHT EXHIBIT — FOREVER!!',
+      hp: 620,
+      speed: 162,
+      zSpeed: 102,
+      damage: 25,
+      reach: 120,
+      score: 18500,
+      gold: 520,
+      scale: 1.68,
+      dino: true,
+      boss: true,
+      weakElem: 'burn',
+      partName: 'FOSSIL SKULL',
+      partDrop: 'gold',
+      armorMax: 165,
+      grabable: false,
+      colors: { body: '#e2e8f0', bodyDark: '#94a3b8', belly: '#fde047', stripe: '#475569', metal: '#f59e0b', eye: '#ef4444' }
+    },
+    boss_sewer: {
+      name: 'SLUDGE HYDRA',
+      role: 'STAGE 11 SEWER BOSS',
+      faction: 'dino',
+      quote: 'DROWN IN THE TOXIC FLOOD!!',
+      hp: 660,
+      speed: 152,
+      zSpeed: 100,
+      damage: 26,
+      reach: 122,
+      score: 20000,
+      gold: 580,
+      scale: 1.7,
+      dino: true,
+      boss: true,
+      acidPool: true,
+      weakElem: 'freeze',
+      partName: 'TOXIC SAC',
+      partDrop: 'bbq',
+      armorMax: 170,
+      grabable: false,
+      colors: { body: '#15803d', bodyDark: '#052e16', belly: '#bef264', stripe: '#a855f7', metal: '#22d3ee', eye: '#fde047' }
+    },
+    boss_sky: {
+      name: 'AERO-RAPTOR ACE',
+      role: 'STAGE 12 SKY BOSS',
+      faction: 'dino',
+      quote: 'NO ONE SURVIVES THE SKY BRIDGE GALE!!',
+      hp: 700,
+      speed: 182,
+      zSpeed: 112,
+      damage: 27,
+      reach: 116,
+      score: 24000,
+      gold: 700,
+      scale: 1.56,
+      dino: true,
+      boss: true,
+      flyer: true,
+      weakElem: 'poison',
+      partName: 'JET WING',
+      partDrop: 'cryo_bomb',
+      armorMax: 175,
+      grabable: false,
+      colors: { body: '#0284c7', bodyDark: '#0c4a6e', belly: '#e0f2fe', stripe: '#f97316', metal: '#fde047', eye: '#f43f5e' }
     }
   };
 

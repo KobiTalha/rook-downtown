@@ -183,7 +183,51 @@ window.ROOK = window.ROOK || {};
     codexTab: 0,
     codexSel: 0,
     achPage: 0,
-    chalSel: 0
+    chalSel: 0,
+
+    // v8.0.0 Hyper CPS-2 Infinity State
+    popupQueue: [],
+    medalQueue: [],
+    bossMods: { speed: false, armor: false, minions: false },
+    stageRemixIdx: 0, // 0=normal, 1=night, 2=mirrored
+    modeGridSel: 0,
+    profileSel: 0,
+    saveSlotSel: 1,
+    saveCodeMsg: '',
+    saveCodeMsgT: 0,
+    endingGalleryIdx: 0,
+    keyConflictMsg: '',
+    keyConflictT: 0,
+    lockTarget: null,
+    acidPools: [],
+    switches: [],
+    rookLetters: [],
+    rookFoundCount: 0,
+    shopVan: null,
+    shopVanOpen: false,
+    shopVanSel: 0,
+    worldEvents: [],
+    worldEventTimer: 7,
+    floodLevel: 0,
+    floodTimer: 0,
+    floodPhase: 'dry',
+    windForce: 0,
+    windTimer: 4.5,
+    windActiveT: 0,
+    alarmTimer: 0,
+    alarmActive: false,
+    checkpointX: 0,
+    continueTimer: 0,
+    continueCount: 9,
+    tutorial: null,
+    dojoHitboxes: false,
+    dojoFrameData: null,
+    finishPrompt: null,
+    executeAnimT: 0,
+    executeTarget: null,
+    victoryPoseT: 0,
+    weeklyActive: false,
+    ironmanActive: false
   };
 
   function getDiff() {
@@ -239,6 +283,7 @@ window.ROOK = window.ROOK || {};
     maniac: 'maniac_clear'
   };
 
+  // #7 Queued Medal/Achievement Banners (never stack on active combat popups!)
   function unlockMedal(id) {
     const mapped = LEGACY_MEDAL_MAP[id] || id;
     let meta = null;
@@ -248,14 +293,23 @@ window.ROOK = window.ROOK || {};
       meta = R.Medals.unlock(mapped);
     }
     if (!meta) return;
-    R.Audio.medal();
-    R.World.medalToasts.push({
+    const toast = {
       name: meta.name,
       desc: meta.reward ? meta.desc + ' (' + meta.reward + ')' : meta.desc,
       color: meta.color || '#fde047',
       t: 0,
-      life: 3.4
-    });
+      life: 3.1
+    };
+    const Wd = R.World;
+    const inBusyFight =
+      Wd.state === 'playing' &&
+      (Wd.popups.length > 0 || Wd.combo > 0 || Wd.enemies.some((e) => e.hp > 0 && !e.def.dummy));
+    if (inBusyFight || Wd.medalToasts.length > 0) {
+      Wd.medalQueue.push(toast);
+    } else {
+      R.Audio.medal();
+      Wd.medalToasts.push(toast);
+    }
   }
 
   function spawnSlash(x, y, facing, radius, color) {
@@ -301,7 +355,7 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     if (Wd.score >= 15000 && R.Unlocks.unlockCyber()) {
       R.Audio.unlock();
-      popup(W / 2, 130, 'CYBER-ROOK UNLOCKED!', '#22d3ee', 3.0);
+      popup(Wd.camX + W / 2, 130, 'CYBER-ROOK UNLOCKED!', '#22d3ee', 2.3, 'ko', 4);
     }
   }
 
@@ -310,7 +364,13 @@ window.ROOK = window.ROOK || {};
     if (getMode().id === 'dojo') return;
     const styleMult = getStyleRank().mult || 1.0;
     const ngMult = Wd.ngPlus ? 1.6 : 1.0;
-    Wd.score += Math.round(pts * getDiff().scoreMult * styleMult * ngMult);
+    const remixMult = Wd.stageRemixIdx === 2 ? 1.2 : Wd.stageRemixIdx === 1 ? 1.15 : 1.0;
+    const bm = Wd.bossMods || {};
+    const bossModMult =
+      (getMode().id === 'bossrush' || getMode().id === 'bossrushex')
+        ? (bm.speed ? 1.25 : 1) * (bm.armor ? 1.25 : 1) * (bm.minions ? 1.3 : 1)
+        : 1.0;
+    Wd.score += Math.round(pts * getDiff().scoreMult * styleMult * ngMult * remixMult * bossModMult);
     if (Wd.score > Wd.hi) {
       Wd.hi = Wd.score;
       R.store.set('rook_dino_hi', Wd.hi);
@@ -324,7 +384,7 @@ window.ROOK = window.ROOK || {};
       }
       Wd.challengeBannerT = 3.5;
       R.Audio.unlock();
-      popup(Wd.camX + W / 2, 165, 'CHALLENGE BEATEN! +2000', '#4ade80', 3.1);
+      popup(Wd.camX + W / 2, 130, 'CHALLENGE BEATEN! +2000', '#4ade80', 2.3, 'ko', 4);
     }
     checkSecretUnlock();
   }
@@ -334,47 +394,135 @@ window.ROOK = window.ROOK || {};
     const mult = R.CharmLoadout && R.CharmLoadout.has('midas') ? 1.4 : 1.0;
     const val = Math.round(amount * mult);
     R.World.gold += val;
-    if (x != null && y != null) popup(x, y, '+' + val + 'G', '#facc15', 1.65);
+    if (x != null && y != null) popup(x, y, '+' + val + 'G', '#facc15', 1.65, 'status', 2);
   }
 
-  // #46 Anti-Stacking Spatial Popup Allocator (never overlaps or clips offscreen!)
-  function popup(x, y, text, color, scale) {
-    const arr = R.World.popups;
-    if (arr.length > 14) arr.shift();
-    const str = String(text);
-    const sc = scale || 2;
-    const estW = Math.max(44, str.length * sc * 5.2);
-    const padX = Math.min(140, estW * 0.52 + 10);
-    const camX = R.World.camX || 0;
-    let px = clamp(x, camX + padX, camX + W - padX);
-    let py = clamp(y, 82, H - 46);
-    for (let tries = 0; tries < 8; tries++) {
-      let clash = false;
-      for (let i = 0; i < arr.length; i++) {
-        const o = arr[i];
-        if (o.t >= o.life * 0.92) continue;
-        const oW = Math.max(44, o.text.length * (o.scale || 2) * 5.2);
-        const minX = (estW + oW) * 0.5 + 8;
-        const minY = Math.max(22, Math.round((sc + (o.scale || 2)) * 5.8 + 8));
-        if (Math.abs(o.x - px) < minX && Math.abs(o.y - py) < minY) {
-          clash = true;
-          py -= minY;
-          px = clamp(px + (tries % 2 === 0 ? 1 : -1) * 18, camX + padX, camX + W - padX);
-          break;
-        }
-      }
-      if (!clash) break;
+  // #1 STRICT Popup Stacking Fix: MAX 3 Popups on screen, Priority Queue, 4 Dedicated Offset Lanes!
+  const MAX_ACTIVE_POPUPS = 3;
+  const POPUP_LANES = {
+    ko: { slotY: 132, prio: 4, life: 0.96, maxScale: 2.3 },
+    combo: { slotY: 178, prio: 3, life: 0.86, maxScale: 2.0 },
+    status: { slotY: 224, prio: 2, life: 0.82, maxScale: 1.8 },
+    damage: { slotY: 268, prio: 1, life: 0.65, maxScale: 1.75 }
+  };
+  const POPUP_SLOT_YS = [132, 178, 224];
+
+  function classifyPopup(str, laneOpt, prioOpt) {
+    if (laneOpt && POPUP_LANES[laneOpt]) {
+      const cfg = POPUP_LANES[laneOpt];
+      return { lane: laneOpt, prio: prioOpt != null ? prioOpt : cfg.prio, cfg };
     }
-    py = clamp(py, 76, H - 42);
-    arr.push({
+    const u = str.toUpperCase();
+    if (/KO|K\.O|EXECUTE|CLASH|PARRY|REFLECT|PART BROKEN|BREAKER|1UP|R-O-O-K|SUPER|STAGGER|GUARD BREAK|UNLOCKED|CHALLENGE|VICTORY/.test(u)) {
+      return { lane: 'ko', prio: prioOpt != null ? prioOpt : 4, cfg: POPUP_LANES.ko };
+    }
+    if (/COMBO|AIR|COUNTER|BOUNCE|OTG|FINISHER|BACK STRIKE|CHARGE|EX |STANCE|TOO FAR|ESCAPED|TECH|CRIT|DASH|CANCEL|SLAM|PUNCH|KICK|TAUNT/.test(u)) {
+      return { lane: 'combo', prio: prioOpt != null ? prioOpt : 3, cfg: POPUP_LANES.combo };
+    }
+    if (/^[+-]?\d+!?$/.test(u.trim())) {
+      return { lane: 'damage', prio: prioOpt != null ? prioOpt : 1, cfg: POPUP_LANES.damage };
+    }
+    return { lane: 'status', prio: prioOpt != null ? prioOpt : 2, cfg: POPUP_LANES.status };
+  }
+
+  function assignPopupSlot(entry) {
+    const arr = R.World.popups;
+    const usedSlots = {};
+    for (let i = 0; i < arr.length; i++) usedSlots[arr[i].slot] = true;
+    const pref = entry.lane === 'ko' ? [0, 1, 2] : entry.lane === 'combo' ? [1, 0, 2] : [2, 1, 0];
+    let slot = pref[0];
+    for (let i = 0; i < pref.length; i++) {
+      if (!usedSlots[pref[i]]) {
+        slot = pref[i];
+        break;
+      }
+    }
+    entry.slot = slot;
+    entry.y = POPUP_SLOT_YS[slot];
+    entry.baseY = entry.y;
+    return entry;
+  }
+
+  function flushPopupQueue() {
+    const Wd = R.World;
+    while (Wd.popups.length < MAX_ACTIVE_POPUPS && Wd.popupQueue.length > 0) {
+      Wd.popupQueue.sort((a, b) => b.prio - a.prio);
+      const next = Wd.popupQueue.shift();
+      const camX = Wd.camX || 0;
+      const padX = next.padX || 120;
+      next.x = clamp(next.x, camX + padX, camX + W - padX);
+      Wd.popups.push(assignPopupSlot(next));
+    }
+  }
+
+  function popup(x, y, text, color, scale, laneOpt, prioOpt) {
+    const Wd = R.World;
+    const arr = Wd.popups;
+    const str = String(text || '').slice(0, 28);
+    if (!str) return;
+    const cls = classifyPopup(str, laneOpt, prioOpt);
+    const sc = Math.min(cls.cfg.maxScale, scale || 2);
+    const estW = Math.max(56, str.length * sc * 5.6 + 18);
+    const padX = Math.min(185, estW * 0.52 + 14);
+    const camX = Wd.camX || 0;
+    const px = clamp(x != null ? x : camX + W / 2, camX + padX, camX + W - padX);
+
+    const entry = {
       x: px,
-      y: py,
+      y: cls.cfg.slotY,
+      baseY: cls.cfg.slotY,
+      slot: 0,
+      lane: cls.lane,
+      prio: cls.prio,
+      padX,
       text: str,
       color: color || '#fde047',
       scale: sc,
       t: 0,
-      life: 0.98
-    });
+      life: cls.cfg.life
+    };
+
+    // Replace existing popup in the same lane cleanly (no two popups ever share a lane!)
+    const sameIdx = arr.findIndex((o) => o.lane === entry.lane);
+    if (sameIdx >= 0) {
+      if (entry.prio >= arr[sameIdx].prio) {
+        entry.slot = arr[sameIdx].slot;
+        entry.y = POPUP_SLOT_YS[entry.slot];
+        entry.baseY = entry.y;
+        arr[sameIdx] = entry;
+      } else if (Wd.popupQueue.length < 6) {
+        Wd.popupQueue.push(entry);
+      }
+      return;
+    }
+
+    if (arr.length < MAX_ACTIVE_POPUPS) {
+      arr.push(assignPopupSlot(entry));
+      return;
+    }
+
+    // Hard cap reached (3 active): evict strictly lower-priority active popup, else queue
+    let lowIdx = -1;
+    let lowPrio = entry.prio;
+    for (let i = 0; i < arr.length; i++) {
+      if (arr[i].prio < lowPrio) {
+        lowPrio = arr[i].prio;
+        lowIdx = i;
+      }
+    }
+    if (lowIdx >= 0) {
+      const displaced = arr[lowIdx];
+      entry.slot = displaced.slot;
+      entry.y = POPUP_SLOT_YS[entry.slot];
+      entry.baseY = entry.y;
+      arr[lowIdx] = entry;
+      if (displaced.prio >= 2 && Wd.popupQueue.length < 5) {
+        displaced.t = 0;
+        Wd.popupQueue.push(displaced);
+      }
+    } else if (entry.prio >= 2 && Wd.popupQueue.length < 5) {
+      Wd.popupQueue.push(entry);
+    }
   }
 
   function burst(x, y, n, colors, speed, life, size, grav, shape) {
@@ -506,6 +654,7 @@ window.ROOK = window.ROOK || {};
   function createPlayer(heroIdx) {
     const hero = R.HEROES[heroIdx] || R.HEROES[0];
     const sk = R.SkillTree ? R.SkillTree.getBonuses(hero.id) : { maxHp: 0, powerMult: 1, rageMult: 1, critAdd: 0, guardAdd: 0 };
+    const hm = R.HeroMastery ? R.HeroMastery.get(hero.id) : { dmgBonus: 0, rageBonus: 0, rank: 1 };
     const bulwark = R.CharmLoadout && R.CharmLoadout.has('bulwark') ? 1.4 : 1.0;
     const maxHp = hero.maxHp + (sk.maxHp || 0);
     const maxGuard = Math.round((100 + (sk.guardAdd || 0)) * bulwark);
@@ -528,13 +677,26 @@ window.ROOK = window.ROOK || {};
       tauntT: 0,
       rage: R.CharmLoadout && R.CharmLoadout.has('fury') ? 50 : 0,
       rageT: 0,
-      rageMult: sk.rageMult || 1.0,
+      rageMult: (sk.rageMult || 1.0) + (hm.rageBonus || 0),
       critAdd: sk.critAdd || 0,
-      powerBonus: sk.powerMult || 1.0,
+      powerBonus: (sk.powerMult || 1.0) + (hm.dmgBonus || 0),
       phoenixLeft: R.CharmLoadout && R.CharmLoadout.has('phoenix') ? 1 : 0,
       carrying: null,
       mountedRaptor: null,
+      mountTailFlashT: 0,
       dodgeWindow: 0,
+      // v8.0.0 Combat Depth Fields
+      stance: 'speed', // 'speed' | 'power' (#14)
+      stanceFlashT: 0,
+      doubleJumpUsed: false, // #11
+      airDashUsed: false, // #11
+      airDashT: 0,
+      chargeT: 0, // #12
+      chargeTier: 0,
+      grabbedBy: null, // #15
+      grabEscapeMash: 0,
+      idleT: 0, // #50
+      inputBuf: { attack: 0, heavy: 0, jump: 0, special: 0, dash: 0 }, // #9
       state: 'idle',
       stateT: 0,
       anim: 0,
@@ -565,21 +727,27 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     if (R.Codex && typeId !== 'dummy') R.Codex.markSeen(typeId);
 
-    // #12 Rare Golden / Silver Elite variants (higher chance in NG+!)
+    // #12 Rare Golden / Silver Elite variants (higher chance in NG+ & Night Remix!)
     let elite = forceElite || null;
     if (!elite && !def.boss && !def.dummy && getMode().id !== 'dojo') {
       const roll = Math.random();
-      const goldChance = Wd.ngPlus ? 0.14 : 0.05;
-      const silverChance = Wd.ngPlus ? 0.24 : 0.09;
+      const nightBoost = Wd.stageRemixIdx === 1 ? 0.08 : 0;
+      const goldChance = (Wd.ngPlus ? 0.14 : 0.05) + nightBoost * 0.4;
+      const silverChance = (Wd.ngPlus ? 0.24 : 0.09) + nightBoost * 0.6;
       if (roll < goldChance) elite = 'gold';
       else if (roll < goldChance + silverChance) elite = 'silver';
     }
 
+    const isRush = getMode().id === 'bossrush' || getMode().id === 'bossrushex';
+    const bm = isRush && Wd.bossMods ? Wd.bossMods : {};
     const ngHp = Wd.ngPlus ? 1.28 : 1.0;
     const eliteHp = elite === 'gold' ? 1.65 : elite === 'silver' ? 1.38 : 1.0;
     const scaledHp = Math.max(20, Math.round(def.hp * diff.enemyHp * (hpScale || 1) * ngHp * eliteHp));
-    const armorMax = def.armorMax || (elite ? 55 : 0);
+    const baseArmor = def.armorMax || (elite ? 55 : 0);
+    const armorMax = def.boss && bm.armor ? Math.round(baseArmor * 1.6) : baseArmor;
     const isFlyer = !!(def.flyer || def.flying);
+    const hasPart = !!(def.partName && (def.boss || def.turretBoss));
+    const partMax = hasPart ? Math.round(scaledHp * 0.36) : 0;
 
     return {
       id: Math.random().toString(36).slice(2, 8),
@@ -598,11 +766,33 @@ window.ROOK = window.ROOK || {};
       maxHp: scaledHp,
       armor: armorMax,
       maxArmor: armorMax,
+      speedMod: def.boss && bm.speed ? 1.3 : 1.0,
       staggerBrokenT: 0,
       parryOpenT: 0,
       postAttackT: 0,
       groundBounce: false,
       otgUsed: false,
+      juggleCount: 0, // #18 Juggle gravity scaling + air-tech
+      // #29 Boss Elemental Weakness & Breakable Part
+      weakElem: def.weakElem || null,
+      partName: hasPart ? def.partName : null,
+      partDrop: hasPart ? def.partDrop || 'gold' : null,
+      partHp: partMax,
+      partMaxHp: partMax,
+      partBroken: false,
+      // #21-28 Specialized v8 Enemy Timers
+      sniperAimT: 0,
+      sniperTargetY: 0,
+      bombFuseT: def.bomberDino ? rand(4.2, 5.8) : 0,
+      bombBeepT: 0.45,
+      bombThrown: false,
+      burrowState: def.burrower ? 'surface' : null,
+      burrowT: def.burrower ? rand(1.4, 2.6) : 0,
+      teleCd: def.teleNinja ? rand(2.2, 3.6) : 0,
+      teleVanishT: 0,
+      mimicHidden: !!def.mimic,
+      turretAngle: 0,
+      minionCd: def.boss && bm.minions ? 6.5 : 0,
       status: { burn: 0, freeze: 0, shock: 0, poison: 0 },
       statusTickT: 0,
       heldWeapon: null,
@@ -698,6 +888,26 @@ window.ROOK = window.ROOK || {};
     Wd.projectiles = [];
     Wd.particles = [];
     Wd.popups = [];
+    Wd.popupQueue = [];
+    Wd.acidPools = [];
+    Wd.switches = [];
+    Wd.rookLetters = [];
+    Wd.rookFoundCount = 0;
+    Wd.shopVan = null;
+    Wd.shopVanOpen = false;
+    Wd.worldEvents = [];
+    Wd.worldEventTimer = rand(6, 11);
+    Wd.floodLevel = 0;
+    Wd.floodTimer = 8;
+    Wd.floodPhase = 'dry';
+    Wd.windForce = 0;
+    Wd.windTimer = 4.5;
+    Wd.windActiveT = 0;
+    Wd.alarmTimer = 7.5;
+    Wd.alarmActive = false;
+    Wd.lockTarget = null;
+    Wd.finishPrompt = null;
+    Wd.checkpointX = 0;
     Wd.slashes = [];
     Wd.cracks = [];
     Wd.shockwaves = [];
@@ -757,9 +967,9 @@ window.ROOK = window.ROOK || {};
     resetArenaEntities();
     Wd.lockMaxX = st.length;
 
-    // #25 Weather with Gameplay Effects (Rain=slippery, Fog=visibility, Heat=faster RAGE)
+    // #25 Weather with Gameplay Effects (Rain=slippery, Fog=visibility, Heat=faster RAGE, Wind=gusts)
     if (isRand && rng) {
-      const weathers = [null, 'rain', 'fog', 'heat'];
+      const weathers = [null, 'rain', 'fog', 'heat', 'wind'];
       Wd.weather = weathers[Math.floor(rng() * weathers.length)];
     } else {
       Wd.weather = st.weather || null;
@@ -779,6 +989,7 @@ window.ROOK = window.ROOK || {};
       p.state = 'idle';
       p.stateT = 0;
       p.grabTarget = null;
+      p.grabbedBy = null;
       p.carrying = null;
       p.mountedRaptor = null;
       p.blocking = false;
@@ -800,13 +1011,19 @@ window.ROOK = window.ROOK || {};
     }
 
     const wKeys = Object.keys(R.WEAPONS);
-    Wd.props = (st.props || []).map((pr) => {
+    Wd.props = [];
+    (st.props || []).forEach((pr) => {
+      // #27 Disguised Mimic Crates spawn as hidden mimic enemies!
+      if (pr.type === 'mimicCrate') {
+        Wd.enemies.push(createEnemy('mimic', pr.x, pr.z, 1));
+        return;
+      }
       let drop = pr.drop;
       if (isRand && rng && drop && drop.kind === 'weapon') {
         drop = { kind: 'weapon', id: wKeys[Math.floor(rng() * wKeys.length)] };
       }
       const maxHp = pr.type === 'parkedCar' ? 6 : pr.type === 'secretVault' ? 4 : 2;
-      return {
+      Wd.props.push({
         type: pr.type,
         x: pr.x,
         z: pr.z,
@@ -814,10 +1031,42 @@ window.ROOK = window.ROOK || {};
         maxHp,
         wobble: 0,
         drop
-      };
+      });
     });
 
-    Wd.mounts = (st.mounts || []).map((m) => ({ x: m.x, z: m.z }));
+    Wd.mounts = (st.mounts || []).map((m) => ({ x: m.x, z: m.z, tooFarT: 0 }));
+
+    // #35 Interactive Stage Switches
+    Wd.switches = (st.switches || []).map((sw) => ({
+      type: sw.type,
+      x: sw.x,
+      z: sw.z,
+      label: sw.label || 'SWITCH',
+      cd: 0,
+      activeT: 0
+    }));
+
+    // #39 Hidden R-O-O-K Letters per Stage
+    Wd.rookLetters = (st.rookLetters || []).map((rl, i) => ({
+      idx: i,
+      letter: rl.letter,
+      x: rl.x,
+      z: rl.z,
+      found: false
+    }));
+    Wd.rookFoundCount = 0;
+
+    // #38 Random Mid-Stage NPC Shop Van Trigger
+    if (st.mode === 'brawler' && (st.length || 0) >= 2400 && Math.random() < 0.72) {
+      Wd.shopVan = {
+        x: Math.round((st.length || 3200) * 0.56),
+        z: 342,
+        arrived: false,
+        leaving: false,
+        leaveX: 0,
+        honked: false
+      };
+    }
 
     // #24 Rescuable Fleeing Civilians
     Wd.civilians = (st.civilians || []).map((c, i) => ({
@@ -852,13 +1101,15 @@ window.ROOK = window.ROOK || {};
       Wd.tunnelSign = { cd: 7.5, warnT: 0, sweepT: 0, hitDone: false };
     }
 
-    const randFoes = ['punk', 'knifer', 'brawler', 'gunner', 'grenadier', 'shielder', 'phalanx', 'summoner', 'medic', 'raptor', 'spitter', 'pterodactyl', 'ankylo'];
+    const randFoes = ['punk', 'knifer', 'brawler', 'gunner', 'grenadier', 'shielder', 'phalanx', 'summoner', 'medic', 'raptor', 'spitter', 'pterodactyl', 'ankylo', 'sniper', 'bomber_dino', 'burrower', 'tele_ninja', 'brute_grab', 'acid_spitter'];
     Wd.stageZones = (st.zones || []).map((z) => ({
       triggerX: z.triggerX,
       lockX: z.lockX,
       boss: !!z.boss,
       midBoss: !!z.midBoss,
       elevator: !!z.elevator,
+      alarm: !!z.alarm,
+      flood: !!z.flood,
       branchSpawns: z.branchSpawns || null,
       triggered: false,
       cleared: false,
@@ -1157,13 +1408,24 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const diff = getDiff();
     const mode = getMode();
-    Wd.dailyMod = mode.id === 'daily' && R.Daily ? R.Daily.mod : null;
-    Wd.heroIdx = mode.id === 'daily' && R.Daily ? R.Daily.heroIdx : heroIdx;
+    Wd.weeklyActive = mode.id === 'weekly';
+    Wd.ironmanActive = mode.id === 'ironman';
+    if (mode.id === 'weekly' && R.Weekly) {
+      Wd.dailyMod = R.Weekly.mod;
+      Wd.heroIdx = R.Weekly.heroIdx;
+      if (R.Weekly.mod.mirror) Wd.stageRemixIdx = 2;
+    } else if (mode.id === 'daily' && R.Daily) {
+      Wd.dailyMod = R.Daily.mod;
+      Wd.heroIdx = R.Daily.heroIdx;
+    } else {
+      Wd.dailyMod = null;
+      Wd.heroIdx = heroIdx;
+    }
     Wd.score = 0;
     Wd.gold = 80;
     Wd.scoreSubmitted = false;
-    Wd.lives = mode.id === 'dojo' ? 99 : mode.id === 'bossrushex' ? 1 : diff.lives;
-    Wd.continues = mode.id === 'arcade' || mode.id === 'randomizer' ? 2 : 0;
+    Wd.lives = mode.id === 'dojo' ? 99 : mode.id === 'ironman' || mode.id === 'bossrushex' ? 1 : mode.id === 'weekly' && R.Weekly && R.Weekly.mod.id === 'weekly_iron' ? 2 : diff.lives;
+    Wd.continues = mode.id === 'ironman' ? 0 : mode.id === 'arcade' || mode.id === 'randomizer' || mode.id === 'weekly' ? 2 : 0;
     Wd.combo = 0;
     Wd.comboTimer = 0;
     Wd.maxCombo = 0;
@@ -1177,8 +1439,16 @@ window.ROOK = window.ROOK || {};
     Wd.lastMoveTag = '';
     Wd.rushTimer = 0;
     Wd.endlessWave = 1;
+    Wd.victoryPoseT = 0;
     Wd.player = createPlayer(Wd.heroIdx);
     if (R.Stats && mode.id !== 'dojo') R.Stats.recordRun(Wd.player.hero.name);
+
+    // #47 Interactive First-Run Tutorial (activates automatically on first Arcade run!)
+    if (mode.id === 'arcade' && R.TutorialState && !R.TutorialState.isDone()) {
+      Wd.tutorial = { step: 0, done: [false, false, false, false, false], stepT: 0, finished: false };
+    } else {
+      Wd.tutorial = null;
+    }
 
     if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
       spawnBossRushRound(0);
@@ -1298,7 +1568,10 @@ window.ROOK = window.ROOK || {};
   function playerDamageMult(p) {
     const dailyDmg = R.World.dailyMod && R.World.dailyMod.dmgMult ? R.World.dailyMod.dmgMult : 1.0;
     const charmDmg = R.CharmLoadout && R.CharmLoadout.has('viper') ? 1.15 : 1.0;
-    return p.hero.power * p.powerBonus * charmDmg * (p.rageT > 0 ? 1.75 : 1.0) * dailyDmg;
+    const stanceDmg = p.stance === 'power' ? 1.25 : 1.0;
+    const wClass = p.weapon && R.WEAPONS[p.weapon.id] ? R.WEAPONS[p.weapon.id].wClass : null;
+    const wMast = wClass && R.WeaponMastery ? R.WeaponMastery.get(wClass).dmgMult : 1.0;
+    return p.hero.power * p.powerBonus * charmDmg * stanceDmg * wMast * (p.rageT > 0 ? 1.75 : 1.0) * dailyDmg;
   }
 
   function applyStatusToEnemy(e, elem) {
@@ -1419,6 +1692,33 @@ window.ROOK = window.ROOK || {};
     const o = opts || {};
     const p = Wd.player;
 
+    // #27 Disguised Mimic wakes up immediately on hit!
+    if (e.mimicHidden) {
+      e.mimicHidden = false;
+      popup(e.x, e.z - 110, 'MIMIC AMBUSH!!', '#f43f5e', 2.2, 'status', 3);
+      R.Audio.roar();
+    }
+
+    // #28 Turret Mini-Boss rotating weak-point multiplier!
+    let turretMult = 1.0;
+    if (e.def.turretBoss && !o.fromEnemy) {
+      const weakDir = Math.cos(e.turretAngle || 0) >= 0 ? -1 : 1; // opposite barrel direction
+      const hitFromSide = p ? Math.sign(p.x - e.x) : 1;
+      if (hitFromSide === weakDir || e.staggerBrokenT > 0) {
+        turretMult = 1.85;
+        popup(e.x, e.z - 112, 'WEAK CORE 2X!', '#fde047', 2.0, 'combo', 3);
+      } else {
+        turretMult = 0.5;
+      }
+    }
+
+    // #29 Boss Elemental Weakness (1.5x bonus damage!)
+    let weakMult = 1.0;
+    if (o.elem && e.weakElem && o.elem === e.weakElem) {
+      weakMult = 1.5;
+      popup(e.x, e.z - 122, 'WEAK! ' + o.elem.toUpperCase() + ' 1.5X', '#22d3ee', 2.1, 'status', 3);
+    }
+
     // #9 Counter-Hit Detection (hitting enemy mid-telegraph or whiff recovery!)
     const isCounter = !o.fromEnemy && (e.state === 'telegraph' || e.postAttackT > 0 || e.parryOpenT > 0);
     // #7 Frozen enemies take +25% shatter damage!
@@ -1427,17 +1727,52 @@ window.ROOK = window.ROOK || {};
     const openMult = e.staggerBrokenT > 0 || e.parryOpenT > 0 ? 1.45 : 1.0;
     const counterMult = isCounter ? 1.4 : 1.0;
 
-    // Air Juggle Detection!
+    // Air Juggle Detection + #18 Juggle Gravity Scaling & Air-Tech Recovery!
     const wasAirborne = e.y > 14 && !(e.def.flyer || e.def.flying);
+    if (wasAirborne) e.juggleCount = (e.juggleCount || 0) + 1;
     const critChance = (o.critChance != null ? o.critChance : 0.1) + (p ? p.critAdd || 0 : 0);
     const isCrit = !!o.forceCrit || wasAirborne || Math.random() < critChance;
-    const finalDmg = Math.max(1, Math.round(dmg * (isCrit ? 1.5 : 1.0) * counterMult * freezeMult * openMult));
+    const finalDmg = Math.max(
+      1,
+      Math.round(dmg * (isCrit ? 1.5 : 1.0) * counterMult * freezeMult * openMult * weakMult * turretMult)
+    );
 
     e.hp -= finalDmg;
     e.flash = 0.14;
     Wd.lastHitEnemy = e;
     Wd.lastHitTimer = 3.5;
-    if (!o.fromEnemy) registerCombo();
+    if (!o.fromEnemy) {
+      registerCombo();
+      if (Wd.combo === 10 && R.Audio.announcerCall) R.Audio.announcerCall('combo');
+      // #42 Weapon Mastery XP per weapon class!
+      if (p && p.weapon && R.WEAPONS[p.weapon.id] && R.WeaponMastery) {
+        R.WeaponMastery.addHit(R.WEAPONS[p.weapon.id].wClass || 'melee', 1);
+      }
+      // #48 Update Dojo Frame-Data last-hit damage
+      if (Wd.dojoFrameData) Wd.dojoFrameData.dmg = finalDmg;
+    }
+
+    // #29 Breakable Boss Parts (drops bonus item + gold + achievement!)
+    if (e.partName && !e.partBroken && e.partHp > 0 && !o.fromEnemy) {
+      const partHit = o.heavy || isCrit || o.elem ? finalDmg * 1.25 : finalDmg * 0.7;
+      e.partHp = Math.max(0, e.partHp - partHit);
+      if (e.partHp <= 0) {
+        e.partBroken = true;
+        e.stunT = Math.max(e.stunT || 0, 1.35);
+        R.Audio.guardBreak();
+        setShake(13);
+        setFlash(0.22);
+        burst(e.x, e.z - e.y - 68, 28, ['#fde047', '#f97316', '#ffffff', '#38bdf8'], 320, 0.7, 6);
+        addScore(1800);
+        addGold(120, e.x, e.z - 84);
+        unlockMedal('part_breaker');
+        const dropObj = R.WEAPONS[e.partDrop]
+          ? { kind: 'weapon', id: e.partDrop }
+          : { kind: 'item', id: e.partDrop || 'gold' };
+        spawnPickup(e.x + rand(-24, 24), e.z + 10, dropObj);
+        popup(e.x, e.z - e.y - 135, 'PART BROKEN! ' + e.partName, '#fde047', 2.3, 'ko', 4);
+      }
+    }
 
     if (getMode().id === 'dojo') {
       Wd.dojoDmg += finalDmg;
@@ -1457,7 +1792,7 @@ window.ROOK = window.ROOK || {};
         setShake(10);
         unlockMedal('armor_break');
         addStyle(30, 'armorbreak');
-        popup(e.x, e.z - e.y - 134, 'GUARD BROKEN!!', '#facc15', 2.4);
+        popup(e.x, e.z - e.y - 134, 'STAGGER BREAK!!', '#facc15', 2.3, 'ko', 4);
       }
     }
 
@@ -1465,16 +1800,17 @@ window.ROOK = window.ROOK || {};
       Wd.counterSlowT = Math.max(Wd.counterSlowT, 0.17);
       unlockMedal('counter_hit');
       addStyle(24, 'counter');
-      popup(e.x, e.z - e.y - 126, 'COUNTER HIT! ' + finalDmg, '#fde047', 2.35);
+      popup(e.x, e.z - e.y - 126, 'COUNTER HIT! ' + finalDmg, '#fde047', 2.0, 'combo', 3);
     } else if (wasAirborne) {
       R.Audio.juggleHit();
       addStyle(20, 'juggle');
-      popup(e.x, e.z - e.y - 112, 'AIR COMBO! ' + finalDmg, '#38bdf8', 2.2);
+      popup(e.x, e.z - e.y - 112, 'AIR COMBO! ' + finalDmg, '#38bdf8', 1.95, 'combo', 3);
     } else if (isCrit) {
       addStyle(18, o.styleTag || 'crit');
-      popup(e.x, e.z - e.y - 102, 'CRIT! ' + finalDmg, '#f43f5e', 2.3);
+      popup(e.x, e.z - e.y - 102, 'CRIT! ' + finalDmg, '#f43f5e', 1.95, 'combo', 3);
     } else {
       addStyle(11, o.styleTag || 'hit');
+      popup(e.x, e.z - e.y - 92, String(finalDmg), '#ffffff', 1.7, 'damage', 1);
     }
 
     // #7 Elemental Status Effects (burn, freeze, shock, poison)
@@ -1500,10 +1836,16 @@ window.ROOK = window.ROOK || {};
       e.vy = Math.max(knockUp || 380, 320);
       Wd.kos++;
       if (R.Stats && getMode().id !== 'dojo') R.Stats.recordKO();
+      // #41 Hero Mastery XP on every KO!
+      if (p && R.HeroMastery && getMode().id !== 'dojo') {
+        const res = R.HeroMastery.addXp(p.hero.id, e.def.boss ? 120 : e.elite ? 45 : 18);
+        if (res && res.rankedUp) {
+          popup(p.x, p.z - 125, p.hero.name + ' MASTERY RK ' + res.rank + '!', '#22d3ee', 2.2, 'ko', 4);
+        }
+      }
       if (Wd.kos >= 15) unlockMedal('first_blood');
       if (o.styleTag === 'backAttack') unlockMedal('back_strike');
       if (e.def.priority) unlockMedal('priority_ko');
-      // #36 Vampire Fists Mutator: heal +3 HP per KO!
       if (p && Wd.activeMutators.indexOf('vampire') >= 0) {
         p.hp = clamp(p.hp + 3, 1, p.maxHp);
       }
@@ -1515,22 +1857,22 @@ window.ROOK = window.ROOK || {};
       addGold(gold, e.x, e.z - 68);
       if (e.elite) {
         unlockMedal('elite_hunter');
-        popup(e.x, e.z - e.y - 115, e.elite.toUpperCase() + ' ELITE KO! +' + pts, e.elite === 'gold' ? '#fde047' : '#e2e8f0', 2.5);
+        popup(e.x, e.z - e.y - 115, e.elite.toUpperCase() + ' ELITE KO!', e.elite === 'gold' ? '#fde047' : '#e2e8f0', 2.2, 'ko', 4);
         if (e.elite === 'gold') spawnPickup(e.x, e.z, { kind: 'item', id: 'lore' });
       } else {
-        popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS KO!' : 'KO! +' + pts, '#fde047', e.def.boss ? 3.5 : 2);
+        popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS K.O.!!' : 'KO! +' + pts, '#fde047', e.def.boss ? 2.3 : 1.9, 'ko', 4);
       }
 
       if (e.def.boss) {
         Wd.koSlowMoT = 0.95;
         Wd.koBannerT = 1.65;
         R.Audio.koSlowMo();
+        if (R.Audio.announcerCall) R.Audio.announcerCall('ko');
         if (R.Audio.crowdCheer) R.Audio.crowdCheer(1.8);
         unlockMedal('bosskill');
         if (e.type === 'boss_rival') unlockMedal('rival_slayer');
         if (getDiff().id === 'maniac') unlockMedal('maniac');
         spawnCrack(e.x, e.z, 48);
-        // #40 Trigger KO Instant Replay from ring buffer!
         if (Wd.replayBuf.length >= 10 && getMode().id !== 'dojo') {
           Wd.replayPlay = {
             frames: Wd.replayBuf.slice(),
@@ -1562,7 +1904,7 @@ window.ROOK = window.ROOK || {};
     if (!knockdown && !wasAirborne && !justBrokeArmor && !isCounter && e.armor > 0 && e.staggerBrokenT <= 0 && !e.def.dummy) {
       if (e.armorHits > 0 || (e.def.boss && Math.random() < 0.65)) {
         if (e.armorHits > 0) e.armorHits--;
-        popup(e.x, e.z - 90, 'ARMOR!', '#94a3b8', 1.6);
+        popup(e.x, e.z - 90, 'ARMOR!', '#94a3b8', 1.6, 'status', 2);
         return;
       }
     }
@@ -1572,11 +1914,25 @@ window.ROOK = window.ROOK || {};
       e.otgUsed = false;
     }
 
+    // #18 Juggle Gravity Scaling + Enemy Air-Tech Recovery after 4+ juggle hits!
+    if (wasAirborne && e.juggleCount >= 4 && !e.def.dummy && Math.random() < 0.55) {
+      e.state = 'approach';
+      e.stateT = 0.35;
+      e.vx = -e.facing * 240;
+      e.vy = 260;
+      e.juggleCount = 0;
+      e.flash = 0.22;
+      burst(e.x, e.z - e.y - 40, 12, ['#ffffff', '#38bdf8'], 200, 0.3, 4);
+      popup(e.x, e.z - e.y - 110, 'AIR TECH!', '#e0f2fe', 1.9, 'combo', 3);
+      return;
+    }
+
     if (knockdown || wasAirborne || justBrokeArmor) {
       e.state = 'down';
       e.stateT = e.def.boss ? 0.6 : 0.9;
       e.vx = knockX || (p ? p.facing * 260 : 260);
-      e.vy = wasAirborne ? Math.max(knockUp || 310, 310) : (knockUp || 340);
+      const jugScale = Math.max(0.5, 1 - (e.juggleCount || 0) * 0.14);
+      e.vy = wasAirborne ? Math.round(Math.max(knockUp || 310, 310) * jugScale) : (knockUp || 340);
       e.otgUsed = false;
     } else if (!e.def.boss || e.staggerBrokenT > 0 || Math.random() < 0.5) {
       e.state = 'hurt';
@@ -1804,6 +2160,17 @@ window.ROOK = window.ROOK || {};
   }
 
   function triggerGameOver() {
+    const Wd = R.World;
+    // #36 Arcade Continue Countdown (9..0) when player still has continues!
+    if (Wd.continues > 0 && !Wd.ironmanActive && getMode().id !== 'dojo') {
+      Wd.state = 'continueCountdown';
+      Wd.continueCount = 9;
+      Wd.continueTimer = 1.0;
+      R.Audio.stopMusic();
+      if (R.Audio.announcerCall) R.Audio.announcerCall('continue');
+      R.Audio.continueTick();
+      return;
+    }
     enterEndFlow('gameover');
   }
 
@@ -1878,12 +2245,17 @@ window.ROOK = window.ROOK || {};
     return false;
   }
 
-  function tryMountRaptor(p) {
+  // #2 Raptor Mount with Range Ring + "TOO FAR!" feedback!
+  function tryMountRaptor(p, explicitPress) {
     const Wd = R.World;
     if (p.mountedRaptor || p.carrying || p.y > 0) return false;
+    let nearest = null;
+    let bestD = 9999;
     for (let i = 0; i < Wd.mounts.length; i++) {
       const m = Wd.mounts[i];
-      if (Math.abs(m.x - p.x) < 62 && Math.abs(m.z - p.z) < 40) {
+      const dx = Math.abs(m.x - p.x);
+      const dz = Math.abs(m.z - p.z);
+      if (dx < 68 && dz < 44) {
         Wd.mounts.splice(i, 1);
         p.mountedRaptor = { hp: 3, maxHp: 3 };
         p.weapon = null;
@@ -1891,12 +2263,171 @@ window.ROOK = window.ROOK || {};
         p.invuln = Math.max(p.invuln, 0.7);
         R.Audio.roar();
         unlockMedal('dinorider');
+        if (Wd.tutorial && Wd.tutorial.step === 4) Wd.tutorial.done[4] = true;
         burst(p.x, p.z - 40, 18, ['#4ade80', '#fde047', '#ffffff'], 230, 0.4, 5);
-        popup(p.x, p.z - 122, 'RAPTOR MOUNT!', '#4ade80', 2.7);
+        popup(p.x, p.z - 122, 'RAPTOR MOUNT!', '#4ade80', 2.2, 'ko', 4);
+        return true;
+      }
+      const d = Math.hypot(dx, dz);
+      if (d < bestD) {
+        bestD = d;
+        nearest = m;
+      }
+    }
+    if (explicitPress && nearest && bestD < 250) {
+      nearest.tooFarT = 0.85;
+      R.Audio.hurt();
+      popup(nearest.x, nearest.z - 98, 'TOO FAR! MOVE CLOSER!', '#facc15', 1.9, 'combo', 3);
+      return true;
+    }
+    return false;
+  }
+
+  // #16 Environmental Weapons: Rip street signposts & steam pipes out of the ground!
+  function tryPullEnvWeapon(p) {
+    const Wd = R.World;
+    if (p.carrying || p.mountedRaptor || p.y > 0) return false;
+    for (let i = 0; i < Wd.props.length; i++) {
+      const pr = Wd.props[i];
+      if (pr.type !== 'pullSign' && pr.type !== 'pullPipe') continue;
+      if (Math.abs(pr.x - p.x) < 68 && Math.abs(pr.z - p.z) < 44) {
+        const wId = pr.type === 'pullSign' ? 'env_signpost' : 'env_pipe';
+        const wp = R.WEAPONS[wId];
+        const durBonus = R.WeaponMastery ? R.WeaponMastery.get('env').durBonus : 0;
+        p.weapon = { id: wId, uses: (wp ? wp.uses : 8) + durBonus };
+        Wd.props.splice(i, 1);
+        R.Audio.lift();
+        burst(pr.x, pr.z - 20, 14, ['#94a3b8', '#fde047', '#ffffff'], 210, 0.4, 4);
+        popup(p.x, p.z - 110, 'RIPPED ' + (wp ? wp.short : 'PIPE') + '!', '#4ade80', 2.0, 'status', 2);
         return true;
       }
     }
     return false;
+  }
+
+  // #20 Execution Finisher on Low-HP Elites & Bosses (<22% HP)!
+  function tryExecuteFinisher(p) {
+    const Wd = R.World;
+    if (!Wd.finishPrompt || p.mountedRaptor || p.y > 0) return false;
+    const e = Wd.finishPrompt;
+    if (!e || e.state === 'dead' || e.hp <= 0) return false;
+    if (Math.abs(e.x - p.x) < 110 && Math.abs(e.z - p.z) < 54) {
+      Wd.finishPrompt = null;
+      Wd.executeTarget = e;
+      Wd.executeAnimT = 0.55;
+      p.invuln = 0.8;
+      p.x = e.x - p.facing * 42;
+      p.z = e.z;
+      R.Audio.execute();
+      if (R.Audio.announcerCall) R.Audio.announcerCall('finish');
+      triggerChromatic(0.45);
+      setShake(16);
+      setFlash(0.32);
+      spawnSlash(e.x, e.z - 56, p.facing, 86, '#f43f5e');
+      spawnSlash(e.x, e.z - 56, -p.facing, 86, '#fde047');
+      burst(e.x, e.z - 54, 40, ['#f43f5e', '#fde047', '#ffffff', '#22d3ee'], 360, 0.7, 6);
+      unlockMedal('executor');
+      addStyle(55, 'execute');
+      addScore(2500);
+      popup(e.x, e.z - 130, 'EXECUTION FINISHER!!', '#f43f5e', 2.3, 'ko', 4);
+      damageEnemy(e, e.hp + 999, p.facing * 380, 460, true, e.x, e.z - 56, { forceCrit: true, heavy: true, styleTag: 'execute' });
+      return true;
+    }
+    return false;
+  }
+
+  // #35 Interactive Stage Switches (Crane Drop / Gate Trap / Sprinkler Hazard!)
+  function tryActivateSwitch(p) {
+    const Wd = R.World;
+    if (!Wd.switches || Wd.switches.length === 0) return false;
+    for (const sw of Wd.switches) {
+      if (sw.cd > 0) continue;
+      if (Math.abs(sw.x - p.x) < 76 && Math.abs(sw.z - p.z) < 56) {
+        sw.cd = 8.0;
+        sw.activeT = 1.6;
+        R.Audio.switchHit();
+        setShake(11);
+        if (sw.type === 'crane') {
+          R.Audio.boom();
+          spawnCrack(sw.x + 120, 420, 48);
+          burst(sw.x + 120, 410, 32, ['#facc15', '#f97316', '#94a3b8'], 320, 0.65, 6);
+          popup(sw.x, sw.z - 90, 'CRANE CARGO DROP!!', '#facc15', 2.1, 'status', 3);
+          for (const e of Wd.enemies) {
+            if (e.state !== 'dead' && Math.abs(e.x - (sw.x + 120)) < 170) {
+              damageEnemy(e, 95, 180, 380, true, e.x, e.z - 50, { heavy: true, armorDmg: 80 });
+            }
+          }
+        } else if (sw.type === 'gate') {
+          R.Audio.taserShock();
+          popup(sw.x, sw.z - 90, 'LASER GATE TRAP!!', '#f43f5e', 2.1, 'status', 3);
+          for (const e of Wd.enemies) {
+            if (e.state !== 'dead' && Math.abs(e.x - sw.x) < 220) {
+              damageEnemy(e, 65, 120, 220, true, e.x, e.z - 50, { elem: 'shock', stunDur: 2.2 });
+            }
+          }
+        } else {
+          R.Audio.waterSpray();
+          if (Wd.floodLevel > 0) Wd.floodLevel = Math.max(0, Wd.floodLevel - 0.55);
+          popup(sw.x, sw.z - 90, 'SPRINKLER SURGE!!', '#38bdf8', 2.1, 'status', 3);
+          for (const e of Wd.enemies) {
+            if (e.state !== 'dead' && Math.abs(e.x - sw.x) < 260) {
+              applyStatusToEnemy(e, 'freeze');
+              damageEnemy(e, 38, 140, 180, false, e.x, e.z - 50, { elem: 'freeze' });
+            }
+          }
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // #38 Random Mid-Stage NPC Shop Van (Rare Items!)
+  const VAN_ITEMS = [
+    { id: 'elixir', name: 'HYPER ELIXIR', desc: 'FULL HP + 100% RAGE', cost: 160, color: '#4ade80' },
+    { id: 'cryo_pack', name: 'CRYO PACK', desc: 'EQUIP CRYO CANISTERS', cost: 120, color: '#22d3ee' },
+    { id: 'overclock', name: 'RARE OVERCLOCK', desc: '+20% DMG THIS RUN', cost: 210, color: '#facc15' }
+  ];
+  R.VAN_ITEMS = VAN_ITEMS;
+
+  function tryOpenShopVan(p) {
+    const Wd = R.World;
+    if (!Wd.shopVan || Wd.shopVan.leaving) return false;
+    if (Math.abs(Wd.shopVan.x - p.x) < 92 && Math.abs(Wd.shopVan.z - p.z) < 62) {
+      Wd.shopVanOpen = true;
+      Wd.shopVanSel = 0;
+      R.Audio.confirm();
+      return true;
+    }
+    return false;
+  }
+
+  function buyVanItem(idx) {
+    const Wd = R.World;
+    const item = VAN_ITEMS[idx];
+    const p = Wd.player;
+    if (!item || !p) return false;
+    if (Wd.gold < item.cost) {
+      R.Audio.hurt();
+      popup(p.x, p.z - 110, 'NEED ' + item.cost + 'G!', '#f87171', 1.8, 'status', 2);
+      return false;
+    }
+    Wd.gold -= item.cost;
+    R.Audio.buy();
+    if (item.id === 'elixir') {
+      p.hp = p.maxHp;
+      p.rage = 100;
+      popup(p.x, p.z - 116, 'FULL HP + MAX RAGE!', '#4ade80', 2.0, 'ko', 4);
+    } else if (item.id === 'cryo_pack') {
+      p.weapon = { id: 'cryo_bomb', uses: 6 };
+      popup(p.x, p.z - 116, 'CRYO PACK EQUIPPED!', '#22d3ee', 2.0, 'status', 3);
+    } else if (item.id === 'overclock') {
+      p.powerBonus *= 1.2;
+      popup(p.x, p.z - 116, '+20% POWER BOOST!', '#facc15', 2.0, 'ko', 4);
+    }
+    Wd.shopVanOpen = false;
+    if (Wd.shopVan) Wd.shopVan.leaving = true;
+    return true;
   }
 
   function breakProp(pr, depth) {
@@ -2481,10 +3012,53 @@ window.ROOK = window.ROOK || {};
     );
   }
 
-  function triggerPlayerSpecial(p) {
+  function triggerPlayerSpecial(p, isEx) {
+    const Wd = R.World;
+    // #15 COMBO BREAKER: press Special while being hit-stunned for 35 RAGE!
+    if (p.state === 'hurt' && p.rage >= 35) {
+      p.rage = Math.max(0, p.rage - 35);
+      p.state = 'idle';
+      p.invuln = 0.85;
+      p.blocking = false;
+      p.grabbedBy = null;
+      R.Audio.exBurst();
+      setShake(12);
+      setFlash(0.24);
+      spawnShockwave(p.x, p.z, 175, '#22d3ee', 0, 'player');
+      for (const e of Wd.enemies) {
+        if (e.state !== 'dead' && Math.abs(e.x - p.x) < 165 && Math.abs(e.z - p.z) < 75) {
+          damageEnemy(e, 18, (e.x >= p.x ? 1 : -1) * 320, 320, true, e.x, e.z - 50, { heavy: true });
+        }
+      }
+      popup(p.x, p.z - 126, 'COMBO BREAKER!!', '#22d3ee', 2.2, 'ko', 4);
+      return;
+    }
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special') return;
-    if (p.rage >= 100 && p.rageT <= 0) {
-      activateRage(p);
+
+    // #13 EX SPECIAL: spend 50% Rage for a golden-aura super-charged Special variant!
+    const useEx = !!(isEx && p.rage >= 50 && p.rage < 100 && !p.mountedRaptor);
+    if (useEx) {
+      p.rage = Math.max(0, p.rage - 50);
+      p.isExSpecial = true;
+      R.Audio.exBurst();
+      unlockMedal('ex_master');
+      if (R.Audio.announcerCall) R.Audio.announcerCall('super');
+      spawnShockwave(p.x, p.z, 210, '#fde047', 0, 'player');
+      for (const e of Wd.enemies) {
+        if (e.state !== 'dead' && Math.abs(e.x - p.x) < 210 && Math.abs(e.z - p.z) < 88) {
+          damageEnemy(e, Math.round(48 * playerDamageMult(p)), (e.x >= p.x ? 1 : -1) * 360, 420, true, e.x, e.z - 52, {
+            forceCrit: true,
+            heavy: true,
+            armorDmg: 65,
+            styleTag: 'ex'
+          });
+        }
+      }
+    } else {
+      p.isExSpecial = false;
+      if (p.rage >= 100 && p.rageT <= 0) {
+        activateRage(p);
+      }
     }
     if (p.grabTarget) {
       if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
@@ -2493,21 +3067,24 @@ window.ROOK = window.ROOK || {};
     p.blocking = false;
     p.tauntT = 0;
     p.state = 'special';
-    p.stateT = 0.52;
+    p.stateT = useEx ? 0.58 : 0.52;
     p.hitDealt = false;
-    p.invuln = 0.68;
-    p.vy = 260;
-    if (p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
+    p.invuln = useEx ? 0.85 : 0.68;
+    p.vy = useEx ? 310 : 260;
+    if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
+    if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
+    Wd.dojoFrameData = { move: useEx ? 'EX SPECIAL' : p.mountedRaptor ? 'TAIL WHIP' : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 48 : 30 };
+    if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
     R.Audio.special();
     if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'heavy');
-    setShake(9);
-    setFlash(0.18);
-    const specCol = p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
-    spawnSlash(p.x + 20, p.z - 50, 1, 68, specCol);
-    spawnSlash(p.x - 20, p.z - 50, -1, 68, specCol);
-    popup(p.x, p.z - 115, p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.5);
-    burst(p.x, p.z - 46, 26, [specCol, '#fde047', '#fff'], 320, 0.45, 5, 80);
+    setShake(useEx ? 13 : 9);
+    setFlash(useEx ? 0.28 : 0.18);
+    const specCol = useEx ? '#fde047' : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
+    spawnSlash(p.x + 20, p.z - 50, 1, useEx ? 84 : 68, specCol);
+    spawnSlash(p.x - 20, p.z - 50, -1, useEx ? 84 : 68, specCol);
+    popup(p.x, p.z - 115, useEx ? 'EX ' + p.hero.specialName + '!!' : p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
+    burst(p.x, p.z - 46, useEx ? 38 : 26, [specCol, '#fde047', '#fff'], 340, 0.48, 5.5, 80);
   }
 
   function updatePlayerBrawler(dt, input) {
@@ -2518,8 +3095,165 @@ window.ROOK = window.ROOK || {};
     p.comboWindow = Math.max(0, p.comboWindow - dt);
     p.dodgeWindow = Math.max(0, p.dodgeWindow - dt);
     p.guardBreakT = Math.max(0, p.guardBreakT - dt);
+    p.mountTailFlashT = Math.max(0, (p.mountTailFlashT || 0) - dt);
+    p.stanceFlashT = Math.max(0, (p.stanceFlashT || 0) - dt);
+    p.airDashT = Math.max(0, (p.airDashT || 0) - dt);
+    if (Wd.executeAnimT > 0) Wd.executeAnimT = Math.max(0, Wd.executeAnimT - dt);
 
-    // Tick afterimages (Dash-Cancel ghosts!)
+    // #47 Interactive Tutorial movement / attack / dash step tracking
+    if (Wd.tutorial && !Wd.tutorial.finished) {
+      if (Wd.tutorial.step === 0 && (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2)) Wd.tutorial.done[0] = true;
+      if (Wd.tutorial.step === 1 && (input.attackPressed || input.heavyPressed)) Wd.tutorial.done[1] = true;
+      if (Wd.tutorial.step === 2 && (input.dashPressed || p.dashing)) Wd.tutorial.done[2] = true;
+      if (Wd.tutorial.done[Wd.tutorial.step]) {
+        Wd.tutorial.stepT = (Wd.tutorial.stepT || 0) + dt;
+        if (Wd.tutorial.stepT > 0.55) {
+          Wd.tutorial.step++;
+          Wd.tutorial.stepT = 0;
+          R.Audio.confirm();
+          if (Wd.tutorial.step === 4 && Wd.mounts.length === 0) {
+            Wd.mounts.push({ x: clamp(p.x + 120, Wd.camX + 90, Wd.camX + W - 90), z: p.z });
+          }
+          if (Wd.tutorial.step >= 5) {
+            Wd.tutorial.finished = true;
+            if (R.TutorialState) R.TutorialState.markDone();
+            popup(p.x, p.z - 125, 'TUTORIAL COMPLETE! +500', '#4ade80', 2.2, 'ko', 4);
+            addScore(500);
+          }
+        }
+      }
+    }
+
+    // #15 GRAB ESCAPE BY MASHING (when grabbed by Brute Grabber!)
+    if (p.grabbedBy) {
+      const g = p.grabbedBy;
+      if (!g || g.state === 'dead' || g.hp <= 0) {
+        p.grabbedBy = null;
+        p.grabEscapeMash = 0;
+      } else {
+        p.x = g.x + g.facing * 36;
+        p.z = g.z;
+        p.vx = 0;
+        p.vz = 0;
+        if (input.attackPressed || input.heavyPressed || input.jumpPressed || input.tapDir !== 0) {
+          p.grabEscapeMash = (p.grabEscapeMash || 0) + 1;
+          p.flash = 0.06;
+          R.Audio.select();
+          if (p.grabEscapeMash >= 4) {
+            p.grabbedBy = null;
+            p.grabEscapeMash = 0;
+            p.invuln = 0.65;
+            g.state = 'hurt';
+            g.stateT = 0.55;
+            g.vx = -g.facing * 180;
+            R.Audio.punch(true);
+            popup(p.x, p.z - 120, 'GRAB ESCAPED!!', '#4ade80', 2.1, 'combo', 3);
+          }
+        }
+        if (input.specialPressed && p.rage >= 35) triggerPlayerSpecial(p, false);
+        return;
+      }
+    }
+
+    // #9 Input Buffering (140ms window for razor-sharp CPS-2 combos!)
+    const ib = p.inputBuf || (p.inputBuf = { attack: 0, heavy: 0, jump: 0, special: 0, dash: 0 });
+    ['attack', 'heavy', 'jump', 'special', 'dash'].forEach((k) => {
+      if (ib[k] > 0) ib[k] = Math.max(0, ib[k] - dt);
+    });
+    if (input.attackPressed) ib.attack = 0.14;
+    if (input.heavyPressed) ib.heavy = 0.14;
+    if (input.jumpPressed) ib.jump = 0.14;
+    if (input.specialPressed) ib.special = 0.14;
+    if (input.dashPressed) ib.dash = 0.14;
+
+    const canAct = p.state === 'idle' || p.state === 'walk' || p.state === 'dash' || (p.state === 'attack' && p.stateT <= 0.08);
+    if (canAct) {
+      if (!input.specialPressed && ib.special > 0) { input.specialPressed = true; ib.special = 0; }
+      else if (!input.heavyPressed && ib.heavy > 0) { input.heavyPressed = true; ib.heavy = 0; }
+      else if (!input.attackPressed && ib.attack > 0) { input.attackPressed = true; ib.attack = 0; }
+      else if (!input.dashPressed && ib.dash > 0) { input.dashPressed = true; ib.dash = 0; }
+      else if (!input.jumpPressed && ib.jump > 0 && p.y <= 0) { input.jumpPressed = true; ib.jump = 0; }
+    }
+
+    // #14 Stance Switch per Hero (Speed Stance vs Power Stance!)
+    if (input.stancePressed && !p.mountedRaptor) {
+      p.stance = p.stance === 'speed' ? 'power' : 'speed';
+      p.stanceFlashT = 0.45;
+      R.Audio.stanceSwap(p.stance === 'power');
+      const col = p.stance === 'power' ? '#f97316' : '#22d3ee';
+      burst(p.x, p.z - 46, 14, [col, '#ffffff'], 200, 0.3, 4);
+      popup(p.x, p.z - 122, p.stance === 'power' ? 'POWER STANCE (+25% DMG)' : 'SPEED STANCE (+22% SPD)', col, 1.9, 'combo', 3);
+    }
+
+    // #17 Lock-On Indicator on Nearest Enemy + Target Switch Button (Tab)!
+    const aliveEnemies = Wd.enemies.filter((e) => e.state !== 'dead' && e.hp > 0 && !e.mimicHidden);
+    if (aliveEnemies.length === 0) {
+      Wd.lockTarget = null;
+    } else if (input.lockSwitchPressed) {
+      const idx = aliveEnemies.indexOf(Wd.lockTarget);
+      Wd.lockTarget = aliveEnemies[(idx + 1) % aliveEnemies.length];
+      R.Audio.select();
+    } else if (!Wd.lockTarget || Wd.lockTarget.state === 'dead' || Wd.lockTarget.hp <= 0) {
+      let best = aliveEnemies[0];
+      let bd = 99999;
+      for (const e of aliveEnemies) {
+        const d = Math.hypot(e.x - p.x, (e.z - p.z) * 1.4);
+        if (d < bd) { bd = d; best = e; }
+      }
+      Wd.lockTarget = best;
+    }
+
+    // #20 Low-HP Finisher Prompt on Elites / Bosses (<22% HP)!
+    Wd.finishPrompt = null;
+    for (const e of aliveEnemies) {
+      if ((e.def.boss || e.elite || e.def.turretBoss) && e.hp > 0 && e.hp / e.maxHp <= 0.22 && Math.abs(e.x - p.x) < 130 && Math.abs(e.z - p.z) < 62) {
+        Wd.finishPrompt = e;
+        break;
+      }
+    }
+
+    // #12 3-Tier Charge Attack (hold Heavy/Attack -> release for Tier 1 / 2 / 3 NOVA!)
+    if (input.heavyHeld && !p.mountedRaptor && !p.carrying && p.y <= 0 && (p.state === 'idle' || p.state === 'walk' || p.state === 'attack')) {
+      p.chargeT = Math.min(1.65, (p.chargeT || 0) + dt);
+      p.chargeTier = p.chargeT >= 1.45 ? 3 : p.chargeT >= 0.9 ? 2 : p.chargeT >= 0.42 ? 1 : 0;
+    } else if ((p.chargeT || 0) > 0) {
+      const tier = p.chargeTier || 0;
+      p.chargeT = 0;
+      p.chargeTier = 0;
+      if (tier >= 1 && p.state !== 'hurt' && p.state !== 'down') {
+        const multC = playerDamageMult(p) * (tier === 3 ? 2.6 : tier === 2 ? 1.9 : 1.4);
+        p.state = 'attack';
+        p.stateT = 0.36;
+        p.hitDealt = true;
+        p.vx = p.facing * (140 + tier * 70);
+        R.Audio.chargeRelease(tier);
+        setShake(6 + tier * 3);
+        const col = tier === 3 ? '#f43f5e' : tier === 2 ? '#f97316' : '#fde047';
+        spawnSlash(p.x + p.facing * 42, p.z - 54, p.facing, 62 + tier * 14, col);
+        burst(p.x + p.facing * 36, p.z - 50, 14 + tier * 8, [col, '#ffffff'], 280, 0.45, 5);
+        if (tier === 3) {
+          unlockMedal('charge_nova');
+          spawnShockwave(p.x + p.facing * 40, p.z, 170, '#f43f5e', 0, 'player');
+        }
+        const reachC = 96 + tier * 24;
+        for (const e of aliveEnemies) {
+          const dx = e.x - p.x;
+          if (Math.abs(e.z - p.z) < 48 && ((p.facing > 0 && dx >= -16 && dx <= reachC) || (p.facing < 0 && dx <= 16 && dx >= -reachC))) {
+            damageEnemy(e, Math.round(28 * multC), p.facing * (240 + tier * 70), 320 + tier * 50, tier >= 2, e.x, e.z - 54, {
+              heavy: true,
+              forceCrit: tier === 3,
+              armorDmg: 40 * tier,
+              groundBounce: tier === 3,
+              styleTag: 'charge'
+            });
+          }
+        }
+        Wd.dojoFrameData = { move: 'CHARGE LV' + tier, startup: 6, active: 8, recovery: 14, dmg: Math.round(28 * multC) };
+        popup(p.x, p.z - 122, tier === 3 ? 'CHARGE LV3 NOVA!!' : 'CHARGE LV' + tier + '!', col, 2.0, 'combo', 3);
+      }
+    }
+
+    // Tick afterimages (Dash-Cancel & Air Dash ghosts!)
     for (const ai of p.afterimages) ai.t += dt;
     p.afterimages = p.afterimages.filter((ai) => ai.t < 0.24);
 
@@ -2537,7 +3271,7 @@ window.ROOK = window.ROOK || {};
         if (p.statusTickT >= 0.9) {
           p.statusTickT = 0;
           p.hp = Math.max(1, p.hp - 3);
-          popup(p.x, p.z - 96, p.status.burn > 0 ? '-3 BURN' : '-3 POISON', p.status.burn > 0 ? '#f97316' : '#4ade80', 1.45);
+          popup(p.x, p.z - 96, p.status.burn > 0 ? '-3 BURN' : '-3 POISON', p.status.burn > 0 ? '#f97316' : '#4ade80', 1.5, 'status', 2);
         }
       }
     }
@@ -2578,7 +3312,7 @@ window.ROOK = window.ROOK || {};
       R.Audio.taunt();
       if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'taunt');
       const lines = ['COME ON!!', 'TOO SLOW!', 'BRING IT!', 'IS THAT ALL?'];
-      popup(p.x, p.z - 122, lines[irand(0, lines.length - 1)], '#c084fc', 2.1);
+      popup(p.x, p.z - 122, lines[irand(0, lines.length - 1)], '#c084fc', 1.9, 'combo', 3);
     }
 
     if (p.state === 'taunt') {
@@ -2591,7 +3325,7 @@ window.ROOK = window.ROOK || {};
         p.state = 'idle';
         unlockMedal('taunt_master');
         addStyle(20, 'taunt');
-        popup(p.x, p.z - 116, '+RAGE BOOST!', '#fde047', 1.9);
+        popup(p.x, p.z - 116, '+RAGE BOOST!', '#fde047', 1.9, 'combo', 3);
       }
     }
 
@@ -2603,8 +3337,16 @@ window.ROOK = window.ROOK || {};
         p.mountedRaptor = null;
         p.vy = 260;
         R.Audio.jump();
-        popup(p.x, p.z - 118, 'DISMOUNTED!', '#4ade80', 2.1);
-      } else if (!tryMountRaptor(p) && !tryLiftProp(p) && !tryWeaponThrow(p)) {
+        popup(p.x, p.z - 118, 'DISMOUNTED!', '#4ade80', 2.0, 'status', 2);
+      } else if (
+        !tryExecuteFinisher(p) &&
+        !tryOpenShopVan(p) &&
+        !tryActivateSwitch(p) &&
+        !tryMountRaptor(p, true) &&
+        !tryPullEnvWeapon(p) &&
+        !tryLiftProp(p) &&
+        !tryWeaponThrow(p)
+      ) {
         if (p.y <= 0 && (p.state === 'idle' || p.state === 'walk' || p.state === 'dash')) {
           p.dodgeWindow = 0.24;
           p.vx = (input.dx !== 0 ? Math.sign(input.dx) : p.facing) * 280;
@@ -2616,10 +3358,22 @@ window.ROOK = window.ROOK || {};
 
     if (input.tapDir !== 0) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
-        p.dashing = true;
-        p.dashDir = input.tapDir;
-        dust(p.x, p.z, 6);
-        R.Audio.dash();
+        // #11 AIR DASH when double-tapping midair!
+        if (p.y > 10 && !p.airDashUsed && !p.mountedRaptor) {
+          p.airDashUsed = true;
+          p.airDashT = 0.2;
+          p.facing = input.tapDir;
+          p.vx = input.tapDir * (p.hero.speed * 2.2);
+          p.vy = Math.max(p.vy, 90);
+          p.afterimages.push({ x: p.x, z: p.z, y: p.y, facing: p.facing, t: 0 });
+          R.Audio.dash();
+          popup(p.x, p.z - p.y - 105, 'AIR DASH!', '#22d3ee', 1.85, 'combo', 3);
+        } else {
+          p.dashing = true;
+          p.dashDir = input.tapDir;
+          dust(p.x, p.z, 6);
+          R.Audio.dash();
+        }
       }
       p.lastTapDir = input.tapDir;
       p.lastTapTime = Wd.time;
@@ -2629,6 +3383,18 @@ window.ROOK = window.ROOK || {};
       p.dashDir = Math.sign(input.dx);
     } else if (input.dx === 0 || Math.sign(input.dx) !== p.dashDir) {
       p.dashing = false;
+    }
+
+    // #11 AIR DASH on DASH button while airborne!
+    if (input.dashPressed && p.y > 10 && !p.airDashUsed && !p.mountedRaptor) {
+      p.airDashUsed = true;
+      p.airDashT = 0.2;
+      if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
+      p.vx = p.facing * (p.hero.speed * 2.2);
+      p.vy = Math.max(p.vy, 95);
+      p.afterimages.push({ x: p.x, z: p.z, y: p.y, facing: p.facing, t: 0 });
+      R.Audio.dash();
+      popup(p.x, p.z - p.y - 105, 'AIR DASH!', '#22d3ee', 1.85, 'combo', 3);
     }
 
     // #3 DASH-CANCEL (can cancel out of attack recovery into Blitz Dash with afterimages!)
@@ -2642,7 +3408,7 @@ window.ROOK = window.ROOK || {};
         p.afterimages.push({ x: p.x, z: p.z, y: p.y, facing: p.facing, t: 0 });
         unlockMedal('dash_cancel');
         addStyle(18, 'dashcancel');
-        popup(p.x, p.z - 122, 'DASH CANCEL!', '#22d3ee', 2.0);
+        popup(p.x, p.z - 122, 'DASH CANCEL!', '#22d3ee', 1.95, 'combo', 3);
       }
       if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
       p.state = 'dashAttack';
@@ -2654,20 +3420,41 @@ window.ROOK = window.ROOK || {};
       dust(p.x, p.z, 8);
       R.Audio.dash();
       spawnSlash(p.x + p.facing * 30, p.z - 48, p.facing, 56, '#fbbf24');
-      if (!wasAttacking) popup(p.x, p.z - 105, 'BLITZ KICK!', '#fbbf24', 2);
+      if (!wasAttacking) popup(p.x, p.z - 105, 'BLITZ KICK!', '#fbbf24', 1.9, 'combo', 3);
     }
 
-    if (input.specialPressed) triggerPlayerSpecial(p);
-    if (input.heavyPressed) triggerPlayerAttack(p, input, true);
-    else if (input.attackPressed) triggerPlayerAttack(p, input, false);
+    if (input.specialPressed) triggerPlayerSpecial(p, !!(input.heavyHeld || input.exSpecial));
+    if (input.heavyPressed) {
+      Wd.dojoFrameData = { move: 'HEAVY STRIKE', startup: 7, active: 6, recovery: 13, dmg: Math.round(28 * playerDamageMult(p)) };
+      triggerPlayerAttack(p, input, true);
+    } else if (input.attackPressed) {
+      Wd.dojoFrameData = { move: 'LIGHT ' + ((p.comboStep % 4) + 1), startup: 4, active: 5, recovery: 8, dmg: Math.round(15 * playerDamageMult(p)) };
+      triggerPlayerAttack(p, input, false);
+    }
+
+    // #11 Hero-Variant Double Jump + Ground Jump!
     if (input.jumpPressed && p.y <= 0 && (p.state === 'idle' || p.state === 'walk' || p.state === 'dash' || p.state === 'block')) {
       p.blocking = false;
+      p.doubleJumpUsed = false;
+      p.airDashUsed = false;
       p.vy = p.mountedRaptor ? 660 : p.hero.jumpV;
       p.state = 'jump';
       p.vx = input.dx * p.hero.speed * (p.dashing || p.mountedRaptor ? 1.35 : 1.0);
       p.vz = input.dz * p.hero.zSpeed;
       dust(p.x, p.z, 7);
       R.Audio.jump();
+    } else if (input.jumpPressed && p.y > 12 && !p.doubleJumpUsed && !p.mountedRaptor && (p.state === 'jump' || p.state === 'jumpKick')) {
+      p.doubleJumpUsed = true;
+      p.vy = p.hero.jumpV * 0.92;
+      if (input.dx !== 0) {
+        p.facing = input.dx > 0 ? 1 : -1;
+        p.vx = p.facing * p.hero.speed * 1.3;
+      }
+      const djNames = { rook: 'RISING KNEE!', jack: 'JET HOP!', hanna: 'ACRO FLIP!', cyber: 'THRUSTER BOOST!', kai: 'DINO VAULT!' };
+      p.afterimages.push({ x: p.x, z: p.z, y: p.y, facing: p.facing, t: 0 });
+      burst(p.x, p.z - p.y, 12, [p.hero.palette.accent, '#ffffff'], 180, 0.3, 4);
+      R.Audio.jump();
+      popup(p.x, p.z - p.y - 108, djNames[p.hero.id] || 'DOUBLE JUMP!', p.hero.palette.accent, 1.85, 'combo', 3);
     }
 
     if (p.state === 'block' || p.state === 'taunt') {
@@ -2914,14 +3701,15 @@ window.ROOK = window.ROOK || {};
       const dailySpd = Wd.dailyMod && Wd.dailyMod.speedMult ? Wd.dailyMod.speedMult : 1.0;
       const charmSpd = R.CharmLoadout && R.CharmLoadout.has('sneakers') ? 1.14 : 1.0;
       const mutSpd = Wd.activeMutators.indexOf('hyper_spd') >= 0 ? 1.22 : 1.0;
+      const stanceSpd = p.stance === 'speed' ? 1.16 : 0.92;
+      const floodSpd = Wd.floodLevel > 0.35 && p.y <= 2 ? 0.68 : 1.0;
       const freezeSpd = p.status && p.status.freeze > 0 ? 0.52 : 1.0;
-      const spdBoost = (p.rageT > 0 ? 1.25 : 1.0) * (p.carrying ? 0.8 : 1.0) * (p.mountedRaptor ? 1.32 : 1.0) * (inMud ? 0.55 : 1.0) * dailySpd * charmSpd * mutSpd * freezeSpd;
+      const spdBoost = (p.rageT > 0 ? 1.25 : 1.0) * (p.carrying ? 0.8 : 1.0) * (p.mountedRaptor ? 1.32 : 1.0) * (inMud ? 0.55 : 1.0) * dailySpd * charmSpd * mutSpd * stanceSpd * floodSpd * freezeSpd;
       const spd = p.hero.speed * (p.dashing && !p.carrying ? 1.55 : 1.0) * spdBoost;
 
       if (p.y <= 0) {
         const targetVx = input.dx * spd;
         const targetVz = input.dz * p.hero.zSpeed * spdBoost;
-        // #25 Rain Weather = Slippery wet asphalt momentum!
         if (Wd.weather === 'rain') {
           p.vx = R.lerp(p.vx, targetVx, clamp(dt * 7.5, 0, 1));
           p.vz = R.lerp(p.vz, targetVz, clamp(dt * 8.5, 0, 1));
@@ -2932,28 +3720,32 @@ window.ROOK = window.ROOK || {};
         if (input.dx !== 0) p.facing = input.dx > 0 ? 1 : -1;
         if (input.dx !== 0 || input.dz !== 0) {
           p.state = p.dashing ? 'dash' : 'walk';
+          p.idleT = 0;
           p.anim += dt * (p.dashing || p.mountedRaptor ? 16 : 11);
           if ((p.dashing || p.mountedRaptor) && Math.random() < 0.35) dust(p.x - p.facing * 12, p.z, 1);
         } else {
           p.state = 'idle';
+          p.idleT = (p.idleT || 0) + dt;
           p.anim += dt * 4;
         }
       } else {
         p.vx += input.dx * 320 * dt;
         p.vx = clamp(p.vx, -p.hero.speed * 1.4, p.hero.speed * 1.4);
       }
-      p.x += p.vx * dt;
+      // #33 Sky Bridge Wind Gust pushes player!
+      p.x += (p.vx + (Wd.windForce || 0) * 0.85) * dt;
       p.z += p.vz * dt;
 
       // #26 Enter Secret Vault Portal if opened!
       if (Wd.secretPortal && Math.abs(p.x - Wd.secretPortal.x) < 42 && Math.abs(p.z - Wd.secretPortal.z) < 34) {
         Wd.secretPortal = null;
+        if (R.StageRecords) R.StageRecords.recordSecret(Wd.stageIdx);
         enterSecretBossRoute();
         return;
       }
 
       if (p.y <= 0 && !p.mountedRaptor && !p.weapon && !p.carrying && Wd.mounts.length > 0) {
-        tryMountRaptor(p);
+        tryMountRaptor(p, false);
       }
 
       if (p.y <= 0 && !p.weapon && !p.carrying && !p.mountedRaptor && (p.state === 'walk' || p.state === 'dash')) {
@@ -2969,7 +3761,7 @@ window.ROOK = window.ROOK || {};
             e.state = 'grabbed';
             e.vx = 0;
             e.vz = 0;
-            popup(p.x, p.z - 98, 'GRAB!', '#7dd3fc', 1.8);
+            popup(p.x, p.z - 98, e.def.bomberDino ? 'GRABBED BOMBER! THROW!' : 'GRAB!', '#7dd3fc', 1.85, 'combo', 3);
             break;
           }
         }
@@ -2982,8 +3774,33 @@ window.ROOK = window.ROOK || {};
       if (p.y <= 0) {
         p.y = 0;
         p.vy = 0;
+        p.doubleJumpUsed = false;
+        p.airDashUsed = false;
         dust(p.x, p.z, 7);
         if (p.state === 'jump' || p.state === 'jumpKick' || p.state === 'uppercut') p.state = 'idle';
+      }
+    }
+
+    // #39 Hidden R-O-O-K Letters Collectible in Every Stage (All 4 = +1UP!)
+    if (Wd.rookLetters && Wd.rookLetters.length > 0) {
+      for (const rl of Wd.rookLetters) {
+        if (rl.found) continue;
+        if (Math.abs(rl.x - p.x) < 42 && Math.abs(rl.z - p.z) < 34) {
+          rl.found = true;
+          Wd.rookFoundCount = (Wd.rookFoundCount || 0) + 1;
+          R.Audio.pickup();
+          addScore(1000);
+          burst(rl.x, rl.z - 32, 16, ['#fde047', '#f97316', '#ffffff'], 220, 0.45, 5);
+          if (R.StageRecords) R.StageRecords.recordRookLetter(Wd.stageIdx, rl.idx);
+          if (Wd.rookFoundCount >= 4) {
+            Wd.lives++;
+            R.Audio.stageClear();
+            unlockMedal('rook_collector');
+            popup(p.x, p.z - 125, 'R-O-O-K COMPLETE! +1UP!', '#fde047', 2.3, 'ko', 4);
+          } else {
+            popup(rl.x, rl.z - 92, 'FOUND [' + rl.letter + '] ' + Wd.rookFoundCount + '/4', '#fde047', 1.9, 'status', 2);
+          }
+        }
       }
     }
 
@@ -3082,6 +3899,194 @@ window.ROOK = window.ROOK || {};
       const isGrenadier = !!(e.def.grenadier || e.def.grenade);
       const isMutant = !!(e.def.mutantBoss || e.def.mutates);
 
+      // #33 Sky Bridge Wind Gusts also push grounded enemies!
+      if (Wd.windForce && e.state !== 'dead' && !e.def.dummy && !e.mimicHidden) {
+        e.x = clamp(e.x + Wd.windForce * 0.5 * dt, Wd.camX + 24, Wd.camX + W - 24);
+      }
+
+      // #30 Boss Rematch Modifier: MINION SWARM periodically summons helpers!
+      if (e.def.boss && e.minionCd > 0 && e.state !== 'dead') {
+        e.minionCd -= dt;
+        if (e.minionCd <= 0) {
+          e.minionCd = 7.5;
+          if (Wd.enemies.filter((o) => o.state !== 'dead' && !o.def.boss).length < 3) {
+            const side = Math.random() < 0.5 ? -1 : 1;
+            Wd.enemies.push(createEnemy(Math.random() < 0.5 ? 'raptor' : 'punk', Wd.camX + (side < 0 ? 40 : W - 40), rand(Z_MIN + 20, Z_MAX - 20), 0.75));
+            popup(e.x, e.z - 120, 'MINION SWARM!', '#f43f5e', 1.85, 'status', 2);
+          }
+        }
+      }
+
+      // #27 MIMIC CRATE: disguised as breakable crate until player approaches!
+      if (e.mimicHidden && e.state !== 'dead') {
+        if (p && Math.abs(p.x - e.x) < 105 && Math.abs(p.z - e.z) < 54) {
+          e.mimicHidden = false;
+          e.vy = 260;
+          e.flash = 0.2;
+          R.Audio.roar();
+          burst(e.x, e.z - 32, 16, ['#92400e', '#fde047', '#f43f5e'], 230, 0.45, 5);
+          popup(e.x, e.z - 110, 'MIMIC AMBUSH!!', '#f43f5e', 2.0, 'status', 3);
+        } else {
+          continue;
+        }
+      }
+
+      // #22 SUICIDE BOMBER DINO: beeps, shows blast radius ring, can be grabbed & thrown!
+      if (e.def.bomberDino && e.state !== 'dead') {
+        if (e.state === 'thrown') e.bombThrown = true;
+        if (e.state !== 'grabbed') {
+          e.bombFuseT -= dt;
+          e.bombBeepT -= dt;
+          if (e.bombBeepT <= 0) {
+            e.bombBeepT = Math.max(0.12, e.bombFuseT * 0.14);
+            e.flash = 0.08;
+            R.Audio.bombBeep();
+          }
+          if (e.bombFuseT <= 0 || (e.bombThrown && e.y <= 4 && e.state === 'thrown')) {
+            e.hp = 0;
+            e.state = 'dead';
+            e.stateT = 0.1;
+            explodeArea(e.x, e.z, 138, 34, e.bombThrown ? 'BOMBER THROWN BOOM!' : 'BOMBER BLAST!', !e.bombThrown);
+            continue;
+          }
+        }
+      }
+
+      // #23 BURROWER DINO: tunnels underground with dirt trail, erupts under player!
+      if (e.def.burrower && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0) {
+        e.burrowT -= dt;
+        if (e.burrowState === 'surface' && e.burrowT <= 0 && p) {
+          e.burrowState = 'burrowed';
+          e.burrowT = 1.65;
+          R.Audio.burrow();
+          dust(e.x, e.z, 14);
+        } else if (e.burrowState === 'burrowed') {
+          if (p) {
+            const dxB = p.x - e.x;
+            const dzB = p.z - e.z;
+            e.x += clamp(dxB, -220 * dt, 220 * dt);
+            e.z = clamp(e.z + clamp(dzB, -140 * dt, 140 * dt), Z_MIN + 10, Z_MAX - 10);
+          }
+          if (Math.random() < 0.65) dust(e.x, e.z, 2);
+          if (e.burrowT <= 0) {
+            e.burrowState = 'surface';
+            e.burrowT = rand(3.2, 4.6);
+            e.vy = 320;
+            R.Audio.burrow();
+            dust(e.x, e.z, 16);
+            if (p && Math.abs(p.x - e.x) < 62 && Math.abs(p.z - e.z) < 38 && p.y < 36) {
+              damagePlayer(e.def.damage, p.x >= e.x ? 1 : -1, true, e);
+            }
+          }
+          continue;
+        }
+      }
+
+      // #24 TELEPORT NINJA: vanishes & blinks behind player!
+      if (e.def.teleNinja && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0) {
+        if (e.teleVanishT > 0) {
+          e.teleVanishT -= dt;
+          if (e.teleVanishT <= 0 && p) {
+            e.x = clamp(p.x - p.facing * 72, Wd.camX + 36, Wd.camX + W - 36);
+            e.z = clamp(p.z + rand(-14, 14), Z_MIN + 10, Z_MAX - 10);
+            e.facing = p.x >= e.x ? 1 : -1;
+            e.state = 'telegraph';
+            e.stateT = 0.34;
+            R.Audio.teleport();
+            burst(e.x, e.z - 46, 14, ['#c084fc', '#ffffff', '#312e81'], 220, 0.32, 4);
+          }
+          continue;
+        }
+        e.teleCd -= dt;
+        if (e.teleCd <= 0 && p && Math.abs(p.x - e.x) > 110) {
+          e.teleCd = rand(3.6, 5.2);
+          e.teleVanishT = 0.38;
+          R.Audio.teleport();
+          burst(e.x, e.z - 46, 12, ['#c084fc', '#1e1b4b'], 180, 0.3, 4);
+          continue;
+        }
+      }
+
+      // #21 LASER SNIPER: locks visible red laser telegraph before firing!
+      if (e.def.sniper && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0 && p) {
+        if (e.sniperAimT > 0) {
+          e.sniperAimT -= dt;
+          e.facing = p.x >= e.x ? 1 : -1;
+          e.sniperTargetY = p.z - 48;
+          if (e.sniperAimT <= 0) {
+            R.Audio.gun();
+            Wd.projectiles.push({
+              from: 'enemy',
+              owner: e,
+              kind: 'laser',
+              x: e.x + e.facing * 32,
+              z: e.z,
+              y: 52,
+              vx: e.facing * 780,
+              vz: 0,
+              damage: e.def.damage,
+              color: '#ef4444',
+              life: 1.3
+            });
+            e.aiT = 1.6;
+          }
+          continue;
+        } else if (e.aiT <= 0 && Math.abs(p.x - e.x) > 160 && Math.abs(p.z - e.z) < 58) {
+          e.sniperAimT = 1.05;
+          R.Audio.laserLock();
+          continue;
+        }
+      }
+
+      // #25 BRUTE GRABBER: clinches player if close so player must mash out!
+      if (e.def.bruteGrab && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0 && p && !p.grabbedBy && !p.mountedRaptor && p.invuln <= 0 && p.y <= 4) {
+        if (Math.abs(p.x - e.x) < 46 && Math.abs(p.z - e.z) < 24 && e.aiT <= 0) {
+          p.grabbedBy = e;
+          p.grabEscapeMash = 0;
+          e.state = 'telegraph';
+          e.stateT = 1.35;
+          e.aiT = 3.6;
+          popup(p.x, p.z - 122, 'GRABBED! MASH TO ESCAPE!', '#f97316', 2.0, 'combo', 3);
+        }
+      }
+
+      // #26 ACID SPITTER: leaves bubbling acid pools on ground!
+      if (e.def.acidPool && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0 && p) {
+        e.specialCd -= dt;
+        if (e.specialCd <= 0 && Math.abs(p.x - e.x) < 340) {
+          e.specialCd = rand(3.6, 5.2);
+          R.Audio.spit();
+          if (Wd.acidPools.length > 6) Wd.acidPools.shift();
+          Wd.acidPools.push({ x: clamp(p.x + rand(-24, 24), Wd.camX + 40, Wd.camX + W - 40), z: clamp(p.z, Z_MIN + 10, Z_MAX - 10), r: 44, t: 0, life: 6.5, hitCd: 0 });
+          popup(e.x, e.z - 105, 'ACID POOL!', '#a3e635', 1.8, 'status', 2);
+        }
+      }
+
+      // #28 TURRET VEHICLE MINI-BOSS: rotates cannon & weak rear core!
+      if (e.def.turretBoss && e.state !== 'dead') {
+        e.turretAngle = (e.turretAngle || 0) + dt * 1.15;
+        e.specialCd -= dt;
+        if (e.specialCd <= 0 && e.stunT <= 0 && p) {
+          e.specialCd = 2.1;
+          const dir = Math.cos(e.turretAngle) >= 0 ? 1 : -1;
+          e.facing = dir;
+          R.Audio.gun();
+          Wd.projectiles.push({
+            from: 'enemy',
+            owner: e,
+            kind: 'bullet',
+            x: e.x + dir * 48,
+            z: e.z,
+            y: 56,
+            vx: dir * 560,
+            vz: 0,
+            damage: e.def.damage,
+            color: '#facc15',
+            life: 1.4
+          });
+        }
+      }
+
       // Flying Pterodactyl altitude vs standard gravity + #5 GROUND BOUNCE!
       if (isFlyer && e.state !== 'down' && e.state !== 'dead' && e.state !== 'thrown' && e.state !== 'swoop') {
         const targetY = 82 + Math.sin(Wd.time * 4 + e.anim) * 8;
@@ -3089,11 +4094,12 @@ window.ROOK = window.ROOK || {};
         e.vy = 0;
       } else if (e.y > 0 || e.vy !== 0) {
         e.y += e.vy * dt;
-        e.vy -= GRAVITY * dt;
+        const jugGrav = 1 + (e.juggleCount || 0) * 0.22; // #18 Juggle gravity scaling!
+        e.vy -= GRAVITY * jugGrav * dt;
         if (e.y <= 0) {
           e.y = 0;
+          e.juggleCount = 0;
           if (e.groundBounce && e.state === 'down' && Math.abs(e.vy) > 170) {
-            // #5 GROUND BOUNCE! Pops enemy cleanly back into the air for juggles!
             e.groundBounce = false;
             e.vy = 395;
             e.vx *= 0.45;
@@ -3104,7 +4110,7 @@ window.ROOK = window.ROOK || {};
             setShake(8);
             unlockMedal('ground_bounce');
             addStyle(22, 'groundbounce');
-            popup(e.x, e.z - 94, 'GROUND BOUNCE!', '#f43f5e', 2.2);
+            popup(e.x, e.z - 94, 'GROUND BOUNCE!', '#f43f5e', 2.0, 'combo', 3);
           } else if (Math.abs(e.vy) > 220 && (e.state === 'down' || e.state === 'dead' || e.state === 'thrown')) {
             e.vy = Math.abs(e.vy) * 0.34;
             e.vx *= 0.55;
@@ -4149,7 +5155,25 @@ window.ROOK = window.ROOK || {};
           }
         }
       } else {
-        if (Math.abs(pr.x - p.x) < 34 && Math.abs(pr.z - p.z) < Z_HIT_DEPTH && p.y < 58) {
+        if (Math.abs(pr.x - p.x) < 38 && Math.abs(pr.z - p.z) < Z_HIT_DEPTH && p.y < 58) {
+          // #19 PERFECT-BLOCK PROJECTILE REFLECT BACK AT SHOOTER!
+          const parryWin = R.CharmLoadout && R.CharmLoadout.has('bulwark') ? 0.34 : 0.26;
+          if (p.blocking && p.guardBreakT <= 0 && Wd.time - p.blockStartT <= parryWin) {
+            pr.from = 'player';
+            pr.vx = -pr.vx * 1.45;
+            pr.damage = Math.round((pr.damage || 16) * 2.0);
+            pr.color = '#22d3ee';
+            pr.life = 1.4;
+            p.rage = clamp(p.rage + 18, 0, 100);
+            Wd.parrySlowT = 0.25;
+            R.Audio.reflect();
+            unlockMedal('reflect_king');
+            addStyle(35, 'reflect');
+            addScore(600);
+            hitSpark(pr.x, pr.z - 48, true);
+            popup(p.x, p.z - 126, 'PROJECTILE REFLECT!!', '#22d3ee', 2.2, 'ko', 4);
+            continue;
+          }
           pr.life = 0;
           const elem = pr.kind === 'acid' ? 'poison' : pr.kind === 'fireball' ? 'burn' : null;
           damagePlayer(pr.damage, Math.sign(pr.vx), pr.kind === 'laser' || pr.kind === 'fireball', pr.owner, elem);
@@ -4158,6 +5182,19 @@ window.ROOK = window.ROOK || {};
     }
 
     Wd.projectiles = Wd.projectiles.filter((pr) => pr.life > 0 && pr.x > Wd.camX - 120 && pr.x < Wd.camX + W + 120);
+
+    // #26 Tick Bubbling Acid Pools on ground!
+    if (Wd.acidPools && Wd.acidPools.length > 0) {
+      for (const ap of Wd.acidPools) {
+        ap.t += dt;
+        ap.hitCd = Math.max(0, (ap.hitCd || 0) - dt);
+        if (p && p.y <= 8 && ap.hitCd <= 0 && Math.abs(p.x - ap.x) < ap.r && Math.abs(p.z - ap.z) < ap.r * 0.55) {
+          ap.hitCd = 0.75;
+          damagePlayer(8, p.x >= ap.x ? 1 : -1, false, null, 'poison');
+        }
+      }
+      Wd.acidPools = Wd.acidPools.filter((ap) => ap.t < ap.life);
+    }
   }
 
   function updateStageTraps(dt) {
@@ -4673,8 +5710,8 @@ window.ROOK = window.ROOK || {};
     if (clearSec <= 95) pts += 25;
     else if (clearSec <= 140) pts += 15;
     pts += Math.min(20, Wd.stageDodges * 10);
-    const grade = pts >= 85 ? 'S' : pts >= 65 ? 'A' : pts >= 40 ? 'B' : 'C';
-    const gradeBonus = grade === 'S' ? 2500 : grade === 'A' ? 1500 : grade === 'B' ? 800 : 300;
+    const grade = Wd.ironmanActive && noDeath ? 'IRON S+' : pts >= 85 ? 'S' : pts >= 65 ? 'A' : pts >= 40 ? 'B' : 'C';
+    const gradeBonus = grade === 'IRON S+' ? 5000 : grade === 'S' ? 2500 : grade === 'A' ? 1500 : grade === 'B' ? 800 : 300;
     Wd.stageGrade = {
       grade,
       timeSec: clearSec,
@@ -4683,19 +5720,27 @@ window.ROOK = window.ROOK || {};
       noDeath,
       bonus: gradeBonus
     };
+    Wd.victoryPoseT = 2.8;
 
-    if (R.Stats && modeId !== 'dojo') R.Stats.recordStageClear(grade);
+    if (R.StageRecords && modeId !== 'dojo') R.StageRecords.recordClear(Wd.stageIdx, grade, clearSec);
+    if (R.Stats && modeId !== 'dojo') R.Stats.recordStageClear(grade === 'IRON S+' ? 'S' : grade);
     if (R.SkillTree && modeId !== 'dojo') R.SkillTree.addPoints(Wd.ngPlus ? 2 : 1);
+    if (Wd.player && R.HeroMastery && modeId !== 'dojo') R.HeroMastery.addXp(Wd.player.hero.id, 180);
     if (st.id === 6) unlockMedal('stage6_clear');
 
     if (st.mode !== 'bonusCar' && st.mode !== 'bonusTarget') {
       addScore(2500 + gradeBonus + (Wd.player ? Wd.player.hp * 20 : 0));
-      addGold(120 + (grade === 'S' ? 80 : grade === 'A' ? 40 : 0));
+      addGold(120 + (grade === 'S' || grade === 'IRON S+' ? 80 : grade === 'A' ? 40 : 0));
     }
 
-    // Standard campaign ends after Stage 5 unless Stage 6 postgame is unlocked; Stage 6 is true postgame finale!
-    const lastStage = R.Progress && R.Progress.isStage6Unlocked() ? R.STAGES.length - 1 : R.STAGES.length - 2;
+    const lastStage = R.STAGES.length - 1;
     if (Wd.stageIdx >= lastStage) {
+      if (Wd.ironmanActive) unlockMedal('ironman_clear');
+      if (Wd.weeklyActive && R.Weekly) {
+        R.Weekly.claimReward();
+        unlockMedal('weekly_champ');
+      }
+      if (Wd.player && R.EndingGallery) R.EndingGallery.unlock(Wd.player.hero.id);
       enterEndFlow('victory');
     } else {
       Wd.state = 'stageClear';
@@ -4786,8 +5831,39 @@ window.ROOK = window.ROOK || {};
       Wd.stylePts = Math.max(0, Wd.stylePts - 28 * dt);
     }
 
+    if (Wd.saveCodeMsgT > 0) Wd.saveCodeMsgT = Math.max(0, Wd.saveCodeMsgT - dt);
+    if (Wd.keyConflictT > 0) Wd.keyConflictT = Math.max(0, Wd.keyConflictT - dt);
+    if (Wd.victoryPoseT > 0) Wd.victoryPoseT = Math.max(0, Wd.victoryPoseT - dt);
+    if (Wd.shopVanOpen) return;
+
+    // #36 Arcade Continue Countdown (9..0)!
+    if (Wd.state === 'continueCountdown') {
+      Wd.continueTimer -= dt;
+      if (Wd.continueTimer <= 0) {
+        Wd.continueTimer = 1.0;
+        Wd.continueCount--;
+        if (Wd.continueCount < 0) {
+          enterEndFlow('gameover');
+        } else {
+          R.Audio.continueTick();
+        }
+      }
+      return;
+    }
+
     for (const mt of Wd.medalToasts) mt.t += dt;
     Wd.medalToasts = Wd.medalToasts.filter((mt) => mt.t < mt.life);
+    // #7 Flush Queued Medal Banners ONLY when combat is calm / post-fight / KO / menu!
+    if (Wd.medalToasts.length === 0 && Wd.medalQueue && Wd.medalQueue.length > 0) {
+      const calm =
+        Wd.state !== 'playing' ||
+        (Wd.popups.length === 0 && Wd.comboTimer <= 0 && (!Wd.activeZone || Wd.enemies.every((e) => e.hp <= 0 || e.def.dummy)));
+      if (calm) {
+        const nextMt = Wd.medalQueue.shift();
+        R.Audio.medal();
+        Wd.medalToasts.push(nextMt);
+      }
+    }
 
     // #45 Animated Title Screen (Logo Slam + Playable Attract-Mode Fight!)
     if (Wd.state === 'title') {
@@ -4818,6 +5894,102 @@ window.ROOK = window.ROOK || {};
       }
     }
 
+    // #31 Stage 10 Museum Alarm Waves, #32 Stage 11 Sewer Flood, #33 Stage 12 Wind Gusts, #35 Switches, #38 Shop Van, #40 World Events!
+    if (st && Wd.state === 'playing') {
+      if (Wd.player && Wd.player.x > Wd.checkpointX + 750) {
+        Wd.checkpointX = Math.floor(Wd.player.x / 750) * 750;
+      }
+      if (st.alarmHeist) {
+        Wd.alarmTimer -= dt;
+        if (Wd.alarmTimer <= 0) {
+          Wd.alarmActive = !Wd.alarmActive;
+          Wd.alarmTimer = Wd.alarmActive ? 4.2 : 7.0;
+          if (Wd.alarmActive) {
+            R.Audio.laserLock();
+            popup(Wd.camX + W / 2, 130, 'MUSEUM ALARM!!', '#ef4444', 2.0, 'status', 3);
+            if (Wd.enemies.filter((e) => e.state !== 'dead').length < 5) {
+              Wd.enemies.push(createEnemy('tele_ninja', Wd.camX + W + 30, rand(Z_MIN + 20, Z_MAX - 20), 0.85));
+            }
+          }
+        }
+      }
+      if (st.floodTimer) {
+        Wd.floodTimer -= dt;
+        if (Wd.floodTimer <= 0) {
+          Wd.floodPhase = Wd.floodPhase === 'dry' ? 'rising' : Wd.floodPhase === 'rising' ? 'high' : 'dry';
+          Wd.floodTimer = Wd.floodPhase === 'high' ? 4.8 : Wd.floodPhase === 'rising' ? 2.2 : 6.5;
+          if (Wd.floodPhase === 'rising') {
+            R.Audio.waterSpray();
+            popup(Wd.camX + W / 2, 130, 'SEWER FLOOD RISING!', '#38bdf8', 2.0, 'status', 3);
+          }
+        }
+        const targetFlood = Wd.floodPhase === 'high' ? 0.85 : Wd.floodPhase === 'rising' ? 0.45 : 0;
+        Wd.floodLevel = R.lerp(Wd.floodLevel, targetFlood, clamp(dt * 1.8, 0, 1));
+      } else {
+        Wd.floodLevel = 0;
+      }
+      if (st.windGusts || Wd.weather === 'wind') {
+        Wd.windTimer -= dt;
+        if (Wd.windTimer <= 0) {
+          Wd.windActiveT = 3.2;
+          Wd.windForce = (Math.random() < 0.65 ? -1 : 1) * 145;
+          Wd.windTimer = rand(6.2, 9.2);
+          R.Audio.windGust();
+          popup(Wd.camX + W / 2, 130, Wd.windForce < 0 ? '<< GALE WIND GUST! <<' : '>> GALE WIND GUST! >>', '#7dd3fc', 1.9, 'status', 2);
+        }
+        if (Wd.windActiveT > 0) {
+          Wd.windActiveT -= dt;
+          if (Wd.windActiveT <= 0) Wd.windForce = 0;
+        }
+      } else {
+        Wd.windForce = 0;
+      }
+      for (const sw of Wd.switches) {
+        if (sw.cd > 0) sw.cd = Math.max(0, sw.cd - dt);
+        if (sw.activeT > 0) sw.activeT = Math.max(0, sw.activeT - dt);
+      }
+      for (const m of Wd.mounts) {
+        if (m.tooFarT > 0) m.tooFarT = Math.max(0, m.tooFarT - dt);
+      }
+      // #38 NPC Shop Van Arrival / Departure
+      if (Wd.shopVan) {
+        const sv = Wd.shopVan;
+        if (!sv.arrived && Wd.player && Math.abs(Wd.player.x - sv.x) < 420) {
+          sv.arrived = true;
+          if (!sv.honked) {
+            sv.honked = true;
+            R.Audio.trainHorn();
+            popup(sv.x, sv.z - 80, 'SHOP VAN PARKED! [E]', '#fde047', 1.9, 'status', 2);
+          }
+        }
+        if (sv.leaving) {
+          sv.x += 440 * dt;
+          if (sv.x > Wd.camX + W + 220) Wd.shopVan = null;
+        }
+      }
+      // #40 Ambient Background World Events (Dino Stampede, Police Chase, Fireworks!)
+      Wd.worldEventTimer -= dt;
+      if (Wd.worldEventTimer <= 0) {
+        Wd.worldEventTimer = rand(11, 18);
+        const kinds = ['stampede', 'police', 'fireworks'];
+        const kind = kinds[irand(0, kinds.length - 1)];
+        Wd.worldEvents.push({
+          kind,
+          x: kind === 'fireworks' ? rand(180, W - 180) : -120,
+          y: kind === 'fireworks' ? rand(70, 145) : 292,
+          vx: kind === 'police' ? 380 : kind === 'stampede' ? 210 : 0,
+          t: 0,
+          life: kind === 'fireworks' ? 2.4 : 5.5
+        });
+        if (kind === 'fireworks') R.Audio.firework();
+      }
+      for (const ev of Wd.worldEvents) {
+        ev.t += dt;
+        ev.x += ev.vx * dt;
+      }
+      Wd.worldEvents = Wd.worldEvents.filter((ev) => ev.t < ev.life && ev.x < W + 240);
+    }
+
     for (const pt of Wd.particles) {
       pt.t += dt;
       pt.x += pt.vx * dt;
@@ -4831,11 +6003,13 @@ window.ROOK = window.ROOK || {};
     }
     Wd.particles = Wd.particles.filter((pt) => pt.t < pt.life);
 
+    // #1 Lock each popup strictly inside its 48px lane slot (max 10px gentle rise — ZERO overlap possible!)
     for (const pp of Wd.popups) {
       pp.t += dt;
-      pp.y -= 36 * dt;
+      pp.y = (pp.baseY != null ? pp.baseY : pp.y) - Math.min(10, pp.t * 13);
     }
     Wd.popups = Wd.popups.filter((pp) => pp.t < pp.life);
+    flushPopupQueue();
 
     for (const sl of Wd.slashes) sl.t += dt;
     Wd.slashes = Wd.slashes.filter((sl) => sl.t < sl.life);
@@ -5165,6 +6339,26 @@ window.ROOK = window.ROOK || {};
     loadStage,
     updateWorld,
     buyShopItem,
+    buyVanItem,
+    closeShopVan() {
+      R.World.shopVanOpen = false;
+      R.Audio.select();
+    },
+    skipTutorial() {
+      if (R.World.tutorial) R.World.tutorial.finished = true;
+      R.World.tutorial = null;
+      if (R.TutorialState) R.TutorialState.markDone();
+      R.Audio.select();
+    },
+    startTutorial() {
+      R.World.modeIdx = 0;
+      if (R.TutorialState) R.TutorialState.reset();
+      startNewGame(R.World.heroIdx, 0);
+    },
+    toggleDojoHitboxes() {
+      R.World.dojoHitboxes = !R.World.dojoHitboxes;
+      R.Audio.select();
+    },
     dojoSpawn,
     getStyleRank,
     pickMutator,
@@ -5209,6 +6403,7 @@ window.ROOK = window.ROOK || {};
       const Wd = R.World;
       Wd.photoMode = false;
       Wd.replayPlay = null;
+      Wd.shopVanOpen = false;
       if (R.Audio.setTempoMult) R.Audio.setTempoMult(1.0);
       R.Audio.stopMusic();
       R.Audio.select();
@@ -5243,7 +6438,7 @@ window.ROOK = window.ROOK || {};
     },
     continueGame() {
       const Wd = R.World;
-      if (Wd.continues <= 0) return false;
+      if (Wd.continues <= 0 || Wd.ironmanActive) return false;
       Wd.continues--;
       Wd.lives = getDiff().lives;
       Wd.score = Math.floor(Wd.score / 10) * 10;
@@ -5251,7 +6446,11 @@ window.ROOK = window.ROOK || {};
         Wd.player.hp = Wd.player.maxHp;
         Wd.player.guard = Wd.player.maxGuard;
         Wd.player.state = 'idle';
-        Wd.player.invuln = 2.4;
+        Wd.player.grabbedBy = null;
+        Wd.player.invuln = 2.6;
+        if (!Wd.activeZone && Wd.checkpointX > 0) {
+          Wd.player.x = Math.max(Wd.camX + 120, Wd.checkpointX);
+        }
       }
       if (Wd.car) {
         Wd.car.hp = Wd.car.maxHp;
