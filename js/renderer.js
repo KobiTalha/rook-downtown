@@ -1913,7 +1913,7 @@ window.ROOK = window.ROOK || {};
     if (Wd.goArrowTimer > 0 && Math.floor(Wd.time * 5) % 2 === 0) {
       const goScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
       const gx = Math.min(W - 102, W - 56 - 22 * goScale);
-      const gy = 184;
+      const gy = 238;
       ctx.fillStyle = '#fde047';
       ctx.strokeStyle = '#991b1b';
       ctx.lineWidth = 4;
