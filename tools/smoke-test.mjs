@@ -80,14 +80,14 @@ try {
       await new Promise((resolve) => {
         const tick = () => {
           frames++;
-          if (performance.now() - start > 700) resolve();
+          if (performance.now() - start > 2200) resolve();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       });
       return { idx, frames, state: R.World.state, stage: R.STAGES[idx] && R.STAGES[idx].code };
     }, i);
-    if (result.frames < 8) throw new Error('Stage ' + i + ' froze (' + result.frames + ' frames)');
+    if (result.frames < 20) throw new Error('Stage ' + i + ' froze (' + result.frames + ' frames)');
     console.log('OK', result.stage, 'frames', result.frames);
   }
 

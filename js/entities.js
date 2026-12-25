@@ -5297,7 +5297,8 @@ window.ROOK = window.ROOK || {};
         if (e.specialCd <= 0 && Math.abs(p.x - e.x) < 340) {
           e.specialCd = rand(3.6, 5.2);
           if (R.Audio.panAt) R.Audio.panAt(e.x);
-          R.Audio.spit();
+          if (R.Audio.spit) R.Audio.spit();
+          else R.Audio.roar();
           if (Wd.acidPools.length > 6) Wd.acidPools.shift();
           Wd.acidPools.push({ x: clamp(p.x + rand(-24, 24), Wd.camX + 40, Wd.camX + W - 40), z: clamp(p.z, Z_MIN + 10, Z_MAX - 10), r: 44, t: 0, life: 6.5, hitCd: 0 });
           popup(e.x, e.z - 105, 'ACID POOL!', '#a3e635', 1.8, 'status', 2);
