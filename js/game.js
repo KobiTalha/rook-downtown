@@ -434,6 +434,12 @@
       if (R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro();
     } else if (Wd.state === 'storyDialogue') {
       if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(false);
+    } else if (Wd.state === 'storyChoice') {
+      if (R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('a');
+    } else if (Wd.state === 'storyArchive') {
+      const list = R.StoryCampaign ? R.StoryCampaign.archiveList() : [];
+      const item = list[Wd.storyArchiveSel || 0];
+      if (item && R.Engine.replayArchiveScene) R.Engine.replayArchiveScene(item.id);
     } else if (Wd.state === 'towerMap') {
       if (R.Engine.enterTowerRoom && Wd.tower) R.Engine.enterTowerRoom(Wd.tower.sel || 0);
     } else if (Wd.state === 'storyIntro' || Wd.state === 'worldMap') {
@@ -621,17 +627,32 @@
     // STORY MODE — Interactive World Map Keys
     if (Wd.state === 'storyMap') {
       const nodes = R.STORY_NODES || [];
+      const chs = R.STORY_CHAPTERS || [];
       const len = Math.max(1, nodes.length);
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         Wd.storyNodeIdx = ((Wd.storyNodeIdx || 0) + len - 1) % len;
         Wd.storyMapSel = Wd.storyNodeIdx;
+        if (nodes[Wd.storyNodeIdx]) Wd.storyMapChapter = nodes[Wd.storyNodeIdx].chapterIdx;
         R.Audio.select();
       } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
         Wd.storyNodeIdx = ((Wd.storyNodeIdx || 0) + 1) % len;
         Wd.storyMapSel = Wd.storyNodeIdx;
+        if (nodes[Wd.storyNodeIdx]) Wd.storyMapChapter = nodes[Wd.storyNodeIdx].chapterIdx;
+        R.Audio.select();
+      } else if (e.code === 'ArrowUp') {
+        Wd.storyMapChapter = ((Wd.storyMapChapter || 0) + chs.length - 1) % Math.max(1, chs.length);
+        const first = nodes.findIndex((n) => n.chapterIdx === Wd.storyMapChapter);
+        if (first >= 0) { Wd.storyNodeIdx = first; Wd.storyMapSel = first; }
+        R.Audio.select();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        Wd.storyMapChapter = ((Wd.storyMapChapter || 0) + 1) % Math.max(1, chs.length);
+        const first = nodes.findIndex((n) => n.chapterIdx === Wd.storyMapChapter);
+        if (first >= 0) { Wd.storyNodeIdx = first; Wd.storyMapSel = first; }
         R.Audio.select();
       } else if (e.code === 'KeyG' || e.code === 'KeyW') {
         if (R.Engine.openGarageShop) R.Engine.openGarageShop('storyMap');
+      } else if (e.code === 'KeyL' || e.code === 'KeyC') {
+        if (R.Engine.openStoryArchive) R.Engine.openStoryArchive();
       } else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') {
         if (R.Engine.launchStoryNode) R.Engine.launchStoryNode(Wd.storyNodeIdx || 0);
       } else if (e.code === 'Escape' || e.code === 'Backspace') {
@@ -641,22 +662,52 @@
       return;
     }
 
-    // STORY MODE — Chapter Intro Splash Keys (Skippable!)
     if (Wd.state === 'chapterIntro') {
       if (e.code === 'Escape') {
         if (R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro(true);
+      } else if (e.code === 'ArrowLeft' || e.code === 'Backspace' || e.code === 'KeyQ') {
+        if (R.Engine.retreatChapterIntro) R.Engine.retreatChapterIntro();
       } else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'ArrowRight') {
         if (R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro(false);
       }
       return;
     }
 
-    // STORY MODE — Comic-Panel Dialogue Cutscene Keys (Skippable!)
     if (Wd.state === 'storyDialogue') {
       if (e.code === 'Escape') {
         if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(true);
+      } else if (e.code === 'ArrowLeft' || e.code === 'Backspace' || e.code === 'KeyQ') {
+        if (R.Engine.retreatStoryDialog) R.Engine.retreatStoryDialog();
       } else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ' || e.code === 'KeyZ' || e.code === 'ArrowRight') {
         if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(false);
+      }
+      return;
+    }
+
+    if (Wd.state === 'storyChoice') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'Digit1') {
+        if (R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('a');
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'Digit2' || e.code === 'Enter') {
+        if (R.Engine.pickStoryChoice) R.Engine.pickStoryChoice(e.code === 'Enter' ? 'a' : 'b');
+      }
+      return;
+    }
+
+    if (Wd.state === 'storyArchive') {
+      const list = R.StoryCampaign ? R.StoryCampaign.archiveList() : [];
+      const len = Math.max(1, list.length);
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        Wd.storyArchiveSel = ((Wd.storyArchiveSel || 0) + len - 1) % len;
+        R.Audio.select();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'ArrowRight' || e.code === 'KeyD') {
+        Wd.storyArchiveSel = ((Wd.storyArchiveSel || 0) + 1) % len;
+        R.Audio.select();
+      } else if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyJ') {
+        const item = list[Wd.storyArchiveSel || 0];
+        if (item && R.Engine.replayArchiveScene) R.Engine.replayArchiveScene(item.id);
+      } else if (e.code === 'Escape' || e.code === 'Backspace') {
+        Wd.state = 'storyMap';
+        R.Audio.select();
       }
       return;
     }
@@ -1435,18 +1486,40 @@
 
     // STORY MODE — Interactive World Map clicks!
     if (Wd.state === 'storyMap') {
-      if (cy >= 388 && cy <= 440) {
-        if (cx >= 612 && cx <= 716) {
+      if (cy >= 78 && cy <= 138) {
+        const chs = R.STORY_CHAPTERS || [];
+        for (let i = 0; i < chs.length; i++) {
+          const col = i % 4;
+          const row = Math.floor(i / 4);
+          const tx = 28 + col * 230;
+          const ty = 78 + row * 32;
+          if (cx >= tx && cx <= tx + 220 && cy >= ty && cy <= ty + 28) {
+            haptic(10);
+            Wd.storyMapChapter = i;
+            const first = (R.STORY_NODES || []).findIndex((n) => n.chapterIdx === i);
+            if (first >= 0) { Wd.storyNodeIdx = first; Wd.storyMapSel = first; }
+            R.Audio.select();
+            return;
+          }
+        }
+      }
+      if (cy >= 464 && cy <= 516) {
+        if (cx >= 40 && cx <= 190) {
+          haptic(12);
+          if (R.Engine.openStoryArchive) R.Engine.openStoryArchive();
+          return;
+        }
+        if (cx >= 206 && cx <= 326) {
           haptic(12);
           if (R.Engine.openGarageShop) R.Engine.openGarageShop('storyMap');
           return;
         }
-        if (cx >= 720 && cx <= 842) {
+        if (cx >= 342 && cx <= 502) {
           haptic(12);
           if (R.Engine.launchStoryNode) R.Engine.launchStoryNode(Wd.storyNodeIdx || 0);
           return;
         }
-        if (cx >= 848 && cx <= 926) {
+        if (cx >= 518 && cx <= 638) {
           haptic(10);
           Wd.state = 'select';
           R.Audio.select();
@@ -1456,7 +1529,11 @@
       const nodes = R.STORY_NODES || [];
       for (let i = 0; i < nodes.length; i++) {
         const n = nodes[i];
-        if (Math.hypot(cx - n.x, cy - n.y) <= 28) {
+        if (n.chapterIdx !== (Wd.storyMapChapter || 0)) continue;
+        const nx = n._mx != null ? n._mx : n.x;
+        const ny = n._my != null ? n._my : n.y;
+        if (nx == null || ny == null) continue;
+        if (Math.hypot(cx - nx, cy - ny) <= 32) {
           haptic(10);
           if (Wd.storyNodeIdx === i) {
             if (R.Engine.launchStoryNode) R.Engine.launchStoryNode(i);
@@ -1473,17 +1550,79 @@
 
     if (Wd.state === 'chapterIntro') {
       haptic(10);
+      if (cy >= 388 && cy <= 436) {
+        if (cx >= 88 && cx <= 288) {
+          if (R.Engine.retreatChapterIntro) R.Engine.retreatChapterIntro();
+          return;
+        }
+        if (cx >= 532 && cx <= 732) {
+          if (R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro(true);
+          return;
+        }
+      }
       if (R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro();
       return;
     }
 
     if (Wd.state === 'storyDialogue') {
       haptic(10);
-      if (cy >= 430 && cy <= 480 && cx >= 496 && cx <= 724) {
-        if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(true);
-        return;
+      if (cy >= 430 && cy <= 480) {
+        if (cx >= 64 && cx <= 264) {
+          if (R.Engine.retreatStoryDialog) R.Engine.retreatStoryDialog();
+          return;
+        }
+        if (cx >= 536 && cx <= 756) {
+          if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(true);
+          return;
+        }
       }
       if (R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(false);
+      return;
+    }
+
+    if (Wd.state === 'storyChoice') {
+      haptic(12);
+      if (cx >= 80 && cx <= 460 && cy >= 190 && cy <= 370) {
+        if (R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('a');
+      } else if (cx >= 500 && cx <= 880 && cy >= 190 && cy <= 370) {
+        if (R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('b');
+      }
+      return;
+    }
+
+    if (Wd.state === 'storyArchive') {
+      haptic(10);
+      const list = R.StoryCampaign ? R.StoryCampaign.archiveList() : [];
+      if (cy >= 478 && cy <= 516) {
+        if (cx >= 56 && cx <= 216) {
+          Wd.storyArchiveSel = Math.max(0, (Wd.storyArchiveSel || 0) - 8);
+          R.Audio.select();
+          return;
+        }
+        if (cx >= 744 && cx <= 904) {
+          Wd.storyArchiveSel = Math.min(Math.max(0, list.length - 1), (Wd.storyArchiveSel || 0) + 8);
+          R.Audio.select();
+          return;
+        }
+        if (cx >= 400 && cx <= 560) {
+          Wd.state = 'storyMap';
+          R.Audio.select();
+          return;
+        }
+      }
+      const sel = Wd.storyArchiveSel || 0;
+      const page = Math.floor(sel / 8);
+      for (let i = 0; i < 8; i++) {
+        const y = 100 + i * 42;
+        if (cy >= y && cy <= y + 38 && cx >= 56 && cx <= W - 56) {
+          const idx = page * 8 + i;
+          if (list[idx]) {
+            if (Wd.storyArchiveSel === idx && R.Engine.replayArchiveScene) R.Engine.replayArchiveScene(list[idx].id);
+            else { Wd.storyArchiveSel = idx; R.Audio.select(); }
+          }
+          return;
+        }
+      }
       return;
     }
 
@@ -2906,6 +3045,30 @@
         if (just(10)) stancePressed = true;
         if (just(11)) lockSwitchPressed = true;
         if (just(9)) togglePause();
+        const storyScene = Wd.state === 'storyDialogue' || Wd.state === 'chapterIntro' || Wd.state === 'storyChoice' || Wd.state === 'storyArchive' || Wd.state === 'storyMap';
+        if (storyScene) {
+          if (just(0) || just(2)) {
+            if (Wd.state === 'storyDialogue' && R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(false);
+            else if (Wd.state === 'chapterIntro' && R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro(false);
+            else if (Wd.state === 'storyChoice' && R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('a');
+            else if (Wd.state === 'storyMap' && R.Engine.launchStoryNode) R.Engine.launchStoryNode(Wd.storyNodeIdx || 0);
+            else if (Wd.state === 'storyArchive') {
+              const list = R.StoryCampaign ? R.StoryCampaign.archiveList() : [];
+              const item = list[Wd.storyArchiveSel || 0];
+              if (item && R.Engine.replayArchiveScene) R.Engine.replayArchiveScene(item.id);
+            }
+          }
+          if (just(1)) {
+            if (Wd.state === 'storyDialogue' && R.Engine.retreatStoryDialog) R.Engine.retreatStoryDialog();
+            else if (Wd.state === 'chapterIntro' && R.Engine.retreatChapterIntro) R.Engine.retreatChapterIntro();
+            else if (Wd.state === 'storyChoice' && R.Engine.pickStoryChoice) R.Engine.pickStoryChoice('b');
+          }
+          if (just(8) || just(9)) {
+            if (Wd.state === 'storyDialogue' && R.Engine.advanceStoryDialog) R.Engine.advanceStoryDialog(true);
+            else if (Wd.state === 'chapterIntro' && R.Engine.advanceChapterIntro) R.Engine.advanceChapterIntro(true);
+            else if (Wd.state === 'storyArchive' || Wd.state === 'storyChoice') Wd.state = 'storyMap';
+          }
+        }
         prevPadButtons = gp.buttons.map((b) => !!b.pressed);
       }
     } catch (_) {}
@@ -2987,6 +3150,8 @@
       Wd.state === 'storyMap' ||
       Wd.state === 'chapterIntro' ||
       Wd.state === 'storyDialogue' ||
+      Wd.state === 'storyChoice' ||
+      Wd.state === 'storyArchive' ||
       Wd.state === 'towerMap' ||
       Wd.state === 'storyIntro' ||
       Wd.state === 'worldMap' ||

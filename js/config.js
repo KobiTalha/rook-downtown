@@ -432,7 +432,7 @@ window.ROOK = window.ROOK || {};
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
     { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
-    { id: 'story', name: 'STORY MODE', desc: '4 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
+    { id: 'story', name: 'STORY MODE', desc: '8 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
     { id: 'tower', name: 'DINO TOWER', desc: '10-FLOOR ROGUELIKE', tag: 'TOWER', color: '#c084fc' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
     { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '7 BOSSES · NO HEAL', tag: 'EXTREME', color: '#ef4444' },
