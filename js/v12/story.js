@@ -1,0 +1,27 @@
+'use strict';
+/* V12 story extension: four new consequential forks, character arcs and route endings. */
+(function(R){
+  const V=R.V12;if(!V||!R.STORY_SCENES||!R.StoryCampaign||!R.StoryProgress)return;
+  const P=(speaker,text,extra)=>Object.assign({speaker,text},extra||{});
+  const hero={speaker:'HERO',heroLines:{rook:'I will not let this city become a laboratory.',jack:'My garage is a home. I know what home costs.',hanna:'No more living things treated as equipment.',cyber:'I was built to predict outcomes. I choose one.',kai:'The pack is family. We bring them home.'}};
+  const add=(id,spec)=>{if(!R.STORY_SCENES[id])R.STORY_SCENES[id]=spec;};
+  add('v12_ch1_garage_choice',{title:'THE GARAGE DOOR',music:'street',choice:{id:'garage_fate',prompt:'THE SYNDICATE HAS JACK’S GARAGE. SAVE THE PEOPLE OR SAVE THE ENGINE ROOM?',a:{id:'people',label:'EVACUATE THE NEIGHBORS',hint:'THE BLOCK REMEMBERS WHO YOU SAVED'},b:{id:'engine',label:'SECURE THE ENGINE CORE',hint:'THE CADILLAC GETS A NEW EDGE'}},panels:[P('JACK','That lift is older than me. The people upstairs are not.'),P('HANNA','We can save both only if we stop pretending time is free.'),hero]});
+  add('v12_ch2_ghost_choice',{title:'THE LAST TRAIN',music:'train',choice:{id:'train_fate',prompt:'THE TRAIN IS EMPTYING INTO THE DARK. WHAT MATTERS MOST?',a:{id:'eggs',label:'RESCUE THE EGGS',hint:'THE HATCHERY WILL REMEMBER'},b:{id:'evidence',label:'STEAL THE MANIFEST',hint:'EXPOSE THE SYNDICATE'}},panels:[P('IRON CONDUCTOR','You cannot save cargo and keep the schedule.'),P('KAI','They are not cargo. They are afraid.'),hero]});
+  add('v12_ch6_climb_choice',{title:'THE FLOODGATE PROMISE',music:'sewer',choice:{id:'flood_fate',prompt:'THE GATE CAN SAVE THE LOWER BLOCK OR THE HATCHERY TUNNEL. CHOOSE.',a:{id:'block',label:'SAVE THE LOWER BLOCK',hint:'CIVILIANS SURVIVE THE FLOOD'},b:{id:'hatchery',label:'SAVE THE HATCHERY',hint:'THE PACK STAYS TOGETHER'}},panels:[P('HANNA','I will remember what we leave behind.'),P('CYBER-ROOK','A choice is not clean because the numbers are clean.'),hero]});
+  add('v12_ch8_silence_choice',{title:'WHAT COMES AFTER',music:'orbital',choice:{id:'future_fate',prompt:'THE COLLAR NETWORK IS DEAD. WHAT SHOULD HAPPEN TO ITS TECHNOLOGY?',a:{id:'destroy',label:'DESTROY THE NETWORK',hint:'NO ONE CAN REBUILD THE CAGES'},b:{id:'release',label:'RELEASE THE RESEARCH',hint:'HEAL THE DAMAGE, ACCEPT THE RISK'}},panels:[P('CYBER-ROOK','If I erase the network, I erase the proof of what I was.'),P('ROOK','You are not the machine they built. You are the one standing here.'),hero]});
+  const oldChoice=R.StoryCampaign.choiceSceneId.bind(R.StoryCampaign);
+  R.StoryCampaign.choiceSceneId=function(node){
+    const ids={ch1_garage:'v12_ch1_garage_choice',ch2_ghosthold:'v12_ch2_ghost_choice',ch6_climb:'v12_ch6_climb_choice',ch8_silence_pre:'v12_ch8_silence_choice'};
+    return ids[node&&node.id]||oldChoice(node);
+  };
+  V.story={
+    version:1,
+    ending(){
+      const c=R.StoryProgress.load().choices||{};
+      const humane=['people','eggs','block','release'].filter((k,i)=>[c.garage_fate,c.train_fate,c.flood_fate,c.future_fate][i]===k).length;
+      const pragmatic=['engine','evidence','hatchery','destroy'].filter((k,i)=>[c.garage_fate,c.train_fate,c.flood_fate,c.future_fate][i]===k).length;
+      return humane>=3?'SANCTUARY':pragmatic>=3?'IRON DAWN':'SCARRED PEACE';
+    },
+    recordEnding(){const ending=this.ending();V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});return ending;}
+  };
+})(window.ROOK);
