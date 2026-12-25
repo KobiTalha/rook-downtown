@@ -27,7 +27,7 @@
   });
   const oldChoice=R.StoryCampaign.choiceSceneId.bind(R.StoryCampaign);
   R.StoryCampaign.choiceSceneId=function(node){
-    const ids={ch1_garage:'v12_ch1_garage_choice',ch2_ghosthold:'v12_ch2_ghost_choice',ch6_climb:'v12_ch6_climb_choice',ch8_silence_pre:'v12_ch8_silence_choice'};
+    const ids={ch1_garage:'v12_ch1_garage_choice',ch2_ghosthold:'v12_ch2_ghost_choice',ch6_climb:'v12_ch6_climb_choice',ch8_silence:'v12_ch8_silence_choice'};
     return ids[node&&node.id]||oldChoice(node);
   };
   V.story={
