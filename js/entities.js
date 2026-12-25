@@ -831,9 +831,14 @@ window.ROOK = window.ROOK || {};
   }
 
   function createEnemy(typeId, x, z, hpScale, forceElite) {
+    const Wd = R.World;
+    if (typeId === 'punk' && getMode().id !== 'dojo' && Wd.stageIdx >= 3) {
+      const specialists = (Wd.enemies || []).filter((enemy) => enemy && enemy.state !== 'dead' && (enemy.def.counterfighter || enemy.def.commander)).length;
+      if (specialists < 1 && Math.random() < 0.075) typeId = 'counterfighter';
+      else if (specialists < 1 && Math.random() < 0.035) typeId = 'commander';
+    }
     const def = R.ENEMY_TYPES[typeId] || R.ENEMY_TYPES.punk;
     const diff = getDiff();
-    const Wd = R.World;
     if (R.Codex && typeId !== 'dummy') R.Codex.markSeen(typeId);
 
     // #12 Rare Golden / Silver Elite variants (higher chance in NG+ & Night Remix!)
