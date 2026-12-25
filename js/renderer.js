@@ -2904,7 +2904,7 @@ window.ROOK = window.ROOK || {};
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', W / 2, 457, 2.0, '#ffffff', 'center', false);
+    ptext('BACK', W / 2, 467, 2.0, '#ffffff', 'center', false);
   }
 
   // #30 CUSTOM COSTUME PALETTE EDITOR PER HERO!
@@ -3406,29 +3406,36 @@ window.ROOK = window.ROOK || {};
     });
 
     // Save Code Export / Import buttons
-    rr(88, 354, 376, 46, 10);
+    rr(88, 344, 376, 42, 10);
     ctx.fillStyle = '#d97706';
     ctx.fill();
     ctx.strokeStyle = '#fde047';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('EXPORT SAVE CODE (COPY)', 276, 370, 1.45, '#ffffff', 'center', false);
+    ptext('EXPORT SAVE CODE', 276, 358, 1.45, '#ffffff', 'center', false);
 
-    rr(496, 354, 376, 46, 10);
+    rr(496, 344, 376, 42, 10);
     ctx.fillStyle = '#7c3aed';
     ctx.fill();
     ctx.strokeStyle = '#e879f9';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('IMPORT SAVE CODE (PASTE)', 684, 370, 1.45, '#ffffff', 'center', false);
+    ptext('IMPORT SAVE CODE', 684, 358, 1.45, '#ffffff', 'center', false);
+
+    rr(88, 394, 376, 36, 8);
+    ctx.fillStyle = '#0f766e'; ctx.fill();
+    ptext('EXPORT BACKUP JSON', 276, 404, 1.25, '#ffffff', 'center', false);
+    rr(496, 394, 376, 36, 8);
+    ctx.fillStyle = '#0f766e'; ctx.fill();
+    ptext('RESTORE BACKUP JSON', 684, 404, 1.25, '#ffffff', 'center', false);
 
     if (Wd.saveCodeMsgT > 0 && Wd.saveCodeMsg) {
-      ptext(Wd.saveCodeMsg, W / 2, 414, 1.3, '#4ade80', 'center');
+      ptext(Wd.saveCodeMsg, W / 2, 436, 1.3, '#4ade80', 'center');
     } else {
-      ptext('FORMAT: ROOK10-<CHECKSUM>-<DATA> · ROOK8/ROOK9 IMPORT', W / 2, 414, 1.1, '#94a3b8', 'center');
+      ptext('FORMAT: ROOK10-<CHECKSUM>-<DATA> · ROOK8/ROOK9 IMPORT', W / 2, 436, 1.1, '#94a3b8', 'center');
     }
 
-    rr(W / 2 - 110, 444, 220, 40, 10);
+    rr(W / 2 - 110, 458, 220, 34, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
