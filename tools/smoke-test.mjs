@@ -182,10 +182,40 @@ try {
     if (!mobile.canvas || !mobile.touchPad || !mobile.canvasVisible || !mobile.touchLayer) {
       throw new Error('Mobile ' + viewport.name + ' layout failed: ' + JSON.stringify(mobile));
     }
-    const pad = await page.$('#tPad');
-    const box = await pad.boundingBox();
-    await page.touchscreen.tap(Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2));
-    console.log('OK mobile', viewport.name, JSON.stringify(mobile));
+    const interaction = await page.evaluate(() => {
+      const pad = document.getElementById('tPad');
+      const knob = document.getElementById('tKnob');
+      const attack = document.getElementById('tAtk');
+      if (!pad || !knob || !attack) return { error: 'touch controls missing' };
+
+      const rect = pad.getBoundingClientRect();
+      const pointer = (type, target, pointerId, x, y) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId, pointerType: 'touch',
+        isPrimary: true, clientX: x, clientY: y
+      }));
+
+      // Drive the virtual stick off-center and ensure the rendered knob follows.
+      const startX = rect.left + rect.width / 2;
+      const startY = rect.top + rect.height / 2;
+      pointer('pointerdown', pad, 701, startX, startY);
+      pointer('pointermove', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
+      const moved = knob.style.transform;
+      const stickActive = pad.classList.contains('active');
+      pointer('pointerup', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
+      const stickReset = knob.style.transform === 'translate(0px,0px)' && !pad.classList.contains('active');
+
+      // Verify the attack control's real pointer handler engages and releases.
+      pointer('pointerdown', attack, 702, 0, 0);
+      const attackEngaged = attack.classList.contains('on');
+      pointer('pointerup', attack, 702, 0, 0);
+      const attackReleased = !attack.classList.contains('on');
+      return { moved, stickActive, stickReset, attackEngaged, attackReleased };
+    });
+    if (interaction.error || !interaction.moved || interaction.moved === 'translate(0px,0px)' ||
+        !interaction.stickActive || !interaction.stickReset || !interaction.attackEngaged || !interaction.attackReleased) {
+      throw new Error('Mobile ' + viewport.name + ' input interaction failed: ' + JSON.stringify(interaction));
+    }
+    console.log('OK mobile', viewport.name, JSON.stringify(mobile), JSON.stringify(interaction));
   }
 
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
