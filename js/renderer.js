@@ -1744,7 +1744,7 @@ window.ROOK = window.ROOK || {};
     } else if (mode.id === 'story') {
       const node = R.STORY_NODES && R.STORY_NODES[Wd.storyNodeIdx];
       const ch = node && R.STORY_CHAPTERS && R.STORY_CHAPTERS[node.chapterIdx];
-      headerText = (ch ? 'CH ' + ch.num + ': ' : 'STORY · ') + st.title;
+      headerText = (ch ? 'CH ' + ch.num + ': ' : 'STORY · ') + (Wd.storyStageTitle || (node && node.label) || st.title);
       headerCol = '#fde047';
     } else if (mode.id === 'tower' && Wd.tower) {
       headerText = 'DINO TOWER · FLOOR ' + Wd.tower.floor + '/10';
@@ -1975,6 +1975,16 @@ window.ROOK = window.ROOK || {};
     if ((cfg && cfg.showFps) || Wd.lowQualityActive) {
       const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [AUTO-PERF]' : '');
       ptext(fpsTxt, W - 12, H - 16, 1.1, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
+    }
+
+    if (Wd.storyActive && Wd.storyBark && Wd.state === 'playing') {
+      rr(168, 168, 624, 36, 8);
+      ctx.fillStyle = 'rgba(6,10,24,0.82)';
+      ctx.fill();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ptextFit((Wd.storyBark.speaker || '') + ': ' + (Wd.storyBark.text || ''), W / 2, 178, 600, 1.12, '#fde047', 'center');
     }
   }
 
@@ -3716,7 +3726,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v9.1 STORY & TITAN · 4 CHAPTERS · 14 STAGES · 12 MODES', 0, 2, 780, 1.54, '#38bdf8', 'center');
+      ptextFit('v9.1 STORY & TITAN · 8 CHAPTERS · 14 STAGES · 12 MODES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · TITAN BOSS · AI STRIKER · DINO TOWER · 3 MOUNTS', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
     }
@@ -3931,7 +3941,7 @@ window.ROOK = window.ROOK || {};
     let stageTxt = mode.desc;
     if (mode.id === 'story') {
       const spg = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
-      stageTxt = '4-CHAPTER CAMPAIGN · ' + spg.clearedNodes.length + '/14 CLEARED · ENTER FOR WORLD MAP';
+      stageTxt = (R.STORY_CHAPTERS ? R.STORY_CHAPTERS.length : 8) + '-CHAPTER CAMPAIGN · ' + (spg.clearedIds ? spg.clearedIds.length : spg.clearedNodes.length) + '/' + (R.STORY_NODES ? R.STORY_NODES.length : 28) + ' CLEARED · ENTER FOR WORLD MAP';
     } else if (mode.id === 'tower') {
       stageTxt = '10-FLOOR ROGUELIKE TOWER · PICK BRANCHING ROOMS EACH FLOOR';
     } else if (mode.id === 'arcade' || mode.id === 'timeattack') {
@@ -4088,22 +4098,36 @@ window.ROOK = window.ROOK || {};
      v9.0 STORY MODE SCREENS, DINO TOWER MAP, RUN HISTORY & SHADERS
      ------------------------------------------------------------------------ */
 
-  // STORY MODE — 4-Chapter Interactive World Map Progression Screen!
+  function storyMapLayout() {
+    const nodes = R.STORY_NODES || [];
+    const chs = R.STORY_CHAPTERS || [];
+    const tabs = chs.map((c, idx) => {
+      const col = idx % 4;
+      const row = Math.floor(idx / 4);
+      return { idx: idx, x: 28 + col * 230, y: 78 + row * 32, w: 220, h: 28 };
+    });
+    return { nodes: nodes, tabs: tabs };
+  }
+
+  // STORY MODE — 8-Chapter World Map. Chapter tabs keep nodes readable on a phone.
   function drawStoryMap() {
     const Wd = R.World;
     const nodes = R.STORY_NODES || [];
     const chs = R.STORY_CHAPTERS || [];
-    const prog = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
+    const prog = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [], clearedIds: [] };
     const sel = clamp(Wd.storyNodeIdx != null ? Wd.storyNodeIdx : (Wd.storyMapSel || 0), 0, Math.max(0, nodes.length - 1));
     const curNode = nodes[sel] || nodes[0];
-    const curCh = chs[curNode ? curNode.chapterIdx : 0] || chs[0];
+    if (curNode && Wd.storyMapChapter !== curNode.chapterIdx) Wd.storyMapChapter = curNode.chapterIdx;
+    const chSel = clamp(Wd.storyMapChapter || 0, 0, Math.max(0, chs.length - 1));
+    const curCh = chs[chSel] || chs[0];
     const curSt = R.STAGES[curNode ? curNode.stageIdx : 0] || R.STAGES[0];
     const unlocked = sel <= (prog.unlockedNode || 0);
-    const cleared = prog.clearedNodes.includes(sel);
+    const cleared = R.StoryProgress ? R.StoryProgress.isCleared(sel) : false;
     const slotNum = R.SaveManager ? R.SaveManager.getActiveSlot() : 1;
+    const clearedCount = prog.clearedIds ? prog.clearedIds.length : (prog.clearedNodes || []).length;
+    const layout = storyMapLayout();
 
     rect(0, 0, W, H, '#060c1a');
-    // Tactical map grid
     ctx.strokeStyle = 'rgba(56,189,248,0.1)';
     ctx.lineWidth = 1;
     for (let x = 0; x < W; x += 36) {
@@ -4113,59 +4137,58 @@ window.ROOK = window.ROOK || {};
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
-    // Chapter Header Band
-    rr(24, 14, W - 48, 54, 12);
+    rr(24, 12, W - 48, 58, 12);
     ctx.fillStyle = 'rgba(15,23,42,0.94)';
     ctx.fill();
     ctx.strokeStyle = curCh ? (curCh.accent || '#fde047') : '#fde047';
     ctx.lineWidth = 2.5;
     ctx.stroke();
-    ptextFit('STORY MODE · DR. FESSENDEN & KING REX CAMPAIGN', W / 2, 22, W - 100, 2.05, '#fde047', 'center');
-    ptextFit('PROGRESS: ' + prog.clearedNodes.length + '/' + nodes.length + ' MISSIONS · SLOT ' + slotNum + ' · HERO: ' + (R.HEROES[Wd.heroIdx] ? R.HEROES[Wd.heroIdx].name : 'ROOK'), W / 2, 48, W - 100, 1.12, '#38bdf8', 'center');
+    ptextFit('STORY MODE · KING REX AND THE COLLARS', W / 2, 20, W - 100, 1.85, '#fde047', 'center');
+    ptextFit('PROGRESS: ' + clearedCount + '/' + nodes.length + ' · SLOT ' + slotNum + ' · ' + (R.HEROES[Wd.heroIdx] ? R.HEROES[Wd.heroIdx].name : 'ROOK'), W / 2, 46, W - 100, 1.12, '#38bdf8', 'center');
 
-    // Chapter Zone Labels along top of map
-    chs.forEach((c, idx) => {
-      const cx = 44 + idx * 224;
-      const col = c.accent || '#38bdf8';
-      rr(cx, 78, 212, 26, 6);
-      ctx.fillStyle = curCh && curCh.id === c.id ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.82)';
+    layout.tabs.forEach((tab) => {
+      const c = chs[tab.idx];
+      const col = (c && c.accent) || '#38bdf8';
+      const active = tab.idx === chSel;
+      rr(tab.x, tab.y, tab.w, tab.h, 6);
+      ctx.fillStyle = active ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.82)';
       ctx.fill();
       ctx.strokeStyle = col;
-      ctx.lineWidth = curCh && curCh.id === c.id ? 2.2 : 1.2;
+      ctx.lineWidth = active ? 2.2 : 1.2;
       ctx.stroke();
-      const shortTitle = String(c.title || '').replace(/^CHAPTER \d+:\s*/, '');
-      ptextFit('CH ' + c.num + ': ' + shortTitle, cx + 106, 86, 198, 0.96, col, 'center');
+      const shortTitle = String((c && c.title) || '').replace(/^CHAPTER \d+:\s*/, '');
+      ptextFit('CH ' + ((c && c.num) || tab.idx + 1) + ' ' + shortTitle, tab.x + tab.w / 2, tab.y + 7, tab.w - 12, 0.92, col, 'center');
     });
 
-    // Connected World Route Path
-    ctx.save();
-    ctx.lineWidth = 3.5;
-    for (let i = 0; i < nodes.length - 1; i++) {
-      const a = nodes[i];
-      const b = nodes[i + 1];
-      ctx.strokeStyle = i < (prog.unlockedNode || 0) ? '#4ade80' : '#334155';
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-    ctx.restore();
-
-    // 14 Clickable Mission Nodes
-    nodes.forEach((n, i) => {
+    const chapterNodes = nodes.map((n, i) => ({ n: n, i: i })).filter((row) => row.n.chapterIdx === chSel);
+    const count = Math.max(1, chapterNodes.length);
+    chapterNodes.forEach((row, k) => {
+      const n = row.n;
+      const i = row.i;
+      const nx = 90 + (k * (780 / Math.max(1, count - 1 || 1)));
+      const ny = 230 + (k % 2 === 0 ? 0 : 36);
+      n._mx = count === 1 ? W / 2 : nx;
+      n._my = ny;
+      if (k > 0) {
+        const prev = chapterNodes[k - 1].n;
+        ctx.strokeStyle = i <= (prog.unlockedNode || 0) ? '#4ade80' : '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(prev._mx, prev._my);
+        ctx.lineTo(n._mx, n._my);
+        ctx.stroke();
+      }
       const isUnl = i <= (prog.unlockedNode || 0);
-      const isClr = prog.clearedNodes.includes(i);
+      const isClr = R.StoryProgress ? R.StoryProgress.isCleared(i) : false;
       const isSel = i === sel;
-      const ch = chs[n.chapterIdx];
-      const col = (ch && ch.accent) || n.accent || '#38bdf8';
-      const rad = isSel ? 18 + Math.sin(Wd.time * 10) * 2.5 : 13;
-      ocirc(n.x, n.y, rad, isSel ? '#fde047' : isClr ? '#22c55e' : isUnl ? col : '#1e293b', isSel ? '#ef4444' : '#ffffff');
-      ptext(isClr ? 'OK' : String(i + 1), n.x, n.y - 6, 1.15, isSel || isClr || isUnl ? '#090d16' : '#64748b', 'center', false);
-      ptextFit(n.label, n.x, n.y + 20, 74, 0.9, isSel ? '#fde047' : isUnl ? '#e2e8f0' : '#475569', 'center');
+      const col = (curCh && curCh.accent) || n.accent || '#38bdf8';
+      const rad = isSel ? 20 + Math.sin(Wd.time * 10) * 2 : 15;
+      ocirc(n._mx, n._my, rad, isSel ? '#fde047' : isClr ? '#22c55e' : isUnl ? col : '#1e293b', isSel ? '#ef4444' : '#ffffff');
+      ptext(isClr ? 'OK' : String(i + 1), n._mx, n._my - 6, 1.15, isSel || isClr || isUnl ? '#090d16' : '#64748b', 'center', false);
+      ptextFit(n.label, n._mx, n._my + 22, 92, 0.95, isSel ? '#fde047' : isUnl ? '#e2e8f0' : '#475569', 'center');
     });
 
-    // Selected Mission Briefing Panel
-    rr(24, 376, W - 48, 108, 12);
+    rr(24, 368, W - 48, 156, 12);
     ctx.fillStyle = 'rgba(15,23,42,0.95)';
     ctx.fill();
     ctx.strokeStyle = unlocked ? '#fde047' : '#ef4444';
@@ -4174,35 +4197,42 @@ window.ROOK = window.ROOK || {};
 
     if (curNode) {
       const chAccent = (curCh && curCh.accent) || '#fde047';
-      ptextFit((curCh ? curCh.title : 'CHAPTER ' + curNode.chapterNum) + ' — ' + curSt.code + ' ' + curSt.title, 44, 390, 556, 1.38, chAccent);
-      ptextFit(curSt.subtitle + (cleared ? '  [CLEARED]' : unlocked ? '  [AVAILABLE]' : '  [LOCKED - CLEAR PREVIOUS MISSION]'), 44, 418, 556, 1.1, unlocked ? '#e2e8f0' : '#f87171');
-      ptextFit('LEFT/RIGHT OR CLICK NODE · ENTER: LAUNCH · G:SHOP · ESC:BACK', 44, 452, 556, 1.02, '#94a3b8');
+      ptextFit((curCh ? curCh.title : 'CHAPTER') + ' — ' + curNode.label, 40, 380, 880, 1.32, chAccent);
+      ptextFit((curNode.brief || curSt.subtitle) + (cleared ? '  [CLEARED]' : unlocked ? '  [AVAILABLE]' : '  [LOCKED]'), 40, 406, 880, 1.08, unlocked ? '#e2e8f0' : '#f87171');
+      ptextFit('ARROWS: NODE · UP/DOWN: CHAPTER · A ARCHIVE · G SHOP · ENTER LAUNCH', 40, 430, 880, 0.98, '#94a3b8');
     }
 
-    // Shop, Launch & Back Buttons
-    rr(616, 392, 96, 42, 9);
+    rr(40, 468, 150, 42, 9);
+    ctx.fillStyle = '#7c3aed';
+    ctx.fill();
+    ctx.strokeStyle = '#ddd6fe';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('ARCHIVE', 115, 481, 136, 1.35, '#ffffff', 'center', false);
+
+    rr(206, 468, 120, 42, 9);
     ctx.fillStyle = '#15803d';
     ctx.fill();
     ctx.strokeStyle = '#86efac';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptextFit('SHOP', 664, 405, 84, 1.5, '#ffffff', 'center', false);
+    ptextFit('SHOP', 266, 481, 108, 1.4, '#ffffff', 'center', false);
 
-    rr(722, 392, 118, 42, 9);
+    rr(342, 468, 160, 42, 9);
     ctx.fillStyle = unlocked ? '#16a34a' : '#334155';
     ctx.fill();
     ctx.strokeStyle = unlocked ? '#bbf7d0' : '#64748b';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptextFit(unlocked ? 'LAUNCH >' : 'LOCKED', 781, 405, 108, 1.48, '#ffffff', 'center', false);
+    ptextFit(unlocked ? 'LAUNCH >' : 'LOCKED', 422, 481, 148, 1.4, '#ffffff', 'center', false);
 
-    rr(850, 392, 72, 42, 9);
+    rr(518, 468, 120, 42, 9);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptextFit('BACK', 886, 405, 62, 1.38, '#ffffff', 'center', false);
+    ptextFit('BACK', 578, 481, 108, 1.35, '#ffffff', 'center', false);
   }
 
   // STORY MODE — Chapter Intro Splash Card (Skippable!)
@@ -4212,7 +4242,7 @@ window.ROOK = window.ROOK || {};
     const ch = (R.STORY_CHAPTERS && R.STORY_CHAPTERS[ci.chapterIdx]) || (R.STORY_CHAPTERS && R.STORY_CHAPTERS[0]);
     if (!ch) return;
     const accent = ch.accent || '#fde047';
-    const panels = ch.introPanels || [];
+    const panels = ci.panels || ch.introPanels || [];
     const pIdx = clamp(ci.panelIdx || 0, 0, Math.max(0, panels.length - 1));
     const pan = panels[pIdx];
 
@@ -4226,7 +4256,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    ptext('CHAPTER ' + ch.num + ' OF 4  ·  PANEL ' + (pIdx + 1) + ' / ' + Math.max(1, panels.length), W / 2, 90, 1.65, '#94a3b8', 'center');
+    ptext('CHAPTER ' + ch.num + ' OF ' + ((R.STORY_CHAPTERS && R.STORY_CHAPTERS.length) || 8) + '  ·  PANEL ' + (pIdx + 1) + ' / ' + Math.max(1, panels.length), W / 2, 90, 1.55, '#94a3b8', 'center');
     ptextFit(ch.title, W / 2, 126, W - 180, 3.0, accent, 'center');
     ptextFit(ch.subtitle, W / 2, 174, W - 180, 1.45, '#38bdf8', 'center');
     rect(W / 2 - 220, 206, 440, 3, accent);
@@ -4246,11 +4276,29 @@ window.ROOK = window.ROOK || {};
       if (line.trim()) ptextFit(line.trim(), W / 2, ly, W - 190, 1.45, '#ffffff', 'center');
     }
 
-    const alpha = 0.55 + 0.45 * Math.sin(Wd.time * 5);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ptext('PRESS ENTER OR TAP TO CONTINUE (ESC TO SKIP)', W / 2, 396, 1.45, '#fde047', 'center');
-    ctx.restore();
+    rr(88, 392, 200, 40, 9);
+    ctx.fillStyle = pIdx > 0 ? '#334155' : '#1e293b';
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('< PREV', 188, 404, 180, 1.35, pIdx > 0 ? '#ffffff' : '#64748b', 'center', false);
+
+    rr(300, 392, 220, 40, 9);
+    ctx.fillStyle = '#16a34a';
+    ctx.fill();
+    ctx.strokeStyle = '#bbf7d0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit(pIdx + 1 < panels.length ? 'NEXT >' : 'CONTINUE >', 410, 404, 200, 1.35, '#ffffff', 'center', false);
+
+    rr(532, 392, 200, 40, 9);
+    ctx.fillStyle = '#475569';
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('SKIP', 632, 404, 180, 1.35, '#ffffff', 'center', false);
   }
 
   // STORY MODE — Comic-Panel Dialogue Cutscene (Hero Intro, Pre-Boss, Post-Boss — Skippable!)
@@ -4329,37 +4377,126 @@ window.ROOK = window.ROOK || {};
 
     const headerTxt = (dlg && dlg.headline ? dlg.headline + ' · ' : 'STORY CUTSCENE · ') + 'PANEL ' + (idx + 1) + ' / ' + Math.max(1, panels.length);
     ptextFit(headerTxt, 296, 76, 560, 1.25, '#94a3b8');
-    ptextFit(pan.speaker || 'TRANSMISSION', 296, 114, 560, 2.5, pan.color || '#fde047');
+    ptextFit(pan.speaker || 'TRANSMISSION', 296, 114, 560, 2.35, pan.color || '#fde047');
+    if (pan.comp === 'radio') ptextFit('RADIO', 296, 148, 200, 1.05, '#38bdf8');
+    if (pan.comp === 'wide') ptextFit('WIDE SHOT', 296, 148, 200, 1.05, '#94a3b8');
+    if (pan.comp === 'close') ptextFit('CLOSE', 296, 148, 200, 1.05, '#94a3b8');
 
-    // Word-wrap comic dialogue cleanly
     const words = String(pan.text || '').split(' ');
     let line = '';
-    let ly = 178;
+    let ly = pan.comp && pan.comp !== 'panel' ? 176 : 168;
     words.forEach((w) => {
       if ((line + ' ' + w).length > 34) {
-        ptextFit(line.trim(), 296, ly, 566, 1.55, '#ffffff');
+        ptextFit(line.trim(), 296, ly, 566, 1.5, '#ffffff');
         line = w;
-        ly += 34;
+        ly += 32;
       } else line += ' ' + w;
     });
-    if (line.trim()) ptextFit(line.trim(), 296, ly, 566, 1.55, '#ffffff');
+    if (line.trim()) ptextFit(line.trim(), 296, ly, 566, 1.5, '#ffffff');
 
-    // Bottom Navigation Buttons
-    rr(240, 434, 240, 42, 10);
+    rr(64, 434, 200, 42, 10);
+    ctx.fillStyle = idx > 0 ? '#334155' : '#1e293b';
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext('< PREV', 164, 448, 1.5, idx > 0 ? '#ffffff' : '#64748b', 'center', false);
+
+    rr(280, 434, 240, 42, 10);
     ctx.fillStyle = '#16a34a';
     ctx.fill();
     ctx.strokeStyle = '#bbf7d0';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext(idx + 1 < panels.length ? 'NEXT PANEL >' : 'CONTINUE >', 360, 448, 1.65, '#ffffff', 'center', false);
+    ptext(idx + 1 < panels.length ? 'NEXT PANEL >' : 'CONTINUE >', 400, 448, 1.55, '#ffffff', 'center', false);
 
-    rr(500, 434, 220, 42, 10);
+    rr(536, 434, 220, 42, 10);
     ctx.fillStyle = '#475569';
     ctx.fill();
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('SKIP [ESC]', 610, 448, 1.65, '#ffffff', 'center', false);
+    ptext('SKIP [ESC]', 646, 448, 1.55, '#ffffff', 'center', false);
+  }
+
+  function drawStoryChoice() {
+    const Wd = R.World;
+    const ch = Wd.storyChoice && Wd.storyChoice.choice;
+    rect(0, 0, W, H, '#070b16');
+    rr(48, 48, W - 96, H - 96, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ptext('A CHOICE THAT STAYS', W / 2, 78, 2.1, '#fde047', 'center');
+    ptextFit((ch && ch.prompt) || 'PICK A PATH', W / 2, 128, W - 160, 1.45, '#e2e8f0', 'center');
+
+    rr(80, 190, 380, 180, 14);
+    ctx.fillStyle = '#14532d';
+    ctx.fill();
+    ctx.strokeStyle = '#86efac';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ptextFit((ch && ch.a && ch.a.label) || 'OPTION A', 270, 240, 340, 1.55, '#ffffff', 'center');
+    ptextFit((ch && ch.a && ch.a.hint) || '', 270, 286, 340, 1.15, '#bbf7d0', 'center');
+    ptext('LEFT / TAP', 270, 330, 1.15, '#dcfce7', 'center');
+
+    rr(500, 190, 380, 180, 14);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fill();
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ptextFit((ch && ch.b && ch.b.label) || 'OPTION B', 690, 240, 340, 1.55, '#ffffff', 'center');
+    ptextFit((ch && ch.b && ch.b.hint) || '', 690, 286, 340, 1.15, '#bfdbfe', 'center');
+    ptext('RIGHT / TAP', 690, 330, 1.15, '#dbeafe', 'center');
+  }
+
+  function drawStoryArchive() {
+    const Wd = R.World;
+    const list = R.StoryCampaign ? R.StoryCampaign.archiveList() : [];
+    const sel = clamp(Wd.storyArchiveSel || 0, 0, Math.max(0, list.length - 1));
+    const pageSize = 8;
+    const page = Math.floor(sel / pageSize);
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
+    rect(0, 0, W, H, '#070b16');
+    rr(28, 18, W - 56, H - 36, 14);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#c084fc';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ptext('STORY SCENE ARCHIVE', W / 2, 36, 2.2, '#fde047', 'center');
+    ptextFit(list.length ? list.length + ' UNLOCKED SCENES · LOCKED SCENES STAY HIDDEN' : 'NO SCENES YET. PLAY STORY MODE TO UNLOCK.', W / 2, 68, W - 120, 1.15, '#c4b5fd', 'center');
+
+    const start = page * pageSize;
+    for (let i = 0; i < pageSize; i++) {
+      const item = list[start + i];
+      const y = 100 + i * 42;
+      rr(56, y, W - 112, 38, 8);
+      const active = item && start + i === sel;
+      ctx.fillStyle = active ? '#4c1d95' : 'rgba(30,41,59,0.9)';
+      ctx.fill();
+      ctx.strokeStyle = active ? '#fde047' : '#475569';
+      ctx.lineWidth = active ? 2.2 : 1.2;
+      ctx.stroke();
+      if (item) ptextFit(item.title, 76, y + 10, W - 160, 1.25, active ? '#fde047' : '#e2e8f0');
+    }
+
+    ptextFit('PAGE ' + (page + 1) + '/' + pages + ' · ENTER REPLAY · ESC BACK', W / 2, 448, W - 120, 1.15, '#94a3b8', 'center');
+    rr(56, 478, 160, 36, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ptext('< PAGE', 136, 488, 1.25, '#ffffff', 'center', false);
+    rr(744, 478, 160, 36, 8);
+    ctx.fillStyle = '#334155';
+    ctx.fill();
+    ptext('PAGE >', 824, 488, 1.25, '#ffffff', 'center', false);
+    rr(400, 478, 160, 36, 8);
+    ctx.fillStyle = '#0284c7';
+    ctx.fill();
+    ptext('BACK', 480, 488, 1.25, '#ffffff', 'center', false);
   }
 
   // #18 ROGUELIKE DINO TOWER — 10-Floor Branching Room Picker!
@@ -4552,6 +4689,10 @@ window.ROOK = window.ROOK || {};
       drawChapterIntro();
     } else if (Wd.state === 'storyDialogue') {
       drawStoryDialogue();
+    } else if (Wd.state === 'storyChoice') {
+      drawStoryChoice();
+    } else if (Wd.state === 'storyArchive') {
+      drawStoryArchive();
     } else if (Wd.state === 'towerMap') {
       drawTowerMap();
     } else if (Wd.state === 'runHistory') {
