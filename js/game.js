@@ -298,7 +298,7 @@
     if (!R.SaveManager) return;
     let raw = '';
     try {
-      raw = window.prompt('Paste your ROOK9 save code (ROOK9-XXXX-...). ROOK8 codes still import:') || '';
+      raw = window.prompt('Paste your ROOK10 save code (ROOK10-XXXX-...). ROOK8/ROOK9 codes still import:') || '';
     } catch (_) {}
     if (!raw.trim()) return;
     const res = R.SaveManager.importCode(raw.trim());
@@ -310,6 +310,50 @@
     } else {
       Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && (res.err || res.error)) || 'INVALID CODE');
       Wd.saveCodeMsgT = 4.0;
+      R.Audio.hurt();
+    }
+  }
+
+  function triggerExportSaveBackup() {
+    const Wd = R.World;
+    if (!R.SaveManager || !R.SaveManager.exportBackup) return;
+    const backup = R.SaveManager.exportBackup();
+    if (!backup) return;
+    try {
+      const blob = new Blob([backup], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rook-v11-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      Wd.saveCodeMsg = 'JSON BACKUP EXPORTED';
+      Wd.saveCodeMsgT = 3.5;
+      R.Audio.confirm();
+    } catch (_) {
+      Wd.saveCodeMsg = 'BACKUP EXPORT FAILED';
+      Wd.saveCodeMsgT = 3.5;
+      R.Audio.hurt();
+    }
+  }
+
+  function triggerImportSaveBackup() {
+    const Wd = R.World;
+    if (!R.SaveManager || !R.SaveManager.importBackup) return;
+    let raw = '';
+    try { raw = window.prompt('Paste the contents of your ROOK_LOCAL_BACKUP JSON file:') || ''; } catch (_) {}
+    if (!raw.trim()) return;
+    const result = R.SaveManager.importBackup(raw);
+    if (result && result.ok) {
+      Wd.leaderboard = R.Leaderboard.load();
+      Wd.saveCodeMsg = 'JSON BACKUP RESTORED TO SLOT ' + R.SaveManager.getActiveSlot();
+      Wd.saveCodeMsgT = 4;
+      R.Audio.buy();
+    } else {
+      Wd.saveCodeMsg = 'BACKUP ERROR: ' + ((result && result.err) || 'INVALID BACKUP');
+      Wd.saveCodeMsgT = 4;
       R.Audio.hurt();
     }
   }
@@ -865,6 +909,10 @@
           triggerExportSaveCode();
         } else if (e.code === 'KeyI') {
           triggerImportSaveCode();
+        } else if (e.code === 'KeyB' && e.shiftKey) {
+          triggerExportSaveBackup();
+        } else if (e.code === 'KeyI' && e.shiftKey) {
+          triggerImportSaveBackup();
         } else if (e.code === 'Enter') {
           closeSubModal();
         }
