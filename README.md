@@ -29,6 +29,16 @@ python3 -m http.server 8000
 
 ---
 
+## Screenshots
+
+![ROOK title screen](assets/screenshot-title.svg)
+
+![Stage 1 gameplay on desktop](assets/screenshot-stage1.svg)
+
+![Stage 1 gameplay on mobile portrait with touch deck](assets/screenshot-mobile.svg)
+
+---
+
 ## Features (v10.0.0 Uncollared Edition)
 
 | Area | Highlights |

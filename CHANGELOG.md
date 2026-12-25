@@ -1,5 +1,15 @@
 # Changelog
 
+## Post-v10.0.0 fixes — 2026-12-25
+
+- Move List title updated to v10.0; achievement totals unified at 48 everywhere
+- Touch controls auto-enable only on coarse-pointer narrow screens (touchscreen laptops stay desktop); manual TOUCH override unchanged
+- Combat popups capped at two active; combo counter offsets below the popup corridor; HELP label raised on a backing plate clear of the route signpost
+- GO arrow clamped inside the safe margin at large text scales; objective ticker and world-map labels get backing plates; portrait touch deck reserve reduced
+- ACTION remap labelled PICKUP-SWAP with an in-game `[E] SWAP` hint over weapons while armed
+- Settings rows use plain text rendering so TEXT SCALE visibly enlarges them
+- README now carries real title, desktop Stage 1, and mobile portrait screenshots
+
 ## v10.0.0 — 2026-12-25 (Uncollared Edition)
 
 ### Bug Fixes
