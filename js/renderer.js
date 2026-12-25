@@ -4868,12 +4868,22 @@ window.ROOK = window.ROOK || {};
 
         // #20 Branching Route Mid-Stage Signpost (positioned cleanly below storefront neon signs!)
         if (Wd.branchPrompt && !Wd.branchPrompt.triggered) {
-          const bx = Wd.branchPrompt.x;
-          orect(bx - 5, Z_MIN - 58, 10, 58, '#475569');
-          orect(bx - 76, Z_MIN - 62, 152, 22, '#1e293b', '#fde047');
-          ptextFit('UP: ' + Wd.branchPrompt.labels.upper, bx, Z_MIN - 56, 142, 0.98, '#fde047', 'center', false);
-          orect(bx - 76, Z_MIN - 37, 152, 22, '#1e293b', '#4ade80');
-          ptextFit('DN: ' + Wd.branchPrompt.labels.lower, bx, Z_MIN - 31, 142, 0.98, '#4ade80', 'center', false);
+          const labels = Wd.branchPrompt.labels || { upper: 'UPPER PATH', lower: 'LOWER PATH' };
+          const upTxt = 'UP: ' + labels.upper;
+          const dnTxt = 'DN: ' + labels.lower;
+          const signW = 248;
+          const half = signW / 2;
+          // Keep the full sign readable even when the fork sits near the camera edge.
+          let bx = Wd.branchPrompt.x;
+          const minBx = camX + half + 12;
+          const maxBx = camX + W - half - 12;
+          if (bx < minBx) bx = minBx;
+          if (bx > maxBx) bx = maxBx;
+          orect(Wd.branchPrompt.x - 5, Z_MIN - 58, 10, 58, '#475569');
+          orect(bx - half, Z_MIN - 62, signW, 22, '#1e293b', '#fde047');
+          ptextFit(upTxt, bx, Z_MIN - 56, signW - 14, 0.98, '#fde047', 'center', false);
+          orect(bx - half, Z_MIN - 37, signW, 22, '#1e293b', '#4ade80');
+          ptextFit(dnTxt, bx, Z_MIN - 31, signW - 14, 0.98, '#4ade80', 'center', false);
         }
 
         // #26 Glowing Secret Vault Portal!
