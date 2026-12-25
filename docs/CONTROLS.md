@@ -1,6 +1,9 @@
 # Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
 
-## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
+## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
+
+- **Gamepad remapping:** Open `SETTINGS`; on the right-side action row, **Shift+click** (or Shift+tap) cycles that action through controller buttons `0–15`. The active `GP` index is shown beside its keyboard binding. Defaults follow the common Xbox-style layout; menu confirm/cancel are configurable too.
+- **Screen shake:** The `SCREEN SHAKE` setting cycles `OFF → 35% → 65% → 100%`; it remains compatible with older saves that only stored the original on/off setting.
 
 - **Save Slots:** `E` exports a `ROOK10` save code; `I` imports a code. `Shift+B` downloads a portable JSON backup; `Shift+I` restores a pasted JSON backup. `ROOK8` and `ROOK9` save codes remain supported.
 
