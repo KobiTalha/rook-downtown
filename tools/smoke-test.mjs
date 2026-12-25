@@ -61,6 +61,8 @@ try {
   });
   const page = await browser.newPage();
   const errors = [];
+  const externalRequests = [];
+  page.on('request', (request) => { if (/firestore\.googleapis\.com|firebaseio\.com|firebase\.google\.com/i.test(request.url())) externalRequests.push(request.url()); });
   page.on('pageerror', (err) => errors.push('pageerror: ' + String(err)));
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
   page.on('response', (res) => { if (res.status() >= 400) errors.push('http ' + res.status() + ': ' + res.url()); });
@@ -77,7 +79,10 @@ try {
     storyNodes: (window.ROOK.STORY_NODES || []).length,
     localLeaderboard: typeof window.ROOK.Leaderboard.load === 'function',
     hasCloudMethods: !!(window.ROOK.Leaderboard.fetchCloud || window.ROOK.Leaderboard.pushCloud),
-    schema: window.ROOK.SaveManager.SCHEMA_VER
+    schema: window.ROOK.SaveManager.SCHEMA_VER,
+    gamepadDefaults: window.ROOK.Settings.data.gamepadButtons,
+    hasStoryProgress: !!window.ROOK.StoryProgress,
+    titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
   if (identityCheck.version !== '11.0.0') throw new Error('Expected runtime v11.0.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
@@ -85,7 +90,23 @@ try {
   if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
   if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
   if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
+  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress) throw new Error('Document/story identity check failed.');
+  if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2) throw new Error('Default gamepad mapping missing.');
   console.log('OK identity/runtime:', JSON.stringify(identityCheck));
+
+  // Exercise every mode's startup path without running a full campaign.
+  for (let i = 0; i < identityCheck.modes; i++) {
+    const modeCheck = await page.evaluate((idx) => {
+      const R = window.ROOK;
+      R.World.modeIdx = idx;
+      R.Engine.startNewGame(0, 0);
+      return { id: R.MODES[idx] && R.MODES[idx].id, player: !!R.World.player, stage: R.World.stageIdx, state: R.World.state };
+    }, i);
+    if (!modeCheck.id || !modeCheck.player || modeCheck.stage !== 0) throw new Error('Mode startup failed: ' + JSON.stringify(modeCheck));
+    console.log('OK mode startup', modeCheck.id);
+  }
+
+  if (externalRequests.length) throw new Error('Unexpected cloud/Firestore request: ' + externalRequests.join(', '));
 
   // Exercise all 14 stage loaders and allow the real render/update loop to run.
   for (let i = 0; i < identityCheck.stages; i++) {
@@ -115,6 +136,8 @@ try {
   const saveCheck = await page.evaluate(() => {
     const R = window.ROOK;
     const previous = localStorage.getItem('rook_v8_schema');
+    const preserved = localStorage.getItem('rook_dino_hi');
+    localStorage.setItem('rook_dino_hi', '98765');
     localStorage.setItem('rook_v8_schema', '9');
     R.SaveManager.ensureMigrated();
     const migrated = localStorage.getItem('rook_v8_schema');
@@ -122,11 +145,18 @@ try {
     const parsed = JSON.parse(backup);
     const imported = R.SaveManager.importBackup(backup);
     const malformed = R.SaveManager.importBackup('{not-json');
+    const gamepadMap = Object.assign({}, R.Settings.data.gamepadButtons, { attack: 4 });
+    R.Settings.set('gamepadButtons', gamepadMap);
+    const remapPersisted = JSON.parse(localStorage.getItem('rook_dino_settings')).gamepadButtons.attack === 4;
+    R.Settings.set('gamepadButtons', Object.assign({}, R.Settings.data.gamepadButtons, { attack: 2 }));
+    const scorePreserved = localStorage.getItem('rook_dino_hi') === '98765';
     if (previous === null) localStorage.removeItem('rook_v8_schema');
     else localStorage.setItem('rook_v8_schema', previous);
-    return { migrated, backupFormat: parsed.format, imported: imported.ok, malformed: malformed.ok };
+    if (preserved === null) localStorage.removeItem('rook_dino_hi');
+    else localStorage.setItem('rook_dino_hi', preserved);
+    return { migrated, backupFormat: parsed.format, imported: imported.ok, malformed: malformed.ok, remapPersisted, scorePreserved };
   });
-  if (saveCheck.migrated !== '10' || saveCheck.backupFormat !== 'ROOK_LOCAL_BACKUP' || !saveCheck.imported || saveCheck.malformed) {
+  if (saveCheck.migrated !== '10' || saveCheck.backupFormat !== 'ROOK_LOCAL_BACKUP' || !saveCheck.imported || saveCheck.malformed || !saveCheck.remapPersisted || !saveCheck.scorePreserved) {
     throw new Error('Save migration/backup checks failed: ' + JSON.stringify(saveCheck));
   }
   console.log('OK save migration and JSON backup:', JSON.stringify(saveCheck));
@@ -159,7 +189,7 @@ try {
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '11.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v11 identity, 12 mode definitions, 28 story nodes, save migration/backup, mobile layouts, and 14 stage runtime checks.');
+  console.log('PASS: ROOK v11 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
