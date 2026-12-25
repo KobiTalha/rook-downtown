@@ -2035,6 +2035,11 @@ window.ROOK = window.ROOK || {};
     const diff = getDiff();
     const mode = getMode();
     Wd.storyActive = mode.id === 'story';
+    if (!Wd.resumingRun) {
+      if (mode.id !== 'story') Wd.stageRemixIdx = Wd.stageRemixIdx || 0;
+      if (mode.id === 'story') Wd.storyBaseRemix = Wd.stageRemixIdx || 0;
+      else Wd.stageRemixIdx = mode.id === 'weekly' && R.Weekly && R.Weekly.mod.mirror ? 2 : 0;
+    }
     Wd.tower = null;
     Wd.weeklyActive = mode.id === 'weekly';
     Wd.ironmanActive = mode.id === 'ironman';

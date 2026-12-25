@@ -1500,6 +1500,36 @@ window.ROOK = window.ROOK || {};
     };
   }
 
+  function applyStoryChoiceEffects(node) {
+    const Wd = R.World;
+    if (!Wd || !node) return;
+    const choices = (R.StoryProgress && R.StoryProgress.load().choices) || {};
+    if (node.id === 'ch4_ashfall' && choices.citadel_fork === 'chase' && Wd.stageZones && Wd.stageZones[1]) {
+      Wd.stageZones[1].spawns.push({ type: 'brute_grab', side: 'left', z: 400, delay: 1.4 });
+    }
+    if (node.id === 'ch7_babies' && choices.citadel_fork === 'nests') {
+      Wd.rescueCount = Math.max(Wd.rescueCount || 0, 2);
+    }
+    if (node.id === 'ch5_museum' && choices.zoo_fork === 'vats' && Wd.stageZones && Wd.stageZones[1]) {
+      Wd.stageZones[1].spawns = Wd.stageZones[1].spawns.filter((s) => s.type !== 'tele_ninja');
+      Wd.alarmTimer = Math.max(Wd.alarmTimer || 0, 12);
+    }
+    if (node.id === 'ch5_museum' && choices.zoo_fork === 'intel') {
+      Wd.gold = (Wd.gold || 0) + 80;
+      Wd.alarmTimer = 2.2;
+      if (Wd.stageZones && Wd.stageZones[1]) {
+        Wd.stageZones[1].spawns.push({ type: 'gunner', side: 'left', z: 420, delay: 0.8 });
+      }
+    }
+    if (node.id === 'ch8_deck' && choices.board_fork === 'quiet' && Wd.stageZones && Wd.stageZones[0]) {
+      Wd.stageZones[0].spawns = Wd.stageZones[0].spawns.slice(0, 2);
+    }
+    if (node.id === 'ch8_deck' && choices.board_fork === 'ram') {
+      Wd.gold = (Wd.gold || 0) + 120;
+      if (Wd.stageZones && Wd.stageZones[2]) Wd.stageZones[2].spawns.push({ type: 'tele_ninja', side: 'right', z: 400, delay: 1.5 });
+    }
+  }
+
   R.StoryCampaign = {
     resolvePanels: resolvePanels,
     nodeIndexById: nodeIndexById,
@@ -1559,10 +1589,16 @@ window.ROOK = window.ROOK || {};
 
       const variant = node.variant && R.STORY_VARIANTS[node.variant];
       if (!variant) {
-        if (node.legacyIdx != null) Wd.stageRemixIdx = Wd.stageRemixIdx || 0;
+        Wd.stageRemixIdx = Wd.storyBaseRemix || 0;
+      } else if (typeof variant.remix === 'number') {
+        Wd.stageRemixIdx = variant.remix;
+      } else {
+        Wd.stageRemixIdx = Wd.storyBaseRemix || 0;
+      }
+      if (!variant) {
+        applyStoryChoiceEffects(node);
         return;
       }
-      if (typeof variant.remix === 'number') Wd.stageRemixIdx = variant.remix;
       if (variant.weather !== undefined) Wd.weather = variant.weather;
       if (variant.civilians) {
         Wd.civilians = variant.civilians.map((c, i) => ({
@@ -1591,26 +1627,7 @@ window.ROOK = window.ROOK || {};
         }));
       }
 
-      const choices = (R.StoryProgress && R.StoryProgress.load().choices) || {};
-      if (node.id === 'ch4_ashfall' && choices.citadel_fork === 'chase' && Wd.stageZones[1]) {
-        Wd.stageZones[1].spawns.push({ type: 'brute_grab', side: 'left', z: 400, delay: 1.4 });
-      }
-      if (node.id === 'ch7_babies' && choices.citadel_fork === 'nests') {
-        Wd.rescueCount = Math.max(Wd.rescueCount || 0, 2);
-      }
-      if (node.id === 'ch5_museum' && choices.zoo_fork === 'vats' && Wd.stageZones[1]) {
-        Wd.stageZones[1].spawns = Wd.stageZones[1].spawns.filter((s) => s.type !== 'tele_ninja');
-      }
-      if (node.id === 'ch5_museum' && choices.zoo_fork === 'intel') {
-        Wd.gold = (Wd.gold || 0) + 80;
-      }
-      if (node.id === 'ch8_deck' && choices.board_fork === 'quiet' && Wd.stageZones[0]) {
-        Wd.stageZones[0].spawns = Wd.stageZones[0].spawns.slice(0, 2);
-      }
-      if (node.id === 'ch8_deck' && choices.board_fork === 'ram') {
-        Wd.gold = (Wd.gold || 0) + 120;
-        if (Wd.stageZones[2]) Wd.stageZones[2].spawns.push({ type: 'tele_ninja', side: 'right', z: 400, delay: 1.5 });
-      }
+      applyStoryChoiceEffects(node);
       if (variant.title) Wd.storyStageTitle = variant.title;
     },
 
