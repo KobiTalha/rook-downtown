@@ -907,12 +907,12 @@
           R.Audio.confirm();
         } else if (e.code === 'KeyE') {
           triggerExportSaveCode();
-        } else if (e.code === 'KeyI') {
-          triggerImportSaveCode();
         } else if (e.code === 'KeyB' && e.shiftKey) {
           triggerExportSaveBackup();
         } else if (e.code === 'KeyI' && e.shiftKey) {
           triggerImportSaveBackup();
+        } else if (e.code === 'KeyI') {
+          triggerImportSaveCode();
         } else if (e.code === 'Enter') {
           closeSubModal();
         }
