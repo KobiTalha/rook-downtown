@@ -3890,8 +3890,9 @@ window.ROOK = window.ROOK || {};
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     const foot = champ
       ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · L/R:CTA · W:SHOP · M:MOVES · P:PALETTE'
-      : ((R.SuspendRun && R.SuspendRun.load()) ? 'CONTINUE RUN [F] · ' : '') + 'C:CUSTOM RUN · W:SHOP · M:MOVES';
-    ptextFit(foot, W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
+      : ((R.SuspendRun && R.SuspendRun.load()) ? 'CONTINUE RUN [F] · ' : '') + 'W:SHOP · M:MOVES';
+    const footText = foot + ' · CUSTOM RUN [C]';
+    ptextFit(typeof footText === 'string' ? footText : foot + ' · CUSTOM RUN [C]', W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
   }
 
   // 5-Hero Character Select + #8 AI Striker + #21 Hyper Turbo 1.5x + #2 Zero-Truncation Labels!
