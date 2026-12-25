@@ -16,6 +16,16 @@
       W.v12EnemyPressure=V.ai.pressure;
       W.v12SquadMorale=V.ai.morale;
     }
-    return old.call(this,dt,input);
+    const result=old.call(this,dt,input);
+    if(W&&Array.isArray(W.enemies)){
+      W.enemies.forEach(e=>{
+        if(!e||e.hp<=0||e.state==='dead')return;
+        if(e.state==='approach'&&V.ai.pressure>.72)e.aiT=Math.min(e.aiT||0,.82);
+        if(V.ai.commanderAura&&V.ai.morale>68&&e.def&&!e.def.boss)e.commandBuffT=Math.max(e.commandBuffT||0,.22);
+        if(V.ai.morale<24)e.commandBuffT=0;
+        e.v12Morale=V.ai.morale;
+      });
+    }
+    return result;
   };
 })(window.ROOK);
