@@ -1711,6 +1711,12 @@ window.ROOK = window.ROOK || {};
       colors: { skin: '#e2e8f0', skinShade: '#94a3b8', hair: '#fde047', shirt: '#18181b', jacketDark: '#09090b', pants: '#27272a', accent: '#facc15' }
     },
     // #13 Multi-Part Screen-Spanning Omega Dino-Titan Boss (Left Claw / Right Cannon / Core Reactor)
+    counterfighter: {
+      name: 'MASON', role: 'COUNTERFIGHTER', faction: 'syndicate', hp: 112, speed: 116, zSpeed: 82, damage: 14, reach: 72, score: 850, gold: 42, scale: 1.04, grabable: true, counterfighter: true, colors: { skin: '#d6a17d', skinShade: '#a66f50', hair: '#111827', shirt: '#0f766e', jacketDark: '#134e4a', pants: '#334155', accent: '#2dd4bf' }
+    },
+    commander: {
+      name: 'CAPTAIN VEX', role: 'SYNDICATE COMMANDER', faction: 'syndicate', hp: 148, speed: 102, zSpeed: 74, damage: 17, reach: 78, score: 1250, gold: 70, scale: 1.12, armorMax: 42, grabable: true, commander: true, colors: { skin: '#c58d6b', skinShade: '#8f5e45', hair: '#facc15', shirt: '#7f1d1d', jacketDark: '#450a0a', pants: '#1e293b', accent: '#f97316' }
+    },
     boss_titan: {
       name: 'OMEGA DINO-TITAN',
       role: 'STAGE 13 ORBITAL BOSS',
