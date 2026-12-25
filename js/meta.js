@@ -556,7 +556,7 @@ window.ROOK = window.ROOK || {};
   /* ------------------------------------------------------------------------
      #10 & #44 SAVE-DATA VERSIONING + 3 SAVE SLOTS + EXPORT/IMPORT SAVE CODE
      ------------------------------------------------------------------------ */
-  const SAVE_SCHEMA_VER = 9;
+  const SAVE_SCHEMA_VER = 10;
   const SLOT_KEYS = [
     'rook_dino_hi', 'rook_dino_board', 'rook_dino_medals', 'rook_dino_stats',
     'rook_unlock_cyber', 'rook_unlock_kai', 'rook_v7_cleared', 'rook_v7_skills',
@@ -643,13 +643,13 @@ window.ROOK = window.ROOK || {};
       });
       const payload = JSON.stringify({ v: SAVE_SCHEMA_VER, slot: this.getActiveSlot(), ts: Date.now(), data });
       const b64 = btoa(unescape(encodeURIComponent(payload)));
-      return 'ROOK9-' + calcChecksum(b64) + '-' + b64;
+      return 'ROOK10-' + calcChecksum(b64) + '-' + b64;
     },
     importCode(rawStr) {
       if (!rawStr || typeof rawStr !== 'string') return { ok: false, err: 'EMPTY CODE' };
       const trimmed = rawStr.trim();
-      const m = trimmed.match(/^ROOK[89]-([A-Z0-9]{4})-(.+)$/);
-      if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK9-...)' };
+      const m = trimmed.match(/^ROOK(?:8|9|10)-([A-Z0-9]{4})-(.+)$/);
+      if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK10-...)' };
       const sum = m[1];
       const b64 = m[2];
       if (calcChecksum(b64) !== sum) return { ok: false, err: 'CHECKSUM MISMATCH' };
