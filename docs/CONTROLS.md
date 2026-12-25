@@ -51,7 +51,7 @@
   - **World Map:** `←`/`→` nodes · `↑`/`↓` chapters · `Enter` launch · `G` or `W` shop · `L` or `C` archive · `Esc` back. Touch: tap chapter tabs, nodes, `ARCHIVE`, `SHOP`, `LAUNCH`, `BACK`.
   - **Scenes:** `Enter` / tap / `→` next panel · `←` / `Backspace` / `Q` previous panel · `Esc` skip. Gamepad on story screens: `A`/`X` next, `B` previous, `Select`/`Start` skip.
   - **Story Scene Archive:** from the World Map (`ARCHIVE` or `L`). Only unlocked scenes are listed. Locked scenes stay hidden. Replay supports previous panel and skip.
-  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
+  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9`/`ROOK10` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
 - **Directional Command Normals (`#7`):**
   - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
   - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).
@@ -75,7 +75,7 @@
 - **Roguelike Dino Tower (10 Floors):** Pick between branching room cards (*Combat Arena*, *Elite Gauntlet*, *Treasure Vault*, *Hazard Gauntlet*, *Mystery Rift*, *Garage Campfire Rest*, and *Floor 10 Tower Apex Boss*).
 - **Nemesis Bounty & 20s Bounty Hunter Assassin:** Enemies that KO you return promoted in later stages with a golden crown and **Gold Bounty**; defeat surprise **Bounty Hunter** ambushes within `20s` for a guaranteed **Mythic Weapon** (`Mythic Blade` / `Mythic Cannon`)!
 - **Enemy Team-Up Synergies:** Watch out for *Brute Grabbers* hurling *Bomber Dinos* at you and *Field Medics* buffing *Shield Phalanx* armor!
-- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK9-...`** codes.
+- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK10-...`** codes or JSON backup (`Shift+B` / `Shift+I`).
 
 ---
 
