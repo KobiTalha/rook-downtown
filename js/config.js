@@ -290,6 +290,7 @@ window.ROOK = window.ROOK || {};
     touchOpacity: 0.88,
     screenShake: true,
     shakeIntensity: 1,
+    gamepadButtons: { attack: 2, heavy: 1, jump: 0, special: 3, block: 4, dash: 5, lift: 6, rage: 7, taunt: 8, pause: 9, stance: 10, lockSwitch: 11, confirm: 0, cancel: 1 },
     reducedFlash: false,
     autoCombo: false,
     showFps: false,
@@ -329,9 +330,9 @@ window.ROOK = window.ROOK || {};
     function load() {
       try {
         const raw = R.store.get('rook_dino_settings', null);
-        if (!raw) return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+        if (!raw) return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons) });
         const d = JSON.parse(raw);
-        return Object.assign({}, DEFAULT_SETTINGS, d, { keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}) });
+        return Object.assign({}, DEFAULT_SETTINGS, d, { keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons, d.gamepadButtons || {}) });
       } catch (_) {
         return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
       }
