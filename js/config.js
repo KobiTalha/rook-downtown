@@ -375,7 +375,7 @@ window.ROOK = window.ROOK || {};
         return { conflicts, conflictWith: conflicts[0] || null };
       },
       reset() {
-        cur = Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+        cur = Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons) });
         this.save();
       }
     };
