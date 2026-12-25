@@ -91,7 +91,7 @@
 
     const barH = bar && getComputedStyle(bar).display !== 'none' ? bar.offsetHeight + 10 : 0;
     const rotH = rot && getComputedStyle(rot).display !== 'none' ? rot.offsetHeight + 10 : 0;
-    const deckReserve = touchOn && isPortrait ? Math.max(210, Math.min(280, vh * 0.34)) : 0;
+    const deckReserve = touchOn && isPortrait ? Math.max(170, Math.min(230, vh * 0.27)) : 0;
     const padX = touchOn && isPortrait ? 12 : touchOn && !isPortrait && vh <= 540 ? 4 : 14;
     const padY = touchOn && !isPortrait && vh <= 540 ? 4 : 14;
 

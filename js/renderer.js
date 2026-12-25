@@ -1787,6 +1787,9 @@ window.ROOK = window.ROOK || {};
       const rmx = Wd.stageRemixIdx === 2 ? ' [MIRROR]' : Wd.stageRemixIdx === 1 ? ' [NIGHT]' : '';
       headerText = st.code + ' · ' + st.title + rmx;
     }
+    rr(W / 2 - 178, 8, 356, 44, 8);
+    ctx.fillStyle = 'rgba(5,9,20,0.72)';
+    ctx.fill();
     ptextFit(headerText, W / 2, 14, mode.id === 'dojo' ? 300 : 344, 1.55, headerCol, 'center');
 
     // Sub-header line (y: 31): Alarm / Flood / Wind / Low-G / Bounty Hunter / Weather
@@ -1904,7 +1907,8 @@ window.ROOK = window.ROOK || {};
     }
 
     if (Wd.goArrowTimer > 0 && Math.floor(Wd.time * 5) % 2 === 0) {
-      const gx = W - 102;
+      const goScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
+      const gx = Math.min(W - 102, W - 56 - 22 * goScale);
       const gy = 184;
       ctx.fillStyle = '#fde047';
       ctx.strokeStyle = '#991b1b';
@@ -2150,7 +2154,10 @@ window.ROOK = window.ROOK || {};
       const r = cur ? 19 + Math.sin(Wd.time * 12) * 3 : 13;
       ocirc(n.x, n.y, r, cur ? '#fde047' : done ? '#22c55e' : '#1e293b', cur ? '#ef4444' : '#38bdf8');
       ptext(String(i + 1), n.x, n.y - 7, 1.65, cur || done ? '#090d16' : '#94a3b8', 'center', false);
-      ptextFit(n.label, n.x, n.y + 28, 62, 1.1, cur ? '#fde047' : '#cbd5e1', 'center');
+      rr(n.x - 32, n.y + 24, 64, 16, 5);
+      ctx.fillStyle = 'rgba(5,9,20,0.78)';
+      ctx.fill();
+      ptextFit(n.label, n.x, n.y + 27, 62, 1.25, cur ? '#fde047' : '#cbd5e1', 'center');
     });
 
     const st = R.STAGES[target] || R.STAGES[0];
