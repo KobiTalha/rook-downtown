@@ -2,6 +2,14 @@
 
 ## v11.0.0 — 2026-12-25 (Local Arcade Systems Edition)
 
+### Screenshots
+
+![Title screen](assets/screenshot-title.svg)
+
+![Desktop gameplay](assets/screenshot-stage1.svg)
+
+![Mobile portrait touch controls](assets/screenshot-mobile.svg)
+
 ### Audit fixes
 - Removed all Firestore/Google Cloud leaderboard code and startup calls; Hall of Fame is local-only.
 - Removed duplicate Custom Run state initialization.
