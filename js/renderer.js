@@ -4948,6 +4948,20 @@ window.ROOK = window.ROOK || {};
       else if (st.theme === 'orbital') drawOrbitalBG(camX, Wd.time);
       else drawJungleBG(st.mode === 'raptorChase' ? Wd.raptorChase.dist : camX, Wd.time, Wd.lightning, Wd.lightningX);
 
+      if (Wd.bossArenaPhase > 0 && !Wd.photoMode) {
+        const pulse = 0.5 + 0.5 * Math.sin(Wd.time * (Wd.bossArenaPhase === 2 ? 8 : 4));
+        ctx.save();
+        ctx.globalAlpha = (Wd.bossArenaPhase === 2 ? 0.11 : 0.055) + pulse * 0.035;
+        rect(0, 0, W, H, Wd.bossArenaPhase === 2 ? '#ef4444' : '#f59e0b');
+        ctx.globalAlpha = 0.45 + pulse * 0.3;
+        for (let i = 0; i < 6; i++) {
+          const x = 72 + i * 164;
+          rect(x, H - 92 - (i % 2) * 14, 6, 70 + (i % 2) * 14, Wd.bossArenaPhase === 2 ? '#fb7185' : '#fbbf24');
+          rect(x - 8, H - 94 - (i % 2) * 14, 22, 4, '#fef3c7');
+        }
+        ctx.restore();
+      }
+
       // #40 Background World Events (Dino Stampede / Police Chase / Fireworks!)
       drawWorldEvents(Wd.time);
 
