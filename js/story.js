@@ -1344,8 +1344,10 @@ window.ROOK = window.ROOK || {};
   }
 
   function migrateProgress(raw) {
-    const d = Object.assign(defaultProgress(), raw || {});
-    if (d.schema >= STORY_SCHEMA && Array.isArray(d.clearedIds)) {
+    const src = raw || {};
+    const alreadyNew = src.schema >= STORY_SCHEMA && Array.isArray(src.clearedIds);
+    const d = Object.assign(defaultProgress(), src);
+    if (alreadyNew) {
       d.clearedNodes = (d.clearedIds || []).map(nodeIndexById).filter((i) => i >= 0);
       if (d.storyCleared) d.unlockedNode = R.STORY_NODES.length - 1;
       d.unlockedNode = Math.max(0, Math.min(R.STORY_NODES.length - 1, d.unlockedNode || 0));
