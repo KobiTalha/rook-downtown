@@ -284,7 +284,8 @@ window.ROOK = window.ROOK || {};
 
   function setShake(val) {
     if (R.Settings && R.Settings.data && !R.Settings.data.screenShake) return;
-    R.World.shake = Math.max(R.World.shake, val);
+    const intensity = R.Settings && R.Settings.data ? Number(R.Settings.data.shakeIntensity) : 1;
+    R.World.shake = Math.max(R.World.shake, val * Math.max(0, Math.min(1, Number.isFinite(intensity) ? intensity : 1)));
   }
 
   function setFlash(val) {
