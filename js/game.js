@@ -1160,6 +1160,10 @@
       if (e.code === 'Digit1') { R.Engine.dojoSpawn('weapon'); return; }
       if (e.code === 'Digit2') { R.Engine.dojoSpawn('raptor'); return; }
       if (e.code === 'Digit3') { R.Engine.dojoSpawn('enemy'); return; }
+      if (e.code === 'Digit4' && R.DojoTools) { R.DojoTools.startTrial(); return; }
+      if (e.code === 'Digit5' && R.DojoTools) { R.DojoTools.cycleBoss(); return; }
+      if (e.code === 'Digit6' && R.DojoTools) { R.DojoTools.cycleDummy(); return; }
+      if (e.code === 'Digit7' && R.DojoTools) { R.DojoTools.toggleInputDisplay(); return; }
       if (e.code === 'KeyH') { R.Engine.toggleDojoHitboxes(); return; }
     }
 
@@ -1222,6 +1226,15 @@
     if (Wd.replayPlay) {
       haptic(8);
       R.Engine.skipReplay();
+      return;
+    }
+
+    if (Wd.state === 'playing' && R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'dojo' && cy >= 500 && R.DojoTools) {
+      haptic(8);
+      if (cx < 240) R.DojoTools.startTrial();
+      else if (cx < 480) R.DojoTools.cycleBoss();
+      else if (cx < 720) R.DojoTools.cycleDummy();
+      else R.DojoTools.toggleInputDisplay();
       return;
     }
 

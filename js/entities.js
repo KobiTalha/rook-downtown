@@ -3335,6 +3335,7 @@ window.ROOK = window.ROOK || {};
         unlockMedal('otg_scoop');
         spawnSlash(e.x, e.z - 22, p.facing, 52, '#f43f5e');
         popup(e.x, e.z - 115, 'OTG PICKUP!!', '#f43f5e', 2.4);
+        if (R.DojoTools) R.DojoTools.note('otg');
         damageEnemy(e, Math.round(24 * playerDamageMult(p)), p.facing * 110, 440, true, e.x, e.z - 28, {
           forceCrit: true,
           heavy: true,
@@ -3451,6 +3452,7 @@ window.ROOK = window.ROOK || {};
         spawnSlash(p.x + p.facing * 36, p.z - 22, p.facing, 68, '#38bdf8');
         spawnSmear(p.x + p.facing * 36, p.z - 22, p.facing, 68, '#38bdf8');
         popup(p.x, p.z - 114, 'LOW SWEEP!', '#38bdf8', 2.0, 'combo', 3);
+        if (R.DojoTools) R.DojoTools.note('sweep');
         return;
       }
       if (Math.abs(input.dx) > 0.45 && Math.sign(input.dx) === p.facing) {
@@ -3463,6 +3465,7 @@ window.ROOK = window.ROOK || {};
         if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'heavy');
         spawnSmear(p.x + p.facing * 34, p.z - 48, p.facing, 62, '#facc15');
         popup(p.x, p.z - 118, 'ARMORED TACKLE!', '#facc15', 2.1, 'combo', 3);
+        if (R.DojoTools) R.DojoTools.note('tackle');
         return;
       }
     }
@@ -3481,6 +3484,7 @@ window.ROOK = window.ROOK || {};
         spawnSlash(p.x + p.facing * 28, p.z - 68, p.facing, 58, '#38bdf8');
         spawnSmear(p.x + p.facing * 28, p.z - 68, p.facing, 58, '#38bdf8');
         popup(p.x, p.z - 114, 'UPPERCUT!', '#38bdf8', 2.0);
+        if (R.DojoTools) R.DojoTools.note('launcher');
         return;
       }
     }
@@ -3565,6 +3569,7 @@ window.ROOK = window.ROOK || {};
         R.Audio.dash();
         spawnSmear(p.x + p.facing * 24, p.z - p.y - 34, p.facing, 56, '#f97316');
         popup(p.x, p.z - p.y - 96, 'DIVEKICK!', '#f97316', 2.0, 'combo', 3);
+        if (R.DojoTools) R.DojoTools.note('divekick');
         return;
       }
       if (p.state !== 'jumpKick' && p.state !== 'divekick') {
@@ -7582,10 +7587,11 @@ window.ROOK = window.ROOK || {};
       updateAllies(dt);
       updateEnemies(dt);
       updateProjectilesAndPickups(dt);
-      if (!Wd.enemies.some((e) => e.type === 'dummy')) {
+      if (R.DojoTools) R.DojoTools.update(dt);
+      if (!Wd.dojoBossPractice && !Wd.enemies.some((e) => e.type === 'dummy')) {
         Wd.enemies.push(createEnemy('dummy', 580, 420, 1));
       }
-      if (Wd.enemies.length < 2) {
+      if (!Wd.dojoBossPractice && Wd.enemies.length < 2) {
         Wd.enemies.push(createEnemy('phalanx', 740, 390, 1));
       }
       return;
@@ -7719,6 +7725,18 @@ window.ROOK = window.ROOK || {};
       R.Audio.select();
     },
     dojoSpawn,
+    dojoSpawnBoss(typeId) {
+      const Wd = R.World;
+      if (getMode().id !== 'dojo' || Wd.state !== 'playing') return;
+      Wd.dojoBossPractice = true;
+      Wd.enemies = [];
+      const boss = createEnemy(typeId || 'boss_vice', W - 140, 420, 1);
+      Wd.enemies.push(boss);
+      Wd.bossRef = boss;
+      Wd.bossActive = true;
+      R.Audio.roar();
+      popup(W / 2, 155, (boss.def.name || 'BOSS') + ' PRACTICE!', '#f97316', 2.2);
+    },
     getStyleRank,
     pickMutator,
     getRushRoster,

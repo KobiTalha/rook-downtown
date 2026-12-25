@@ -1829,6 +1829,20 @@ window.ROOK = window.ROOK || {};
       } else {
         ptext('STRIKE TO INSPECT FRAMES', W - 228, 80, 0.95, '#64748b');
       }
+      const trial = Wd.dojoTrial;
+      if (trial) {
+        const def = (R.DojoTools && R.DojoTools.trials[trial.idx]) || { name: 'TRIAL', goal: '' };
+        rr(250, 108, 460, 52, 8);
+        ctx.fillStyle = 'rgba(7,11,22,0.9)';
+        ctx.fill();
+        ctx.strokeStyle = trial.result === 'CLEAR' ? '#4ade80' : trial.result === 'FAIL' ? '#ef4444' : '#fde047';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ptextFit(trial.result ? trial.result + ' · ' + def.name : def.name + ' · ' + Math.max(0, trial.t).toFixed(1) + 'S', 480, 116, 430, 1.2, '#fde047', 'center');
+        ptextFit(def.goal, 480, 136, 430, 1.05, '#e2e8f0', 'center');
+      }
+      const dummyMode = (Wd.dojoDummyMode || 'stand').toUpperCase();
+      ptextFit('4 TRIAL · 5 BOSS · 6 DUMMY:' + dummyMode + ' · 7 INPUT', W / 2, 512, 520, 0.95, '#94a3b8', 'center');
     } else {
       ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 16, 14, 1.9, '#ffffff', 'right');
       ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 16, 34, 1.4, '#94a3b8', 'right');

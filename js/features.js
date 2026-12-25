@@ -1,0 +1,91 @@
+'use strict';
+/* ==========================================================================
+   ROOK — extra single-player systems (dojo, runs, mobile, a11y, audio)
+   Loaded after entities.js. Zero-build, no runtime dependencies.
+   ========================================================================== */
+window.ROOK = window.ROOK || {};
+
+(function (R) {
+  const TRIALS = [
+    { id: 'launcher', name: 'LAUNCHER TRIAL', goal: 'LAND 3 UPPERCUT LAUNCHERS', need: { launcher: 3 }, time: 18 },
+    { id: 'sweep', name: 'SWEEP TRIAL', goal: 'LAND 3 DOWN+HEAVY SWEEPS', need: { sweep: 3 }, time: 18 },
+    { id: 'otg', name: 'OTG PICKUP TRIAL', goal: 'LAND 2 GROUND OTG PICKUPS', need: { otg: 2 }, time: 22 },
+    { id: 'command', name: 'COMMAND NORMAL TRIAL', goal: 'TACKLE, SWEEP, AND DIVEKICK', need: { tackle: 1, sweep: 1, divekick: 1 }, time: 24 }
+  ];
+
+  const BOSSES = [
+    { type: 'boss_vice', name: 'VICE THE BUTCHER' },
+    { type: 'boss_conductor', name: 'IRON CONDUCTOR' },
+    { type: 'boss_rex', name: 'REX-MECH ALPHA' },
+    { type: 'boss_fessenden', name: 'DR. FESSENDEN' },
+    { type: 'boss_rival', name: 'RIVAL MIRROR' },
+    { type: 'boss_apex', name: 'APEX CYBER-REX' },
+    { type: 'boss_titan', name: 'OMEGA DINO-TITAN' }
+  ];
+
+  const DUMMY_MODES = ['stand', 'block', 'attack'];
+
+  function isDojo() {
+    return R.MODES[R.World.modeIdx] && R.MODES[R.World.modeIdx].id === 'dojo';
+  }
+
+  R.DojoTools = {
+    trials: TRIALS,
+    bosses: BOSSES,
+    dummyModes: DUMMY_MODES,
+    note(kind) {
+      const Wd = R.World;
+      const trial = Wd.dojoTrial;
+      if (!trial || trial.result || !isDojo()) return;
+      trial.progress[kind] = (trial.progress[kind] || 0) + 1;
+      const def = TRIALS[trial.idx];
+      const done = Object.keys(def.need).every((k) => (trial.progress[k] || 0) >= def.need[k]);
+      if (done) {
+        trial.result = 'CLEAR';
+        trial.resultT = 2.4;
+        if (R.Audio.confirm) R.Audio.confirm();
+      }
+    },
+    startTrial(idx) {
+      const Wd = R.World;
+      if (!isDojo() || Wd.state !== 'playing') return;
+      const i = ((idx == null ? (Wd.dojoTrialIdx || 0) : idx) + TRIALS.length) % TRIALS.length;
+      Wd.dojoTrialIdx = i;
+      Wd.dojoTrial = { idx: i, t: TRIALS[i].time, progress: {}, result: null, resultT: 0 };
+      if (R.Audio.select) R.Audio.select();
+    },
+    cycleBoss() {
+      const Wd = R.World;
+      if (!isDojo() || Wd.state !== 'playing' || !R.Engine || !R.Engine.dojoSpawnBoss) return;
+      Wd.dojoBossIdx = ((Wd.dojoBossIdx == null ? -1 : Wd.dojoBossIdx) + 1) % BOSSES.length;
+      R.Engine.dojoSpawnBoss(BOSSES[Wd.dojoBossIdx].type);
+    },
+    cycleDummy() {
+      const Wd = R.World;
+      if (!isDojo()) return;
+      const cur = DUMMY_MODES.indexOf(Wd.dojoDummyMode || 'stand');
+      Wd.dojoDummyMode = DUMMY_MODES[(cur + 1) % DUMMY_MODES.length];
+      if (R.Audio.select) R.Audio.select();
+    },
+    toggleInputDisplay() {
+      R.World.inputDisplay = !R.World.inputDisplay;
+      if (R.Audio.select) R.Audio.select();
+    },
+    update(dt) {
+      const Wd = R.World;
+      const trial = Wd.dojoTrial;
+      if (!trial) return;
+      if (trial.result) {
+        trial.resultT = Math.max(0, (trial.resultT || 0) - dt);
+        if (trial.resultT <= 0) Wd.dojoTrial = null;
+        return;
+      }
+      trial.t -= dt;
+      if (trial.t <= 0) {
+        trial.result = 'FAIL';
+        trial.resultT = 2.2;
+        if (R.Audio.hurt) R.Audio.hurt();
+      }
+    }
+  };
+})(window.ROOK);
