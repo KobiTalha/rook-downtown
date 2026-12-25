@@ -2387,9 +2387,10 @@ window.ROOK = window.ROOK || {};
     if (R.Audio.panAt) R.Audio.panAt(hitX != null ? hitX : e.x);
     const o = opts || {};
     const p = Wd.player;
-    if (e.def && e.def.dummy && e.blocking && !o.heavy) {
-      dmg = Math.max(1, Math.round(dmg * 0.25));
-      popup(e.x, e.z - 108, 'DUMMY BLOCK!', '#38bdf8', 1.2);
+    if (e.blocking && !o.heavy && e.def && (e.def.dummy || e.def.counterfighter)) {
+      const guardMult = e.def.counterfighter ? 0.38 : 0.25;
+      dmg = Math.max(1, Math.round(dmg * guardMult));
+      popup(e.x, e.z - 108, e.def.counterfighter ? 'COUNTER GUARD!' : 'DUMMY BLOCK!', '#38bdf8', 1.2);
     }
 
     // #27 Disguised Mimic wakes up immediately on hit!
@@ -5487,6 +5488,36 @@ window.ROOK = window.ROOK || {};
         continue;
       }
 
+      // v11 COUNTERFIGHTER: read player attack commitment and guard briefly, with a cooldown.
+      if (e.def.counterfighter && p && e.state === 'approach') {
+        e.counterCd = Math.max(0, (e.counterCd || 0) - dt);
+        const near = Math.abs(p.x - e.x) < 138 && Math.abs(p.z - e.z) < 34;
+        if (near && p.state === 'attack' && e.counterCd <= 0) {
+          e.counterCd = 2.2;
+          e.blocking = true;
+          e.state = 'block';
+          e.stateT = 0.42;
+          e.facing = p.x >= e.x ? 1 : -1;
+          popup(e.x, e.z - 112, 'READ & GUARD!', '#2dd4bf', 1.4);
+          continue;
+        }
+      }
+      if (e.def.counterfighter && e.state === 'block') {
+        e.stateT -= dt;
+        e.blocking = e.stateT > 0;
+        if (e.stateT <= 0) e.state = 'approach';
+        continue;
+      }
+
+      // v11 COMMANDER: nearby syndicate allies receive a modest coordinated tempo buff.
+      if (e.def.commander && e.state === 'approach') {
+        for (const ally of Wd.enemies) {
+          if (ally !== e && ally.state !== 'dead' && ally.def.faction === 'syndicate' && Math.abs(ally.x - e.x) < 220 && Math.abs(ally.z - e.z) < 90) {
+            ally.commandBuffT = Math.max(ally.commandBuffT || 0, 0.35);
+          }
+        }
+      }
+
       // BOSS PHASE 2 ENRAGED CUT-IN + DYNAMIC TEMPO + DR. FESSENDEN MUTATION!
       if (e.def.boss && e.bossPhase === 1 && e.hp < e.maxHp * 0.45) {
         e.bossPhase = 2;
@@ -5528,7 +5559,8 @@ window.ROOK = window.ROOK || {};
 
       const freezeMult = e.status && e.status.freeze > 0 ? 0.45 : 1.0;
       const ngSpd = Wd.ngPlus ? 1.12 : 1.0;
-      const speedMult = (e.bossPhase === 2 ? 1.28 : 1.0) * (e.desperation ? 1.12 : 1.0) * freezeMult * ngSpd;
+      e.commandBuffT = Math.max(0, (e.commandBuffT || 0) - dt);
+      const speedMult = (e.bossPhase === 2 ? 1.28 : 1.0) * (e.desperation ? 1.12 : 1.0) * (e.commandBuffT > 0 ? 1.12 : 1.0) * freezeMult * ngSpd;
       const poisonDmgMult = e.status && e.status.poison > 0 ? 0.8 : 1.0;
       const heldBonus = e.heldWeapon ? 1.35 : 1.0;
       const eDmg = Math.max(4, Math.round(e.def.damage * poisonDmgMult * heldBonus));
