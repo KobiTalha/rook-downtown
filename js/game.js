@@ -3054,8 +3054,11 @@
         if (just(15) || ax > 0.6 && !pollMenuGamepad.axHold) fire('ArrowRight');
         pollMenuGamepad.ayHold = Math.abs(ay) > 0.6;
         pollMenuGamepad.axHold = Math.abs(ax) > 0.6;
-        if (just(0) || just(9)) fire('Enter');
-        if (just(1)) fire('Escape');
+        const gm = R.Settings && R.Settings.data ? R.Settings.data.gamepadButtons || {} : {};
+        const confirmButton = Number.isInteger(Number(gm.confirm)) ? Number(gm.confirm) : 0;
+        const cancelButton = Number.isInteger(Number(gm.cancel)) ? Number(gm.cancel) : 1;
+        if (just(confirmButton) || just(9)) fire('Enter');
+        if (just(cancelButton)) fire('Escape');
       }
       prevMenuPad = gp.buttons.map((b) => !!b.pressed);
     } catch (_) {}
