@@ -26,6 +26,10 @@
     if(world.state==='bossDialogue'||world.bossActive){
       const pulse=.5+.5*Math.sin(t*4.2);glow(W*.76,H*.42,160,'rgba(248,70,90,ALPHA)',.15+pulse*.09);
       ctx.fillStyle='rgba(255,40,60,'+(.025+pulse*.025)+')';ctx.fillRect(0,0,W,H);
+      if(world.state==='bossDialogue'){
+        for(let i=0;i<3;i++){const radius=34+((t*118+i*62)%210);ctx.globalAlpha=Math.max(0,.22-radius/310);ctx.strokeStyle=i===0?'#fecaca':'#fb7185';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(W*.76,H*.44,radius,radius*.48,0,0,Math.PI*2);ctx.stroke();}
+        ctx.globalAlpha=1;
+      }
     }
     if(world.state==='playing'&&q!=='low'&&!world.photoMode){
       if(world.weather==='rain'||world.v12Weather==='rain'){
