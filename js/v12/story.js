@@ -25,6 +25,18 @@
     scene.panels=scene.panels||[];
     if(!scene.panels.some(p=>p.text===cliffhangers[id])) scene.panels.push(P('ARCHIVE SIGNAL',cliffhangers[id],{color:'#c084fc',comp:'close'}));
   });
+  const characterBeats={
+    ch1_garage_post:[P('JACK','I kept the garage locked because I thought it was the only thing I could protect. The neighbors had the door open before I got back.')],
+    ch4_quiet:[P('ROOK','I keep trying to be the wall. A wall cannot ask for help. A crew can.',{color:'#facc15'}),P('HANNA','Then stop standing alone in front of us. Stand with us.',{color:'#38bdf8'})],
+    ch6_quiet:[P('CYBER-ROOK','My first memory is a command. My first real memory is the crew ignoring it and staying beside me.',{color:'#22d3ee'}),P('KAI','That is what a pack does. It stays when the noise stops.',{color:'#4ade80'})],
+    ch7_ramp_post:[P('KAI','I used to think keeping the pack safe meant keeping it close. The hatchlings are teaching me to let them run.',{color:'#4ade80'})],
+    ch8_silence_post:[P('HANNA','A sanctuary is not a cage with softer lights. The gate stays open.',{color:'#38bdf8'}),P('CYBER-ROOK','I do not need to know every future to choose this one.',{color:'#22d3ee'})]
+  };
+  Object.keys(characterBeats).forEach(id=>{
+    const scene=R.STORY_SCENES[id]||(R.STORY_SCENES[id]={title:'AFTER THE FIGHT',music:'street',quiet:true,panels:[]});
+    scene.panels=scene.panels||[];
+    characterBeats[id].forEach(panel=>{if(!scene.panels.some(p=>p.text===panel.text))scene.panels.push(panel);});
+  });
   const oldChoice=R.StoryCampaign.choiceSceneId.bind(R.StoryCampaign);
   R.StoryCampaign.choiceSceneId=function(node){
     const ids={ch1_garage:'v12_ch1_garage_choice',ch2_ghosthold:'v12_ch2_ghost_choice',ch6_climb:'v12_ch6_climb_choice',ch8_silence:'v12_ch8_silence_choice'};
