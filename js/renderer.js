@@ -1258,7 +1258,7 @@ window.ROOK = window.ROOK || {};
         orect(-18, -5, 32, 7, '#475569');
         orect(-14, 1, 9, 9, '#78350f');
       }
-      ptext(wp.short, 0, -25, 1.35, wp.accent || '#7dd3fc', 'center');
+      ptext((wp && wp.short) || String(pk.id || 'WPN').toUpperCase(), 0, -25, 1.35, (wp && wp.accent) || '#7dd3fc', 'center');
     } else {
       const item = R.ITEMS[pk.id];
       if (pk.id === 'lore') {
