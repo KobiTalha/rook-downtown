@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Uncollared Edition (v10.0.0)
+# ROOK: DINO STREETS — Uncollared Edition (v11.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -39,7 +39,9 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v10.0.0 Uncollared Edition)
+## Features (v11.0.0 Uncollared Edition)
+
+**v11.0.0:** Local-only Hall of Fame (Firestore removed), schema-10 migration with ROOK10 save codes (ROOK8/ROOK9 imports retained), JSON save backup/restore from Save Slots (Shift+B export; Shift+I restore), adjustable screen-shake intensity, Shift-click gamepad button remapping in Settings, counterfighter guards, commander squad tempo buffs, escalating boss-arena phase visuals, clearer Photo Mode pan/zoom hints, and HUD spacing improvements. Existing wall bounce, counter-hit, enemy weapon pickup, hero/weapon mastery, boss telegraphs/armor break, Time Attack ghost recording, colorblind indicators and Boss Rush survival systems are retained rather than duplicated.
 
 | Area | Highlights |
 |---|---|
@@ -50,7 +52,7 @@ python3 -m http.server 8000
 | **Multi-Part Titan, Mounts & Encounters** | **Screen-Spanning Multi-Part Boss: Omega Dino-Titan** (*Left Claw*, *Right Cannon*, *Core Reactor* with independent HP bars & destruction), **Nemesis Bounty System** (enemies that KO you return promoted in later stages with a gold bounty), **2 New Dino Mounts** (**Armored Stegosaurus** tail-spike tank & **Acid Dilophosaurus** ranged spitter), **Enemy Team-Up Synergy Combos** (*Brute hurls Bomber Dino*, *Medic buffs Shield Phalanx*), and **20-Second Bounty Hunter Assassin Ambush** (beat in 20s for a guaranteed Mythic weapon!) |
 | **14 Stages, 12 Modes & Presentation** | **Roguelike Dino Tower** (10 floors of branching *Combat / Elite / Treasure / Trap / Mystery / Rest / Boss* rooms), **Stage 13: Orbital Dino Carrier** (Low-G jump pads, cycling laser grids & new `orbital` BGM), **Bonus Stage: Baby Dino Stampede Rescue** (`+1UP` & gold), **New Game+ Hard Remix**, **Hyper Turbo `1.5×` Mutator**, **Sprite Juice** (motion smear arcs, brass shell casings, ground scorch decals, cloth bandana motion), **Dynamic Camera Micro-Zoom** (toggleable), **Adaptive Multi-Layer WebAudio Music**, and **3 Switchable Shader Presets** (`CPS-2 Crisp`, `CRT`, `Synthwave Neon`) |
 | **v10 Combat, Runs & Access** | Weapon swap and mid-air throws, weapon repair, Lasso Trapper, Dojo trials and boss practice, Custom Run Builder, stage contracts, Time Attack splits, Tower best floor, suspend/resume, skill respec, touch taunt, left-handed layout, haptics, wake lock, gamepad Action and menus, 75% speed, text scale, toggle block, sound captions, footsteps, positional audio, and Photo Mode zoom/pan |
-| **Mobile Pro Controls & Meta** | **Drag-and-Drop Mobile Touch Layout Editor** saved per profile/slot, **Mobile `ACT`, `STN` & `STRK` Smart Buttons** (`>=44×44px`) so every desktop move works on touch, **Toggleable 1-Line First-Encounter Tactical Tips**, **Run History Log** (last 10 runs: Hero, Mode, Score, Grade, Time), **48 Achievements**, **19/19 Dino Codex**, **3 Save Slots**, and **`ROOK9` Save Code Export/Import** |
+| **Mobile Pro Controls & Meta** | **Drag-and-Drop Mobile Touch Layout Editor** saved per profile/slot, **Mobile `ACT`, `STN` & `STRK` Smart Buttons** (`>=44×44px`) so every desktop move works on touch, **Toggleable 1-Line First-Encounter Tactical Tips**, **Run History Log** (last 10 runs: Hero, Mode, Score, Grade, Time), **48 Achievements**, **19/19 Dino Codex**, **3 Save Slots**, and **`ROOK10` Save Code Export/Import (ROOK8/ROOK9 compatible)** |
 
 ---
 
@@ -85,7 +87,7 @@ npm install --no-save puppeteer-core
 node tools/smoke-test.mjs
 ```
 
-It loads all 14 stages, runs each briefly, and fails on console errors or freezes.
+It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
 
 ---
 

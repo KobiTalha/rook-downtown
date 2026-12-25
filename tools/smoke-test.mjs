@@ -1,12 +1,8 @@
 #!/usr/bin/env node
 /**
- * Dev-only all-stage smoke test. Not loaded by index.html.
- * Usage:
- *   python3 -m http.server 8000
- *   node tools/smoke-test.mjs
- *
- * Optional: npm install puppeteer-core  (dev only, outside the shipped site)
- * Uses system Chrome at /usr/bin/google-chrome when available.
+ * Dev-only ROOK v11 regression smoke test.
+ * Requires a local Chrome/Chromium and puppeteer-core (dev-only).
+ * Usage: npm install --no-save puppeteer-core && node tools/smoke-test.mjs
  */
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
@@ -15,60 +11,108 @@ import http from 'http';
 const require = createRequire(import.meta.url);
 const PORT = Number(process.env.SMOKE_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}/`;
+const ROOT_MARKER = 'ROOK: DINO STREETS v11.0';
 
-function waitForServer(url, tries = 40) {
+function getText(url) {
   return new Promise((resolve, reject) => {
-    const attempt = (n) => {
-      http.get(url, (res) => {
-        res.resume();
-        resolve();
-      }).on('error', () => {
-        if (n <= 0) reject(new Error('server did not start'));
-        else setTimeout(() => attempt(n - 1), 150);
-      });
-    };
-    attempt(tries);
+    http.get(url, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    }).on('error', reject);
   });
 }
 
-async function loadPuppeteer() {
-  try {
-    return require('puppeteer-core');
-  } catch (_) {
+async function waitForServer(url, tries = 40) {
+  let lastError;
+  for (let i = 0; i < tries; i++) {
     try {
-      return require('puppeteer');
+      const response = await getText(url);
+      if (response.status === 200 && response.body.includes(ROOT_MARKER)) return response;
+      throw new Error('Server responded, but root page identity did not match ROOK v11.');
     } catch (err) {
-      throw new Error('Install a dev-only browser driver: npm install puppeteer-core');
+      lastError = err;
+      await new Promise((resolve) => setTimeout(resolve, 150));
     }
   }
+  throw lastError || new Error('Server did not start');
+}
+
+async function loadPuppeteer() {
+  try { return require('puppeteer-core'); }
+  catch (_) { throw new Error('Install dev-only browser driver: npm install --no-save puppeteer-core'); }
 }
 
 const server = spawn('python3', ['-m', 'http.server', String(PORT)], {
   cwd: new URL('..', import.meta.url).pathname,
   stdio: 'ignore'
 });
+let browser;
 
 try {
-  await waitForServer(BASE);
+  const identity = await waitForServer(BASE);
+  if (identity.status !== 200) throw new Error('Expected HTTP 200 from local static server.');
   const puppeteer = await loadPuppeteer();
-  const browser = await puppeteer.launch({
+  browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
     headless: 'new',
     args: ['--no-sandbox', '--disable-gpu']
   });
   const page = await browser.newPage();
   const errors = [];
-  page.on('pageerror', (err) => errors.push(String(err)));
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(msg.text());
-  });
-  await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 20000 });
-  await page.waitForFunction(() => window.ROOK && window.ROOK.Engine && window.ROOK.STAGES, { timeout: 10000 });
+  const externalRequests = [];
+  page.on('request', (request) => { if (/firestore\.googleapis\.com|firebaseio\.com|firebase\.google\.com/i.test(request.url())) externalRequests.push(request.url()); });
+  page.on('pageerror', (err) => errors.push('pageerror: ' + String(err)));
+  page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+  page.on('response', (res) => { if (res.status() >= 400) errors.push('http ' + res.status() + ': ' + res.url()); });
 
-  const stageCount = await page.evaluate(() => window.ROOK.STAGES.length);
-  if (stageCount !== 14) throw new Error('Expected 14 stages, found ' + stageCount);
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+  await page.goto(BASE, { waitUntil: 'networkidle0', timeout: 30000 });
+  await page.waitForFunction(() => window.ROOK && window.ROOK.Engine && window.ROOK.STAGES && window.ROOK.SaveManager, { timeout: 15000 });
 
-  for (let i = 0; i < stageCount; i++) {
+  const identityCheck = await page.evaluate(() => ({
+    title: document.title,
+    version: window.ROOK.VERSION,
+    stages: window.ROOK.STAGES.length,
+    modes: window.ROOK.MODES.length,
+    storyNodes: (window.ROOK.STORY_NODES || []).length,
+    localLeaderboard: typeof window.ROOK.Leaderboard.load === 'function',
+    hasCloudMethods: !!(window.ROOK.Leaderboard.fetchCloud || window.ROOK.Leaderboard.pushCloud),
+    schema: window.ROOK.SaveManager.SCHEMA_VER,
+    gamepadDefaults: window.ROOK.Settings.data.gamepadButtons,
+    counterfighter: !!window.ROOK.ENEMY_TYPES.counterfighter?.counterfighter,
+    commander: !!window.ROOK.ENEMY_TYPES.commander?.commander,
+    hasStoryProgress: !!window.ROOK.StoryProgress,
+    titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
+  }));
+  if (identityCheck.version !== '11.0.0') throw new Error('Expected runtime v11.0.0, found ' + identityCheck.version);
+  if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
+  if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
+  if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
+  if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
+  if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
+  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress) throw new Error('Document/story identity check failed.');
+  if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2 || identityCheck.gamepadDefaults.action !== 12 || identityCheck.gamepadDefaults.striker !== 13) throw new Error('Default gamepad mapping missing.');
+  if (!identityCheck.counterfighter || !identityCheck.commander) throw new Error('Specialist enemy definitions missing.');
+  console.log('OK identity/runtime:', JSON.stringify(identityCheck));
+
+  // Exercise every mode's startup path without running a full campaign.
+  for (let i = 0; i < identityCheck.modes; i++) {
+    const modeCheck = await page.evaluate((idx) => {
+      const R = window.ROOK;
+      R.World.modeIdx = idx;
+      R.Engine.startNewGame(0, 0);
+      return { id: R.MODES[idx] && R.MODES[idx].id, player: !!R.World.player, stage: R.World.stageIdx, state: R.World.state };
+    }, i);
+    if (!modeCheck.id || !modeCheck.player || modeCheck.stage !== 0) throw new Error('Mode startup failed: ' + JSON.stringify(modeCheck));
+    console.log('OK mode startup', modeCheck.id);
+  }
+
+  if (externalRequests.length) throw new Error('Unexpected cloud/Firestore request: ' + externalRequests.join(', '));
+
+  // Exercise all 14 stage loaders and allow the real render/update loop to run.
+  for (let i = 0; i < identityCheck.stages; i++) {
     const result = await page.evaluate(async (idx) => {
       const R = window.ROOK;
       R.World.modeIdx = 0;
@@ -80,26 +124,109 @@ try {
       await new Promise((resolve) => {
         const tick = () => {
           frames++;
-          if (performance.now() - start > 2200) resolve();
+          if (performance.now() - start > 1200) resolve();
           else requestAnimationFrame(tick);
         };
         requestAnimationFrame(tick);
       });
-      return { idx, frames, state: R.World.state, stage: R.STAGES[idx] && R.STAGES[idx].code };
+      return { frames, stage: R.STAGES[idx] && R.STAGES[idx].code };
     }, i);
     if (result.frames < 20) throw new Error('Stage ' + i + ' froze (' + result.frames + ' frames)');
-    console.log('OK', result.stage, 'frames', result.frames);
+    console.log('OK stage', result.stage, result.frames, 'frames');
   }
 
-  await browser.close();
-  if (errors.length) {
-    console.error(errors.join('\n'));
-    process.exit(1);
+  // Mode definitions, save migration, backup validation and round-trip.
+  const saveCheck = await page.evaluate(() => {
+    const R = window.ROOK;
+    const previous = localStorage.getItem('rook_v8_schema');
+    const preserved = localStorage.getItem('rook_dino_hi');
+    localStorage.setItem('rook_dino_hi', '98765');
+    localStorage.setItem('rook_v8_schema', '9');
+    R.SaveManager.ensureMigrated();
+    const migrated = localStorage.getItem('rook_v8_schema');
+    const backup = R.SaveManager.exportBackup();
+    const parsed = JSON.parse(backup);
+    const imported = R.SaveManager.importBackup(backup);
+    const malformed = R.SaveManager.importBackup('{not-json');
+    const gamepadMap = Object.assign({}, R.Settings.data.gamepadButtons, { attack: 4 });
+    R.Settings.set('gamepadButtons', gamepadMap);
+    const remapPersisted = JSON.parse(localStorage.getItem('rook_dino_settings')).gamepadButtons.attack === 4;
+    R.Settings.set('gamepadButtons', Object.assign({}, R.Settings.data.gamepadButtons, { attack: 2 }));
+    const scorePreserved = localStorage.getItem('rook_dino_hi') === '98765';
+    if (previous === null) localStorage.removeItem('rook_v8_schema');
+    else localStorage.setItem('rook_v8_schema', previous);
+    if (preserved === null) localStorage.removeItem('rook_dino_hi');
+    else localStorage.setItem('rook_dino_hi', preserved);
+    return { migrated, backupFormat: parsed.format, imported: imported.ok, malformed: malformed.ok, remapPersisted, scorePreserved };
+  });
+  if (saveCheck.migrated !== '10' || saveCheck.backupFormat !== 'ROOK_LOCAL_BACKUP' || !saveCheck.imported || saveCheck.malformed || !saveCheck.remapPersisted || !saveCheck.scorePreserved) {
+    throw new Error('Save migration/backup checks failed: ' + JSON.stringify(saveCheck));
   }
-  console.log('All 14 stages loaded and ran without console errors.');
+  console.log('OK save migration and JSON backup:', JSON.stringify(saveCheck));
+
+  // Mobile portrait and landscape: verify canvas and touch controls remain mounted and usable.
+  for (const viewport of [{ width: 390, height: 844, name: 'portrait' }, { width: 844, height: 390, name: 'landscape' }]) {
+    await page.setViewport({ width: viewport.width, height: viewport.height, isMobile: true, hasTouch: true });
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    const mobile = await page.evaluate(() => {
+      const canvas = document.getElementById('game');
+      const pad = document.getElementById('tPad');
+      const rect = canvas.getBoundingClientRect();
+      return {
+        canvas: !!canvas,
+        touchPad: !!pad,
+        canvasVisible: rect.width > 0 && rect.height > 0,
+        touchLayer: !!document.getElementById('touchLayer')
+      };
+    });
+    if (!mobile.canvas || !mobile.touchPad || !mobile.canvasVisible || !mobile.touchLayer) {
+      throw new Error('Mobile ' + viewport.name + ' layout failed: ' + JSON.stringify(mobile));
+    }
+    const interaction = await page.evaluate(() => {
+      const pad = document.getElementById('tPad');
+      const knob = document.getElementById('tKnob');
+      const attack = document.getElementById('tAtk');
+      if (!pad || !knob || !attack) return { error: 'touch controls missing' };
+
+      const rect = pad.getBoundingClientRect();
+      const pointer = (type, target, pointerId, x, y) => target.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, cancelable: true, pointerId, pointerType: 'touch',
+        isPrimary: true, clientX: x, clientY: y
+      }));
+
+      // Drive the virtual stick off-center and ensure the rendered knob follows.
+      const startX = rect.left + rect.width / 2;
+      const startY = rect.top + rect.height / 2;
+      pointer('pointerdown', pad, 701, startX, startY);
+      pointer('pointermove', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
+      const moved = knob.style.transform;
+      const stickActive = pad.classList.contains('active');
+      pointer('pointerup', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
+      const stickReset = knob.style.transform === 'translate(0px,0px)' && !pad.classList.contains('active');
+
+      // Verify the attack control's real pointer handler engages and releases.
+      pointer('pointerdown', attack, 702, 0, 0);
+      const attackEngaged = attack.classList.contains('on');
+      pointer('pointerup', attack, 702, 0, 0);
+      const attackReleased = !attack.classList.contains('on');
+      return { moved, stickActive, stickReset, attackEngaged, attackReleased };
+    });
+    if (interaction.error || !interaction.moved || interaction.moved === 'translate(0px,0px)' ||
+        !interaction.stickActive || !interaction.stickReset || !interaction.attackEngaged || !interaction.attackReleased) {
+      throw new Error('Mobile ' + viewport.name + ' input interaction failed: ' + JSON.stringify(interaction));
+    }
+    console.log('OK mobile', viewport.name, JSON.stringify(mobile), JSON.stringify(interaction));
+  }
+
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+  await page.reload({ waitUntil: 'networkidle0' });
+  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '11.0.0');
+  if (errors.length) throw new Error(errors.join('\n'));
+  console.log('PASS: ROOK v11 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
 } finally {
+  if (browser) await browser.close();
   server.kill();
 }

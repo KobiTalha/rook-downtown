@@ -284,7 +284,8 @@ window.ROOK = window.ROOK || {};
 
   function setShake(val) {
     if (R.Settings && R.Settings.data && !R.Settings.data.screenShake) return;
-    R.World.shake = Math.max(R.World.shake, val);
+    const intensity = R.Settings && R.Settings.data ? Number(R.Settings.data.shakeIntensity) : 1;
+    R.World.shake = Math.max(R.World.shake, val * Math.max(0, Math.min(1, Number.isFinite(intensity) ? intensity : 1)));
   }
 
   function setFlash(val) {
@@ -830,9 +831,14 @@ window.ROOK = window.ROOK || {};
   }
 
   function createEnemy(typeId, x, z, hpScale, forceElite) {
+    const Wd = R.World;
+    if (typeId === 'punk' && getMode().id !== 'dojo' && Wd.stageIdx >= 3) {
+      const specialists = (Wd.enemies || []).filter((enemy) => enemy && enemy.state !== 'dead' && (enemy.def.counterfighter || enemy.def.commander)).length;
+      if (specialists < 1 && Math.random() < 0.075) typeId = 'counterfighter';
+      else if (specialists < 1 && Math.random() < 0.035) typeId = 'commander';
+    }
     const def = R.ENEMY_TYPES[typeId] || R.ENEMY_TYPES.punk;
     const diff = getDiff();
-    const Wd = R.World;
     if (R.Codex && typeId !== 'dummy') R.Codex.markSeen(typeId);
 
     // #12 Rare Golden / Silver Elite variants (higher chance in NG+ & Night Remix!)
@@ -1020,6 +1026,8 @@ window.ROOK = window.ROOK || {};
     Wd.zonesCleared = 0;
     Wd.goArrowTimer = 0;
     Wd.bossActive = false;
+    Wd.bossArenaPhase = 0;
+    Wd.bossArenaPulse = 0;
     Wd.bossRef = null;
     Wd.bossDialog = null;
     Wd.clashQte = null;
@@ -2381,9 +2389,10 @@ window.ROOK = window.ROOK || {};
     if (R.Audio.panAt) R.Audio.panAt(hitX != null ? hitX : e.x);
     const o = opts || {};
     const p = Wd.player;
-    if (e.def && e.def.dummy && e.blocking && !o.heavy) {
-      dmg = Math.max(1, Math.round(dmg * 0.25));
-      popup(e.x, e.z - 108, 'DUMMY BLOCK!', '#38bdf8', 1.2);
+    if (e.blocking && !o.heavy && e.def && (e.def.dummy || e.def.counterfighter)) {
+      const guardMult = e.def.counterfighter ? 0.38 : 0.25;
+      dmg = Math.max(1, Math.round(dmg * guardMult));
+      popup(e.x, e.z - 108, e.def.counterfighter ? 'COUNTER GUARD!' : 'DUMMY BLOCK!', '#38bdf8', 1.2);
     }
 
     // #27 Disguised Mimic wakes up immediately on hit!
@@ -5481,9 +5490,41 @@ window.ROOK = window.ROOK || {};
         continue;
       }
 
+      // v11 COUNTERFIGHTER: read player attack commitment and guard briefly, with a cooldown.
+      if (e.def.counterfighter && p && e.state === 'approach') {
+        e.counterCd = Math.max(0, (e.counterCd || 0) - dt);
+        const near = Math.abs(p.x - e.x) < 138 && Math.abs(p.z - e.z) < 34;
+        if (near && p.state === 'attack' && e.counterCd <= 0) {
+          e.counterCd = 2.2;
+          e.blocking = true;
+          e.state = 'block';
+          e.stateT = 0.42;
+          e.facing = p.x >= e.x ? 1 : -1;
+          popup(e.x, e.z - 112, 'READ & GUARD!', '#2dd4bf', 1.4);
+          continue;
+        }
+      }
+      if (e.def.counterfighter && e.state === 'block') {
+        e.stateT -= dt;
+        e.blocking = e.stateT > 0;
+        if (e.stateT <= 0) e.state = 'approach';
+        continue;
+      }
+
+      // v11 COMMANDER: nearby syndicate allies receive a modest coordinated tempo buff.
+      if (e.def.commander && e.state === 'approach') {
+        for (const ally of Wd.enemies) {
+          if (ally !== e && ally.state !== 'dead' && ally.def.faction === 'syndicate' && Math.abs(ally.x - e.x) < 220 && Math.abs(ally.z - e.z) < 90) {
+            ally.commandBuffT = Math.max(ally.commandBuffT || 0, 0.35);
+          }
+        }
+      }
+
       // BOSS PHASE 2 ENRAGED CUT-IN + DYNAMIC TEMPO + DR. FESSENDEN MUTATION!
       if (e.def.boss && e.bossPhase === 1 && e.hp < e.maxHp * 0.45) {
         e.bossPhase = 2;
+        Wd.bossArenaPhase = 1;
+        Wd.bossArenaPulse = 0;
         R.Audio.roar();
         setShake(14);
         setFlash(0.26);
@@ -5505,6 +5546,8 @@ window.ROOK = window.ROOK || {};
       // #14 BOSS DESPERATION PHASE (<35% HP on EVERY boss triggers arena hazards!)
       if (e.def.boss && !e.desperation && e.hp < e.maxHp * 0.35) {
         e.desperation = true;
+        Wd.bossArenaPhase = 2;
+        Wd.bossArenaPulse = 0;
         e.despHazardT = 1.6;
         R.Audio.superMove();
         setShake(12);
@@ -5522,7 +5565,8 @@ window.ROOK = window.ROOK || {};
 
       const freezeMult = e.status && e.status.freeze > 0 ? 0.45 : 1.0;
       const ngSpd = Wd.ngPlus ? 1.12 : 1.0;
-      const speedMult = (e.bossPhase === 2 ? 1.28 : 1.0) * (e.desperation ? 1.12 : 1.0) * freezeMult * ngSpd;
+      e.commandBuffT = Math.max(0, (e.commandBuffT || 0) - dt);
+      const speedMult = (e.bossPhase === 2 ? 1.28 : 1.0) * (e.desperation ? 1.12 : 1.0) * (e.commandBuffT > 0 ? 1.12 : 1.0) * freezeMult * ngSpd;
       const poisonDmgMult = e.status && e.status.poison > 0 ? 0.8 : 1.0;
       const heldBonus = e.heldWeapon ? 1.35 : 1.0;
       const eDmg = Math.max(4, Math.round(e.def.damage * poisonDmgMult * heldBonus));

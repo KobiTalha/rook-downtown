@@ -175,7 +175,6 @@
   };
   let prevPadButtons = [];
 
-  R.Leaderboard.fetchCloud();
 
   function clearInputs() {
     for (const k in keys) keys[k] = false;
@@ -299,7 +298,7 @@
     if (!R.SaveManager) return;
     let raw = '';
     try {
-      raw = window.prompt('Paste your ROOK9 save code (ROOK9-XXXX-...). ROOK8 codes still import:') || '';
+      raw = window.prompt('Paste your ROOK10 save code (ROOK10-XXXX-...). ROOK8/ROOK9 codes still import:') || '';
     } catch (_) {}
     if (!raw.trim()) return;
     const res = R.SaveManager.importCode(raw.trim());
@@ -311,6 +310,50 @@
     } else {
       Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && (res.err || res.error)) || 'INVALID CODE');
       Wd.saveCodeMsgT = 4.0;
+      R.Audio.hurt();
+    }
+  }
+
+  function triggerExportSaveBackup() {
+    const Wd = R.World;
+    if (!R.SaveManager || !R.SaveManager.exportBackup) return;
+    const backup = R.SaveManager.exportBackup();
+    if (!backup) return;
+    try {
+      const blob = new Blob([backup], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'rook-v11-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      Wd.saveCodeMsg = 'JSON BACKUP EXPORTED';
+      Wd.saveCodeMsgT = 3.5;
+      R.Audio.confirm();
+    } catch (_) {
+      Wd.saveCodeMsg = 'BACKUP EXPORT FAILED';
+      Wd.saveCodeMsgT = 3.5;
+      R.Audio.hurt();
+    }
+  }
+
+  function triggerImportSaveBackup() {
+    const Wd = R.World;
+    if (!R.SaveManager || !R.SaveManager.importBackup) return;
+    let raw = '';
+    try { raw = window.prompt('Paste the contents of your ROOK_LOCAL_BACKUP JSON file:') || ''; } catch (_) {}
+    if (!raw.trim()) return;
+    const result = R.SaveManager.importBackup(raw);
+    if (result && result.ok) {
+      Wd.leaderboard = R.Leaderboard.load();
+      Wd.saveCodeMsg = 'JSON BACKUP RESTORED TO SLOT ' + R.SaveManager.getActiveSlot();
+      Wd.saveCodeMsgT = 4;
+      R.Audio.buy();
+    } else {
+      Wd.saveCodeMsg = 'BACKUP ERROR: ' + ((result && result.err) || 'INVALID BACKUP');
+      Wd.saveCodeMsgT = 4;
       R.Audio.hurt();
     }
   }
@@ -864,6 +907,10 @@
           R.Audio.confirm();
         } else if (e.code === 'KeyE') {
           triggerExportSaveCode();
+        } else if (e.code === 'KeyB' && e.shiftKey) {
+          triggerExportSaveBackup();
+        } else if (e.code === 'KeyI' && e.shiftKey) {
+          triggerImportSaveBackup();
         } else if (e.code === 'KeyI') {
           triggerImportSaveCode();
         } else if (e.code === 'Enter') {
@@ -1734,6 +1781,12 @@
           }
         }
       }
+      if (cy >= 488 && cy <= 522) {
+        haptic(10);
+        openSubModal('customRun');
+        R.Audio.confirm();
+        return;
+      }
       if (cy >= 448 && cy <= 488) {
         const targets = ['runHistory', 'endings', 'medals', 'saveSlots', 'settings'];
         for (let i = 0; i < 5; i++) {
@@ -1880,9 +1933,13 @@
         closeSubModal();
         return;
       }
-      if (cy >= 350 && cy <= 404) {
+      if (cy >= 344 && cy <= 386) {
         if (cx >= 84 && cx <= 468) { haptic(12); triggerExportSaveCode(); return; }
         if (cx >= 492 && cx <= 876) { haptic(12); triggerImportSaveCode(); return; }
+      }
+      if (cy >= 394 && cy <= 432) {
+        if (cx >= 84 && cx <= 468) { haptic(12); triggerExportSaveBackup(); return; }
+        if (cx >= 492 && cx <= 876) { haptic(12); triggerImportSaveBackup(); return; }
       }
       for (let i = 0; i < 3; i++) {
         const bx = 68 + i * 280;
@@ -2257,7 +2314,12 @@
               const idx = ops.findIndex((v) => Math.abs(v - (cfg.touchOpacity || 0.9)) < 0.05);
               R.Settings.set('touchOpacity', ops[(idx + 1) % ops.length]);
             } else if (i === 2) {
-              R.Settings.set('screenShake', !cfg.screenShake);
+              const levels = [0, 0.35, 0.65, 1];
+              const current = cfg.screenShake === false ? 0 : (cfg.shakeIntensity == null ? 1 : cfg.shakeIntensity);
+              const idx = levels.findIndex((v) => Math.abs(v - current) < 0.02);
+              const next = levels[(idx + 1) % levels.length];
+              R.Settings.set('screenShake', next > 0);
+              R.Settings.set('shakeIntensity', next);
             } else if (i === 3) {
               R.Settings.set('reducedFlash', !cfg.reducedFlash);
             } else if (i === 4) {
@@ -2309,7 +2371,16 @@
           const y = 76 + i * 36;
           if (cy >= y && cy <= y + 31) {
             haptic(10);
-            Wd.remapAction = Wd.remapAction === actions[i] ? null : actions[i];
+            if (e.shiftKey) {
+              const map = Object.assign({}, R.Settings.data.gamepadButtons || {});
+              const current = Number.isInteger(Number(map[actions[i]])) ? Number(map[actions[i]]) : i;
+              map[actions[i]] = (current + 1) % 16;
+              R.Settings.set('gamepadButtons', map);
+              Wd.keyConflictMsg = actions[i].toUpperCase() + ' GAMEPAD BUTTON ' + map[actions[i]];
+              Wd.keyConflictT = 2.0;
+            } else {
+              Wd.remapAction = Wd.remapAction === actions[i] ? null : actions[i];
+            }
             R.Audio.select();
             return;
           }
@@ -2998,8 +3069,11 @@
         if (just(15) || ax > 0.6 && !pollMenuGamepad.axHold) fire('ArrowRight');
         pollMenuGamepad.ayHold = Math.abs(ay) > 0.6;
         pollMenuGamepad.axHold = Math.abs(ax) > 0.6;
-        if (just(0) || just(9)) fire('Enter');
-        if (just(1)) fire('Escape');
+        const gm = R.Settings && R.Settings.data ? R.Settings.data.gamepadButtons || {} : {};
+        const confirmButton = Number.isInteger(Number(gm.confirm)) ? Number(gm.confirm) : 0;
+        const cancelButton = Number.isInteger(Number(gm.cancel)) ? Number(gm.cancel) : 1;
+        if (just(confirmButton) || just(9)) fire('Enter');
+        if (just(cancelButton)) fire('Escape');
       }
       prevMenuPad = gp.buttons.map((b) => !!b.pressed);
     } catch (_) {}
@@ -3081,23 +3155,25 @@
         if (Math.abs(ay) > 0.25) dz = ay;
         const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
         const just = (i) => btn(i) && !prevPadButtons[i];
-        if (just(2)) attackPressed = true;
-        if (just(1)) heavyPressed = true;
-        if (btn(1)) heavyHeld = true;
-        if (just(0)) jumpPressed = true;
-        if (just(3)) specialPressed = true;
+        const gm = (cfg && cfg.gamepadButtons) || {};
+        const g = (name, fallback) => Number.isInteger(Number(gm[name])) ? Number(gm[name]) : fallback;
+        if (just(g('attack', 2))) attackPressed = true;
+        if (just(g('heavy', 1))) heavyPressed = true;
+        if (btn(g('heavy', 1))) heavyHeld = true;
+        if (just(g('jump', 0))) jumpPressed = true;
+        if (just(g('special', 3))) specialPressed = true;
         if (R.Settings && R.Settings.data && R.Settings.data.toggleBlock) {
-          if (just(4)) R.World.blockToggle = !R.World.blockToggle;
+          if (just(g('block', 4))) R.World.blockToggle = !R.World.blockToggle;
           blockHeld = !!R.World.blockToggle;
-        } else if (btn(4)) blockHeld = true;
-        if (just(5)) dashPressed = true;
-        if (just(6)) liftPressed = true;
-        if (just(7)) ragePressed = true;
-        if (just(8)) tauntPressed = true;
-        if ((btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
-        if (just(10)) stancePressed = true;
-        if (just(11)) lockSwitchPressed = true;
-        if (just(9)) togglePause();
+        } else if (btn(g('block', 4))) blockHeld = true;
+        if (just(g('dash', 5))) dashPressed = true;
+        if (just(g('lift', 6)) || just(g('action', 12))) liftPressed = true;
+        if (just(g('rage', 7))) ragePressed = true;
+        if (just(g('taunt', 8))) tauntPressed = true;
+        if (just(g('striker', 13)) || (btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
+        if (just(g('stance', 10))) stancePressed = true;
+        if (just(g('lockSwitch', 11))) lockSwitchPressed = true;
+        if (just(g('pause', 9))) togglePause();
         const storyScene = Wd.state === 'storyDialogue' || Wd.state === 'chapterIntro' || Wd.state === 'storyChoice' || Wd.state === 'storyArchive' || Wd.state === 'storyMap';
         if (storyScene) {
           if (just(0) || just(2)) {

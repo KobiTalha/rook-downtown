@@ -1,6 +1,19 @@
-# Controls & Move List — ROOK: DINO STREETS (v10.0.0 Uncollared Edition)
+# Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
 
-## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
+## Visual Reference
+
+![ROOK title screen](../assets/screenshot-title.svg)
+
+![Stage 1 desktop gameplay](../assets/screenshot-stage1.svg)
+
+![Mobile portrait touch layout](../assets/screenshot-mobile.svg)
+
+## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
+
+- **Gamepad remapping:** Open `SETTINGS`; on the right-side action row, **Shift+click** (or Shift+tap) cycles that action through controller buttons `0–15`. The active `GP` index is shown beside its keyboard binding. Defaults follow the common Xbox-style layout (including Action on `12` and Striker on `13`); menu confirm/cancel are configurable too.
+- **Screen shake:** The `SCREEN SHAKE` setting cycles `OFF → 35% → 65% → 100%`; it remains compatible with older saves that only stored the original on/off setting.
+
+- **Save Slots:** `E` exports a `ROOK10` save code; `I` imports a code. `Shift+B` downloads a portable JSON backup; `Shift+I` restores a pasted JSON backup. `ROOK8` and `ROOK9` save codes remain supported.
 
 | Action | Default Keys |
 |---|---|
@@ -26,7 +39,7 @@
 | Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
 | Story Scene Previous Panel / Archive | In story scenes: `←` / `Backspace` / `Q` previous panel · `Enter` next · `Esc` skip. World Map: `L` or `C` opens **Story Scene Archive** |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
-| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows Pan · Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
+| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows/Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
 | Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `C` (Custom Run) · `F` (Continue Run) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
@@ -49,7 +62,7 @@
   - **World Map:** `←`/`→` nodes · `↑`/`↓` chapters · `Enter` launch · `G` or `W` shop · `L` or `C` archive · `Esc` back. Touch: tap chapter tabs, nodes, `ARCHIVE`, `SHOP`, `LAUNCH`, `BACK`.
   - **Scenes:** `Enter` / tap / `→` next panel · `←` / `Backspace` / `Q` previous panel · `Esc` skip. Gamepad on story screens: `A`/`X` next, `B` previous, `Select`/`Start` skip.
   - **Story Scene Archive:** from the World Map (`ARCHIVE` or `L`). Only unlocked scenes are listed. Locked scenes stay hidden. Replay supports previous panel and skip.
-  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
+  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9`/`ROOK10` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
 - **Directional Command Normals (`#7`):**
   - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
   - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).
@@ -73,7 +86,7 @@
 - **Roguelike Dino Tower (10 Floors):** Pick between branching room cards (*Combat Arena*, *Elite Gauntlet*, *Treasure Vault*, *Hazard Gauntlet*, *Mystery Rift*, *Garage Campfire Rest*, and *Floor 10 Tower Apex Boss*).
 - **Nemesis Bounty & 20s Bounty Hunter Assassin:** Enemies that KO you return promoted in later stages with a golden crown and **Gold Bounty**; defeat surprise **Bounty Hunter** ambushes within `20s` for a guaranteed **Mythic Weapon** (`Mythic Blade` / `Mythic Cannon`)!
 - **Enemy Team-Up Synergies:** Watch out for *Brute Grabbers* hurling *Bomber Dinos* at you and *Field Medics* buffing *Shield Phalanx* armor!
-- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK9-...`** codes.
+- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK10-...`** codes or JSON backup (`Shift+B` / `Shift+I`).
 
 ---
 
@@ -84,5 +97,5 @@
 - **Left-Handed Controls:** Settings → `LEFT-HANDED` mirrors stick and buttons in one tap and still works with the layout editor.
 - **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
 - **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.
-- **Settings extras:** Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
+- **Settings extras:** adjustable Screen Shake intensity (OFF / 35% / 65% / 100%), Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
 - **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.
