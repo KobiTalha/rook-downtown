@@ -2517,7 +2517,7 @@ window.ROOK = window.ROOK || {};
     const leftRows = [
       ['TOUCH SIZE', Math.round((cfg.touchScale || 1) * 100) + '%', '#38bdf8'],
       ['TOUCH OPACITY', Math.round((cfg.touchOpacity || 0.9) * 100) + '%', '#38bdf8'],
-      ['SCREEN SHAKE', cfg.screenShake ? 'ON' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
+      ['SCREEN SHAKE', cfg.screenShake ? Math.round((cfg.shakeIntensity == null ? 1 : cfg.shakeIntensity) * 100) + '%' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
       ['REDUCED FLASH', cfg.reducedFlash ? 'ON' : 'OFF', cfg.reducedFlash ? '#4ade80' : '#94a3b8'],
       ['AUTO-COMBO', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
       ['FPS / PERF', (cfg.showFps ? 'FPS:' : '') + String(cfg.lowQuality || 'auto').toUpperCase(), '#facc15'],
