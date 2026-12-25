@@ -1578,7 +1578,7 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = 2;
       ctx.stroke();
       ptext(
-        'PHOTO MODE · F:FILTER(' + filterNames[fIdx] + ') · G:FRAME(' + frameNames[frIdx] + ') · S:SAVE PNG · ESC:EXIT',
+        'PHOTO MODE · F:FILTER(' + filterNames[fIdx] + ') · G:FRAME(' + frameNames[frIdx] + ') · DRAG: PAN · PINCH/WHEEL/±: ZOOM · S:SAVE · ESC:EXIT',
         W / 2,
         H - 33,
         1.15,
