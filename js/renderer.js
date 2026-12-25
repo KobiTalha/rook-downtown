@@ -2512,7 +2512,7 @@ window.ROOK = window.ROOK || {};
 
     ptext('SETTINGS, SHADERS & CONTROLS', W / 2, 24, 2.6, '#fde047', 'center');
     ptext('OPTIONS (CLICK / ENTER)', 260, 58, 1.15, '#38bdf8', 'center');
-    ptext('KEY REMAP (CONFLICT CHECK ON)', 696, 58, 1.15, '#fbbf24', 'center');
+    ptext('KEY REMAP · SHIFT+CLICK = GAMEPAD', 696, 58, 1.05, '#fbbf24', 'center');
 
     const leftRows = [
       ['TOUCH SIZE', Math.round((cfg.touchScale || 1) * 100) + '%', '#38bdf8'],
