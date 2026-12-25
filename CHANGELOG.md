@@ -1,3 +1,11 @@
+## v12.0.0 — 2026-12-25 (Story & Graphics Upgrade — in progress)
+
+- Added modular zero-build v12 systems for momentum telemetry, adaptive enemy pressure, squad morale, boss phase memory, local challenge contracts, weapon XP/evolution records, local highlight bookmarks, mobile haptic profiles, and runtime diagnostics.
+- Expanded the existing eight-chapter/28-mission story with four persistent choices, eight chapter-end cliffhanger reveals, deeper character beats, and three choice-weighted route endings.
+- Added procedural Canvas story-panel motion, boss reveal lighting, neon bloom, weather/rain overlays, ambient lighting, cinematic transitions, and victory/defeat particles with adaptive effect quality.
+- Kept save schema 10; v12 story endings, weapon records and highlights use separate local keys to avoid rewriting legacy save payloads.
+- Added dependency-free v12 contract/syntax tests. Browser desktop/mobile QA is still required before release.
+
 # Changelog
 
 ## v11.0.0 — 2026-12-25 (Local Arcade Systems Edition)
