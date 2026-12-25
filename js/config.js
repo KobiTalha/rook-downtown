@@ -303,6 +303,13 @@ window.ROOK = window.ROOK || {};
     cameraZoom: true,
     shader: 'cps2',
     tacticalTips: true,
+    haptics: true,
+    wakeLock: true,
+    leftHanded: false,
+    gameSpeed: 1,
+    textScale: 1,
+    toggleBlock: false,
+    soundCaptions: false,
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',

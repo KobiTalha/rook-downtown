@@ -2482,12 +2482,22 @@ window.ROOK = window.ROOK || {};
       ['VOICE PACK', voiceName, '#c084fc'],
       ['CAMERA ZOOM', cfg.cameraZoom !== false ? 'ON' : 'OFF', cfg.cameraZoom !== false ? '#4ade80' : '#94a3b8'],
       ['SHADER PRESET', shaderDef.name, '#f472b6'],
-      ['TACTICAL TIPS', cfg.tacticalTips !== false ? 'ON' : 'OFF', cfg.tacticalTips !== false ? '#4ade80' : '#94a3b8']
+      ['TACTICAL TIPS', cfg.tacticalTips !== false ? 'ON' : 'OFF', cfg.tacticalTips !== false ? '#4ade80' : '#94a3b8'],
+      ['HAPTICS', cfg.haptics !== false ? 'ON' : 'OFF', cfg.haptics !== false ? '#4ade80' : '#94a3b8'],
+      ['WAKE LOCK', cfg.wakeLock !== false ? 'ON' : 'OFF', cfg.wakeLock !== false ? '#4ade80' : '#94a3b8'],
+      ['LEFT-HANDED', cfg.leftHanded ? 'ON' : 'OFF', cfg.leftHanded ? '#4ade80' : '#94a3b8'],
+      ['GAME SPEED', (cfg.gameSpeed === 0.75 ? '75%' : '100%'), '#fde047'],
+      ['TEXT SCALE', Math.round((cfg.textScale || 1) * 100) + '%', '#38bdf8'],
+      ['TOGGLE BLOCK', cfg.toggleBlock ? 'ON' : 'OFF', cfg.toggleBlock ? '#4ade80' : '#94a3b8'],
+      ['SOUND CAPTIONS', cfg.soundCaptions ? 'ON' : 'OFF', cfg.soundCaptions ? '#4ade80' : '#94a3b8']
     ];
 
-    leftRows.forEach((row, i) => {
+    const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
+    const visibleRows = leftRows.slice(page * 11, page * 11 + 11);
+    visibleRows.forEach((row, i) => {
       const y = 76 + i * 32;
-      const focused = (Wd.settingsSel || 0) === i;
+      const abs = page * 11 + i;
+      const focused = (Wd.settingsSel || 0) === abs;
       rr(54, y, 412, 28, 6);
       ctx.fillStyle = focused ? 'rgba(51,65,85,0.94)' : 'rgba(30,41,59,0.8)';
       ctx.fill();
@@ -2497,6 +2507,7 @@ window.ROOK = window.ROOK || {};
       ptextFit((focused ? '> ' : '') + row[0], 66, y + 8, 210, 1.15, focused ? '#fde047' : '#e2e8f0');
       ptextFit(row[1], 454, y + 8, 170, 1.15, row[2], 'right');
     });
+    ptextFit('PAGE ' + (page + 1) + '/2 · DOWN PAST LAST FOR MORE', 260, 430, 400, 0.95, '#94a3b8', 'center');
 
     const keyRows = [
       ['attack', 'LIGHT ATTACK'],

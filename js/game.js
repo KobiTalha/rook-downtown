@@ -44,8 +44,24 @@
 
   function haptic(ms) {
     try {
+      if (R.Settings && R.Settings.data && R.Settings.data.haptics === false) return;
       if (navigator.vibrate) navigator.vibrate(ms || 10);
     } catch (_) {}
+  }
+
+  let wakeLock = null;
+  async function syncWakeLock() {
+    const playing = R.World && R.World.state === 'playing' && !R.World.photoMode && !document.hidden;
+    try {
+      if (playing && R.Settings && R.Settings.data && R.Settings.data.wakeLock !== false && navigator.wakeLock && navigator.wakeLock.request) {
+        if (!wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+      } else if (wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    } catch (_) {
+      wakeLock = null;
+    }
   }
 
   function fitCanvas() {
@@ -877,7 +893,7 @@
       }
       if (Wd.state === 'settings' && R.Settings && R.Settings.data) {
         const cfg = R.Settings.data;
-        const optCount = 11;
+        const optCount = 18;
         if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           Wd.settingsSel = ((Wd.settingsSel || 0) + optCount - 1) % optCount;
           R.Audio.select();
@@ -924,6 +940,22 @@
             R.Settings.set('shader', shList[(si + stepDir + shList.length) % shList.length]);
           } else if (row === 10) {
             R.Settings.set('tacticalTips', cfg.tacticalTips === false);
+          } else if (row === 11) {
+            R.Settings.set('haptics', cfg.haptics === false);
+          } else if (row === 12) {
+            R.Settings.set('wakeLock', cfg.wakeLock === false);
+          } else if (row === 13) {
+            R.Settings.set('leftHanded', !cfg.leftHanded);
+          } else if (row === 14) {
+            R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
+          } else if (row === 15) {
+            const scales = [0.9, 1.0, 1.15, 1.3];
+            const idx = Math.max(0, scales.indexOf(cfg.textScale || 1));
+            R.Settings.set('textScale', scales[(idx + stepDir + scales.length) % scales.length]);
+          } else if (row === 16) {
+            R.Settings.set('toggleBlock', !cfg.toggleBlock);
+          } else if (row === 17) {
+            R.Settings.set('soundCaptions', !cfg.soundCaptions);
           }
           applySettingsToDOM();
           R.Audio.select();
@@ -1962,10 +1994,18 @@
           return;
         }
       }
+      if (cy >= 424 && cy <= 448 && cx >= 54 && cx <= 466) {
+        Wd.settingsSel = ((Wd.settingsSel || 0) >= 11) ? 0 : 11;
+        R.Audio.select();
+        return;
+      }
       if (cx < 34 || cx > W - 34) { closeSubModal(); return; }
       if (cx >= 52 && cx <= 468) {
-        for (let i = 0; i < 11; i++) {
-          const y = 76 + i * 32;
+        const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
+        for (let vis = 0; vis < 11; vis++) {
+          const i = page * 11 + vis;
+          if (i > 17) break;
+          const y = 76 + vis * 32;
           if (cy >= y && cy <= y + 28) {
             Wd.settingsSel = i;
             haptic(10);
@@ -2002,6 +2042,22 @@
               R.Settings.set('shader', shList[(si + 1) % shList.length]);
             } else if (i === 10) {
               R.Settings.set('tacticalTips', cfg.tacticalTips === false);
+            } else if (i === 11) {
+              R.Settings.set('haptics', cfg.haptics === false);
+            } else if (i === 12) {
+              R.Settings.set('wakeLock', cfg.wakeLock === false);
+            } else if (i === 13) {
+              R.Settings.set('leftHanded', !cfg.leftHanded);
+            } else if (i === 14) {
+              R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
+            } else if (i === 15) {
+              const tScales = [0.9, 1.0, 1.15, 1.3];
+              const ti = Math.max(0, tScales.indexOf(cfg.textScale || 1));
+              R.Settings.set('textScale', tScales[(ti + 1) % tScales.length]);
+            } else if (i === 16) {
+              R.Settings.set('toggleBlock', !cfg.toggleBlock);
+            } else if (i === 17) {
+              R.Settings.set('soundCaptions', !cfg.soundCaptions);
             }
             applySettingsToDOM();
             R.Audio.select();
@@ -2456,6 +2512,9 @@
   bindTouchBtn('tStrk', () => {
     queued.striker = true;
   });
+  bindTouchBtn('tTnt', () => {
+    queued.taunt = true;
+  });
 
   /* ------------------------------------------------------------------------
      #27 MOBILE DRAG-AND-DROP TOUCH LAYOUT EDITOR (Saved Per Profile / Slot!)
@@ -2855,6 +2914,8 @@
       Wd.state === 'paused' ||
       isSubModal(Wd.state);
     document.body.classList.toggle('menu-screen', isMenu);
+    document.body.classList.toggle('left-handed', !!(R.Settings && R.Settings.data && R.Settings.data.leftHanded));
+    syncWakeLock();
 
     if (Wd.hitStop > 0) {
       Wd.hitStop -= dt;
