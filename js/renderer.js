@@ -3373,7 +3373,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('SAVE SLOTS (SAVE SCHEMA 9) & BACKUP CODE', W / 2, 34, 2.65, '#fde047', 'center');
+    ptext('SAVE SLOTS (SAVE SCHEMA 10) & BACKUP CODE', W / 2, 34, 2.65, '#fde047', 'center');
     ptext('EACH SLOT HAS SEPARATE PROGRESS, HERO MASTERY, SKILLS & STATS', W / 2, 70, 1.15, '#94a3b8', 'center');
 
     slots.forEach((s, i) => {
