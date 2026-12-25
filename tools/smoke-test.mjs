@@ -81,6 +81,8 @@ try {
     hasCloudMethods: !!(window.ROOK.Leaderboard.fetchCloud || window.ROOK.Leaderboard.pushCloud),
     schema: window.ROOK.SaveManager.SCHEMA_VER,
     gamepadDefaults: window.ROOK.Settings.data.gamepadButtons,
+    counterfighter: !!window.ROOK.ENEMY_TYPES.counterfighter?.counterfighter,
+    commander: !!window.ROOK.ENEMY_TYPES.commander?.commander,
     hasStoryProgress: !!window.ROOK.StoryProgress,
     titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
@@ -91,7 +93,8 @@ try {
   if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
   if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
   if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress) throw new Error('Document/story identity check failed.');
-  if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2) throw new Error('Default gamepad mapping missing.');
+  if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2 || identityCheck.gamepadDefaults.action !== 12 || identityCheck.gamepadDefaults.striker !== 13) throw new Error('Default gamepad mapping missing.');
+  if (!identityCheck.counterfighter || !identityCheck.commander) throw new Error('Specialist enemy definitions missing.');
   console.log('OK identity/runtime:', JSON.stringify(identityCheck));
 
   // Exercise every mode's startup path without running a full campaign.
