@@ -2365,7 +2365,16 @@
           const y = 76 + i * 36;
           if (cy >= y && cy <= y + 31) {
             haptic(10);
-            Wd.remapAction = Wd.remapAction === actions[i] ? null : actions[i];
+            if (e.shiftKey) {
+              const map = Object.assign({}, R.Settings.data.gamepadButtons || {});
+              const current = Number.isInteger(Number(map[actions[i]])) ? Number(map[actions[i]]) : i;
+              map[actions[i]] = (current + 1) % 16;
+              R.Settings.set('gamepadButtons', map);
+              Wd.keyConflictMsg = actions[i].toUpperCase() + ' GAMEPAD BUTTON ' + map[actions[i]];
+              Wd.keyConflictT = 2.0;
+            } else {
+              Wd.remapAction = Wd.remapAction === actions[i] ? null : actions[i];
+            }
             R.Audio.select();
             return;
           }
