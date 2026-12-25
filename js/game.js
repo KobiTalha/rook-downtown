@@ -3137,23 +3137,25 @@
         if (Math.abs(ay) > 0.25) dz = ay;
         const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
         const just = (i) => btn(i) && !prevPadButtons[i];
-        if (just(2)) attackPressed = true;
-        if (just(1)) heavyPressed = true;
-        if (btn(1)) heavyHeld = true;
-        if (just(0)) jumpPressed = true;
-        if (just(3)) specialPressed = true;
+        const gm = (cfg && cfg.gamepadButtons) || {};
+        const g = (name, fallback) => Number.isInteger(Number(gm[name])) ? Number(gm[name]) : fallback;
+        if (just(g('attack', 2))) attackPressed = true;
+        if (just(g('heavy', 1))) heavyPressed = true;
+        if (btn(g('heavy', 1))) heavyHeld = true;
+        if (just(g('jump', 0))) jumpPressed = true;
+        if (just(g('special', 3))) specialPressed = true;
         if (R.Settings && R.Settings.data && R.Settings.data.toggleBlock) {
-          if (just(4)) R.World.blockToggle = !R.World.blockToggle;
+          if (just(g('block', 4))) R.World.blockToggle = !R.World.blockToggle;
           blockHeld = !!R.World.blockToggle;
-        } else if (btn(4)) blockHeld = true;
-        if (just(5)) dashPressed = true;
-        if (just(6)) liftPressed = true;
-        if (just(7)) ragePressed = true;
-        if (just(8)) tauntPressed = true;
+        } else if (btn(g('block', 4))) blockHeld = true;
+        if (just(g('dash', 5))) dashPressed = true;
+        if (just(g('lift', 6))) liftPressed = true;
+        if (just(g('rage', 7))) ragePressed = true;
+        if (just(g('taunt', 8))) tauntPressed = true;
         if ((btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
-        if (just(10)) stancePressed = true;
-        if (just(11)) lockSwitchPressed = true;
-        if (just(9)) togglePause();
+        if (just(g('stance', 10))) stancePressed = true;
+        if (just(g('lockSwitch', 11))) lockSwitchPressed = true;
+        if (just(g('pause', 9))) togglePause();
         const storyScene = Wd.state === 'storyDialogue' || Wd.state === 'chapterIntro' || Wd.state === 'storyChoice' || Wd.state === 'storyArchive' || Wd.state === 'storyMap';
         if (storyScene) {
           if (just(0) || just(2)) {
