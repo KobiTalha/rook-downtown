@@ -11,6 +11,9 @@
 - Kept Custom Run shortcut visible in the title footer even when a local champion exists.
 - Added Photo Mode pan/zoom instructions and moved the GO arrow lower to clear the combo HUD.
 - Added four-step screen-shake intensity (OFF / 35% / 65% / 100%) with backward-compatible defaults.
+- Added persistent gamepad button remapping for combat actions and menu confirm/cancel; Shift+click/tap a Settings action row to cycle controller button `0–15`.
+- Added counterfighter enemies that read player attack commitment and guard briefly, plus commander enemies that coordinate nearby syndicate allies.
+- Bosses now visibly transform the arena at their enrage and desperation thresholds; transformation state resets cleanly on every stage load.
 
 ### Existing curated systems retained
 - Wall bounce, counter-hit, hero mastery, weapon mastery, weapon disarm/drop, Time Attack ghost recording, colorblind option, boss stagger/armor break and boss rush already existed in v10; they were retained rather than duplicated.
