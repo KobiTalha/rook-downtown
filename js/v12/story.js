@@ -52,4 +52,26 @@
     },
     recordEnding(){if(this.recorded)return this.recorded;const ending=this.ending();V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});this.recorded=ending;return ending;}
   };
+  const applyStoryLoad=R.StoryCampaign.applyAfterLoad.bind(R.StoryCampaign);
+  R.StoryCampaign.applyAfterLoad=function(){
+    applyStoryLoad();
+    const W=R.World,node=R.STORY_NODES[W&&W.storyNodeIdx];
+    if(!W||!node)return;
+    W.v12ChoiceApplied=W.v12ChoiceApplied||{};
+    if(W.v12ChoiceApplied[node.id])return;
+    const c=R.StoryProgress.load().choices||{};
+    if(node.id==='ch2_highway'){
+      if(c.garage_fate==='engine')W.gold=(W.gold||0)+70;
+      if(c.garage_fate==='people')W.rescueCount=(W.rescueCount||0)+1;
+    }
+    if(node.id==='ch3_canyon'){
+      if(c.train_fate==='evidence')W.gold=(W.gold||0)+90;
+      if(c.train_fate==='eggs')W.rescueCount=(W.rescueCount||0)+2;
+    }
+    if(node.id==='ch7_babies'){
+      if(c.flood_fate==='block')W.gold=(W.gold||0)+80;
+      if(c.flood_fate==='hatchery')W.rescueCount=(W.rescueCount||0)+2;
+    }
+    W.v12ChoiceApplied[node.id]=true;
+  };
 })(window.ROOK);
