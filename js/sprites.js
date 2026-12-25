@@ -1162,7 +1162,9 @@ window.ROOK = window.ROOK || {};
     rect(ctx, -10, -70, 20, 6, '#78350f');
     ctx.restore();
     if (ptext && Math.floor(t * 3) % 2 === 0) {
-      ptext('HELP!', c.x, c.z - 88 - bob, 1.4, '#4ade80', 'center');
+      // Backing plate + raised offset so HELP! never sits on the route signpost.
+      orect(ctx, c.x - 34, c.z - 122 - bob, 68, 20, 'rgba(5,9,20,0.88)', '#4ade80');
+      ptext('HELP!', c.x, c.z - 118 - bob, 1.4, '#4ade80', 'center', false);
     }
   }
 
