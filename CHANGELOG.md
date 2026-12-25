@@ -1,5 +1,21 @@
 # Changelog
 
+## v11.0.0 — 2026-12-25 (Local Arcade Systems Edition)
+
+### Audit fixes
+- Removed all Firestore/Google Cloud leaderboard code and startup calls; Hall of Fame is local-only.
+- Removed duplicate Custom Run state initialization.
+- Advanced save schema to 10; new exports use `ROOK10`, while `ROOK8` and `ROOK9` imports remain supported.
+- Added validated portable JSON save backup export/restore in Save Slots (`Shift+B` / `Shift+I`).
+- Updated Save Slots schema label, page metadata and Photo Mode version branding.
+- Kept Custom Run shortcut visible in the title footer even when a local champion exists.
+- Added Photo Mode pan/zoom instructions and moved the GO arrow lower to clear the combo HUD.
+- Added four-step screen-shake intensity (OFF / 35% / 65% / 100%) with backward-compatible defaults.
+
+### Existing curated systems retained
+- Wall bounce, counter-hit, hero mastery, weapon mastery, weapon disarm/drop, Time Attack ghost recording, colorblind option, boss stagger/armor break and boss rush already existed in v10; they were retained rather than duplicated.
+- This release does not add online services, PWA support, build tooling, co-op, or native packages.
+
 ## Post-v10.0.0 fixes — 2026-12-25
 
 - Move List title updated to v10.0; achievement totals unified at 48 everywhere
