@@ -397,6 +397,17 @@ window.ROOK = window.ROOK || {};
         taSampleT: Wd.taSampleT || 0,
         taGhostRec: Array.isArray(Wd.taGhostRec) ? Wd.taGhostRec.slice() : [],
         bossActive: !!Wd.bossActive,
+        bountyTimer: Wd.bountyTimer || 0,
+        lifeShards: Wd.lifeShards || 0,
+        rookFound: (Wd.rookLetters || []).map((rl) => !!rl.found),
+        rookFoundCount: Wd.rookFoundCount || 0,
+        stance: p.stance || 'speed',
+        phoenixLeft: p.phoenixLeft || 0,
+        maxCombo: Wd.maxCombo || 0,
+        kos: Wd.kos || 0,
+        stylePts: Wd.stylePts || 0,
+        shopVan: Wd.shopVan ? JSON.parse(JSON.stringify(Wd.shopVan)) : null,
+        weather: Wd.weather || null,
         enemies: (Wd.enemies || []).filter((e) => e && e.hp > 0 && e.state !== 'dead').map((e) => ({
           type: e.type || (e.def && (e.def.id || e.def.type)) || 'punk',
           x: e.x,
@@ -409,7 +420,10 @@ window.ROOK = window.ROOK || {};
           state: e.state || 'idle'
         })),
         pickups: (Wd.pickups || []).map((pk) => ({
-          x: pk.x, z: pk.z, y: pk.y || 0, kind: pk.kind, id: pk.id, uses: pk.uses, infusion: pk.infusion || null, life: pk.life
+          x: pk.x, z: pk.z, y: pk.y || 0, vx: pk.vx || 0, vy: pk.vy || 0, t: pk.t || 0,
+          kind: pk.kind, id: pk.id, uses: pk.uses, maxUses: pk.maxUses,
+          elem: pk.elem || null, elemName: pk.elemName || null, elemColor: pk.elemColor || null,
+          infusion: pk.infusion || null, life: pk.life == null ? 24 : pk.life, noPickupT: pk.noPickupT || 0
         })),
         props: (Wd.props || []).map((pr) => ({
           type: pr.type, x: pr.x, z: pr.z, hp: pr.hp, maxHp: pr.maxHp, drop: pr.drop || null
@@ -532,7 +546,20 @@ window.ROOK = window.ROOK || {};
         Wd.resumedDailyDate = snap.dailyDate;
       }
       if (snap.tower && mode === 'tower') Wd.tower = snap.tower;
+      if (snap.lifeShards != null) Wd.lifeShards = snap.lifeShards;
+      if (snap.maxCombo != null) Wd.maxCombo = snap.maxCombo;
+      if (snap.kos != null) Wd.kos = snap.kos;
+      if (snap.stylePts != null) Wd.stylePts = snap.stylePts;
+      if (snap.bountyTimer != null) Wd.bountyTimer = snap.bountyTimer;
+      if (snap.weather !== undefined) Wd.weather = snap.weather;
+      if (snap.shopVan !== undefined) Wd.shopVan = snap.shopVan;
+      if (Array.isArray(snap.rookFound) && Wd.rookLetters) {
+        Wd.rookLetters.forEach((rl, i) => { rl.found = !!snap.rookFound[i]; });
+        Wd.rookFoundCount = snap.rookFoundCount || Wd.rookLetters.filter((rl) => rl.found).length;
+      }
       if (Wd.player) {
+        if (snap.stance) Wd.player.stance = snap.stance;
+        if (snap.phoenixLeft != null) Wd.player.phoenixLeft = snap.phoenixLeft;
         if (snap.maxHp) Wd.player.maxHp = snap.maxHp;
         Wd.player.hp = Math.max(1, Math.min(Wd.player.maxHp, snap.hp || Wd.player.maxHp));
         Wd.player.rage = snap.rage || 0;

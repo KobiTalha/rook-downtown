@@ -7982,7 +7982,14 @@ window.ROOK = window.ROOK || {};
         });
       }
       if (Array.isArray(snap.pickups)) {
-        Wd.pickups = snap.pickups.map((pk) => Object.assign({}, pk));
+        Wd.pickups = snap.pickups.map((pk) => Object.assign({
+          vx: 0, vy: 0, t: 0, y: 0, life: 24, noPickupT: 0
+        }, pk, {
+          vx: pk.vx || 0,
+          vy: pk.vy || 0,
+          t: pk.t || 0,
+          life: pk.life == null ? 24 : pk.life
+        }));
       }
       if (Array.isArray(snap.props)) {
         Wd.props = snap.props.map((pr) => Object.assign({}, pr));
