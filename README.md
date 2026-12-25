@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Uncollared Edition (v10.0.0)
+# ROOK: DINO STREETS — Uncollared Edition (v11.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -39,7 +39,9 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v10.0.0 Uncollared Edition)
+## Features (v11.0.0 Uncollared Edition)
+
+**v11.0.0:** Local-only Hall of Fame (Firestore removed), schema-10 migration with ROOK10 save codes (ROOK8/ROOK9 imports retained), JSON save backup/restore from Save Slots (Shift+B export; Shift+I restore), adjustable screen-shake intensity, clearer Photo Mode pan/zoom hints, and HUD spacing improvements. Existing wall bounce, counter-hit, hero/weapon mastery and Time Attack ghost systems are retained rather than duplicated.
 
 | Area | Highlights |
 |---|---|
@@ -85,7 +87,7 @@ npm install --no-save puppeteer-core
 node tools/smoke-test.mjs
 ```
 
-It loads all 14 stages, runs each briefly, and fails on console errors or freezes.
+It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
 
 ---
 
