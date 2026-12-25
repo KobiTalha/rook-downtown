@@ -2237,6 +2237,10 @@ window.ROOK = window.ROOK || {};
     if (e.state === 'dead') return;
     const o = opts || {};
     const p = Wd.player;
+    if (e.def && e.def.dummy && e.blocking && !o.heavy) {
+      dmg = Math.max(1, Math.round(dmg * 0.25));
+      popup(e.x, e.z - 108, 'DUMMY BLOCK!', '#38bdf8', 1.2);
+    }
 
     // #27 Disguised Mimic wakes up immediately on hit!
     if (e.mimicHidden) {
@@ -5294,6 +5298,19 @@ window.ROOK = window.ROOK || {};
       if (e.def.dummy) {
         e.facing = p.x >= e.x ? 1 : -1;
         e.anim += dt * 3;
+        const dummyMode = Wd.dojoDummyMode || 'stand';
+        e.blocking = dummyMode === 'block';
+        if (dummyMode === 'block') e.state = 'block';
+        else if (e.state === 'block') e.state = 'idle';
+        if (dummyMode === 'attack' && p && e.state !== 'hurt' && e.state !== 'down') {
+          e.dummyAtkT = (e.dummyAtkT || 0) - dt;
+          if (e.dummyAtkT <= 0 && Math.abs(p.x - e.x) < 78 && Math.abs(p.z - e.z) < 28) {
+            e.dummyAtkT = 1.35;
+            e.state = 'attack';
+            e.stateT = 0.28;
+            damagePlayer(p, 8, e.facing * 80, false, e);
+          }
+        }
         if (Wd.combo === 0 && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + 90 * dt);
         continue;
       }
