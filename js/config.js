@@ -289,6 +289,7 @@ window.ROOK = window.ROOK || {};
     touchScale: 1.0,
     touchOpacity: 0.88,
     screenShake: true,
+    shakeIntensity: 1,
     reducedFlash: false,
     autoCombo: false,
     showFps: false,
