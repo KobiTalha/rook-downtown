@@ -2858,7 +2858,8 @@ window.ROOK = window.ROOK || {};
     p.stateT = 0.25;
     R.Audio.throwMove();
     addStyle(20, 'wthrow');
-    popup(p.x, p.z - 108, 'THROW ' + (wp ? wp.short : 'WPN') + '!', '#38bdf8', 2.1);
+    const airThrow = p.y > 8;
+    popup(p.x, p.z - p.y - 108, (airThrow ? 'AIR THROW ' : 'THROW ') + (wp ? wp.short : 'WPN') + '!', '#38bdf8', 2.1);
     Wd.projectiles.push({
       from: 'player',
       kind: 'thrownWeapon',
@@ -2866,7 +2867,7 @@ window.ROOK = window.ROOK || {};
       elem: wElem,
       x: p.x + p.facing * 26,
       z: p.z,
-      y: 54,
+      y: airThrow ? p.y + 42 : 54,
       vx: p.facing * 640,
       vz: 0,
       vy: 140,
@@ -3414,8 +3415,8 @@ window.ROOK = window.ROOK || {};
     // #10 Throwable Broken Shield fires immediately on Attack!
     if (p.weapon && R.WEAPONS[p.weapon.id] && R.WEAPONS[p.weapon.id].kind === 'thrown' && tryWeaponThrow(p)) return;
 
-    // Down + Attack while holding a weapon throws it!
-    if (p.weapon && input.dz > 0.55 && p.y <= 0 && tryWeaponThrow(p)) return;
+    // Down + Attack while holding a weapon throws it, including mid-air!
+    if (p.weapon && input.dz > 0.55 && tryWeaponThrow(p)) return;
 
     // #7 DIRECTIONAL COMMAND NORMALS (Forward+Heavy Armored Tackle & Down+Heavy Sweep Knockdown!)
     if (isHeavy && p.y <= 0 && !p.weapon && p.state !== 'hurt' && p.state !== 'down' && p.state !== 'special' && p.state !== 'tackle') {
