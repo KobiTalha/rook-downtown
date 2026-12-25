@@ -5350,7 +5350,9 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (!Wd.photoMode) drawMedalToasts();
+    if (!Wd.photoMode && Wd.state !== 'paused' && Wd.state !== 'settings' && Wd.state !== 'moves' && Wd.state !== 'medals') {
+      drawMedalToasts();
+    }
 
     if (Wd.flash > 0 && !Wd.photoMode) {
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
