@@ -30,11 +30,14 @@ for (const file of modules) {
   must(syntax.status === 0, 'Syntax error in ' + file + ': ' + syntax.stderr);
 }
 must((story.match(/id: 'ch[1-8]'/g)||[]).length >= 8, 'The eight original chapter definitions must remain.');
-must(story.includes("const NODES = ["), 'Original mission list must remain.');
+const nodeBlock = story.split('const NODES = [')[1].split('];')[0];
+const missionCount = (nodeBlock.match(/\\{ id: 'ch/g)||[]).length;
+must(missionCount===28, 'Expected the original 28 story missions, found '+missionCount+'.');
 must(v12Story.includes('garage_fate')&&v12Story.includes('train_fate')&&v12Story.includes('flood_fate')&&v12Story.includes('future_fate'), 'All four new persistent story choices must exist.');
 must(v12Story.includes('ch8_titan'), 'Final chapter cliffhanger must be present.');
 must(v12Story.includes('SANCTUARY')&&v12Story.includes('IRON DAWN')&&v12Story.includes('SCARRED PEACE'), 'All three route endings must exist.');
 must(graphics.includes('createRadialGradient')&&graphics.includes('bossDialogue')&&graphics.includes('storyDialogue'), 'Procedural lighting and cinematic states must exist.');
 must(index.includes('js/v12/graphics.js'), 'Canvas enhancement layer must load.');
+must(!index.includes('mobile-web-app-capable')&&!index.includes('apple-mobile-web-app-capable'), 'PWA install metadata must remain absent.');
 must(!/firebase|firestore\.googleapis|googleapis\.com/i.test(modules.map(read).join('\n')), 'V12 modules must not introduce cloud calls.');
 console.log('PASS: v12 module syntax, HTML loading, story-choice/ending contracts, procedural Canvas hooks, and no-cloud policy.');
