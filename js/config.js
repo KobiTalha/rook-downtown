@@ -334,7 +334,7 @@ window.ROOK = window.ROOK || {};
         const d = JSON.parse(raw);
         return Object.assign({}, DEFAULT_SETTINGS, d, { keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons, d.gamepadButtons || {}) });
       } catch (_) {
-        return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys) });
+        return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons) });
       }
     }
     cur = load();
