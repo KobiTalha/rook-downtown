@@ -199,7 +199,7 @@ window.ROOK = window.ROOK || {};
   };
 
   /* ------------------------------------------------------------------------
-     #33 EXPANDED ACHIEVEMENTS (32 Achievements with Unlock Rewards!)
+     #33 EXPANDED ACHIEVEMENTS (48 Achievements with Unlock Rewards!)
      ------------------------------------------------------------------------ */
   R.ACHIEVEMENT_LIST = [
     // Classic 8 (mapped cleanly to Medals too!)

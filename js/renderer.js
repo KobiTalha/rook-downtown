@@ -2270,7 +2270,7 @@ window.ROOK = window.ROOK || {};
   function drawPauseMenu() {
     const Wd = R.World;
     const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 32;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
     rect(0, 0, W, H, 'rgba(4,7,18,0.78)');
 
     rr(276, 30, 408, 468, 16);
@@ -2317,7 +2317,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('COMBAT MOVE LIST (v9.0 STORY & TITAN)', W / 2, 34, 2.7, '#fde047', 'center');
+    ptext('COMBAT MOVE LIST (v10.0 STORY & TITAN)', W / 2, 34, 2.7, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS (#7)', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -2426,7 +2426,7 @@ window.ROOK = window.ROOK || {};
   function drawStats() {
     const st = R.Stats ? R.Stats.load() : { totalKOs: 0, maxCombo: 0, totalDodges: 0, stagesCleared: 0, runs: 0, bestGrade: 'C', heroPicks: {} };
     const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 32;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
     const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
     let favHero = 'ROOK';
     let bestPick = 0;
@@ -2670,7 +2670,7 @@ window.ROOK = window.ROOK || {};
   function drawChallengesHub() {
     const Wd = R.World;
     const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 40;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
     const daily = R.Daily || { dateKey: 'TODAY', mod: { name: 'HYPER RUSH', desc: 'FAST ARCADE CHALLENGE' } };
     const weekly = R.Weekly || { weekKey: 'WEEK', mod: { name: 'IRON GAUNTLET', desc: 'WEEKLY SEED' }, isClaimed: () => false };
     const seed = R.Randomizer ? R.Randomizer.seed : 'DINO77';
@@ -3351,7 +3351,7 @@ window.ROOK = window.ROOK || {};
           { slot: 2, active: false, hi: 0, ach: 0, sp: 0, cleared: false },
           { slot: 3, active: false, hi: 0, ach: 0, sp: 0, cleared: false }
         ];
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 40;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
 
     rect(0, 0, W, H, '#070b16');
     rr(40, 18, W - 80, H - 36, 16);
