@@ -175,7 +175,6 @@
   };
   let prevPadButtons = [];
 
-  R.Leaderboard.fetchCloud();
 
   function clearInputs() {
     for (const k in keys) keys[k] = false;
