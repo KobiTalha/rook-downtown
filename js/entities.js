@@ -4711,6 +4711,17 @@ window.ROOK = window.ROOK || {};
         tryMountRaptor(p, false);
       }
 
+      if (p.y <= 0 && (p.state === 'walk' || p.state === 'dash')) {
+        p.stepT = (p.stepT || 0) - dt;
+        if (p.stepT <= 0 && R.Audio.footstep) {
+          p.stepT = p.state === 'dash' ? 0.18 : 0.28;
+          const stNow = R.STAGES[Wd.stageIdx] || {};
+          const surface = stNow.theme === 'train' || stNow.theme === 'highway' ? 'metal' : stNow.theme === 'jungle' ? 'mud' : stNow.theme === 'volcano' ? 'sand' : 'street';
+          if (R.Audio.setPan && Wd.player) R.Audio.setPan(((p.x - Wd.camX) / W) * 2 - 1);
+          R.Audio.footstep(surface);
+        }
+      }
+
       if (p.y <= 0 && !p.weapon && !p.carrying && !p.mountedRaptor && (p.state === 'walk' || p.state === 'dash')) {
         for (const e of Wd.enemies) {
           if (!e.def.grabable) continue;
@@ -6942,7 +6953,9 @@ window.ROOK = window.ROOK || {};
 
     // #35 Time Attack Mode: save Best Time + Ghost!
     if (modeId === 'timeattack') {
-      const isNewRecord = R.TimeAttack ? R.TimeAttack.saveBest(Wd.stageIdx, Wd.taTimer, Wd.player ? Wd.player.hero.id : 'rook', Wd.taGhostRec) : false;
+      const rankedSpeed = !(R.Settings && R.Settings.data && R.Settings.data.gameSpeed === 0.75) && !Wd.turbo15x && !Wd.hyperTurbo;
+      const isNewRecord = rankedSpeed && R.TimeAttack ? R.TimeAttack.saveBest(Wd.stageIdx, Wd.taTimer, Wd.player ? Wd.player.hero.id : 'rook', Wd.taGhostRec) : false;
+      if (!rankedSpeed) popup(W / 2, 140, 'TIME NOT RANKED AT THIS SPEED', '#fde047', 2.4);
       if (isNewRecord) popup(W / 2, 140, 'NEW TIME ATTACK RECORD!!', '#22d3ee', 3.0);
       if (R.SkillTree) R.SkillTree.addPoints(1);
       enterEndFlow('victory');
@@ -7094,6 +7107,8 @@ window.ROOK = window.ROOK || {};
 
     Wd.time += dt;
     if (Wd.splitMsgT > 0) Wd.splitMsgT = Math.max(0, Wd.splitMsgT - dt);
+    if (Wd.soundCaptionT > 0) Wd.soundCaptionT = Math.max(0, Wd.soundCaptionT - dt);
+    if (R.Audio.setPan && Wd.player) R.Audio.setPan(((Wd.player.x - Wd.camX) / W) * 2 - 1);
     Wd.shake *= Math.pow(0.0014, dt);
     if (Wd.shake < 0.15) Wd.shake = 0;
     Wd.flash = Math.max(0, Wd.flash - dt * 2.8);
@@ -7506,8 +7521,11 @@ window.ROOK = window.ROOK || {};
 
     if (Wd.state !== 'playing') return;
 
-    // #21 Hyper Turbo 1.5x Mutator Simulation Speed!
-    if (Wd.hyperTurbo) dt = Math.min(0.055, dt * 1.45);
+    // Game speed: 75% option, Hyper Turbo 1.5x, and the two multiplied together.
+    if (Wd.turbo15x) Wd.hyperTurbo = true;
+    const baseSpeed = R.Settings && R.Settings.data && R.Settings.data.gameSpeed === 0.75 ? 0.75 : 1;
+    const turboSpeed = Wd.hyperTurbo || Wd.turbo15x ? 1.45 : 1;
+    if (baseSpeed !== 1 || turboSpeed !== 1) dt = Math.min(0.06, dt * baseSpeed * turboSpeed);
 
     // #6 Auto Performance Particle Budget Scaling based on FPS!
     const fpsNow = Wd.fps || 60;
@@ -7798,6 +7816,9 @@ window.ROOK = window.ROOK || {};
       R.World.photoMode = true;
       R.World.photoFilter = 0;
       R.World.photoFrame = 0;
+      R.World.photoZoom = 1;
+      R.World.photoPanX = 0;
+      R.World.photoPanY = 0;
       R.World.state = 'playing';
       R.Audio.confirm();
     },

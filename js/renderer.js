@@ -84,6 +84,8 @@ window.ROOK = window.ROOK || {};
 
   function ptext(s, x, y, scale, color, align, shadowOn) {
     s = String(s).toUpperCase();
+    const textScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
+    scale = scale * textScale;
     const cw = 6 * scale;
     const tw = s.length * cw - scale;
     let sx = x;
@@ -118,10 +120,12 @@ window.ROOK = window.ROOK || {};
   function ptextFit(s, x, y, maxW, baseScale, color, align, shadowOn) {
     const str = String(s || '').toUpperCase();
     const len = Math.max(1, str.length);
-    const fullW = len * 6 * baseScale - baseScale;
-    const sc = fullW > maxW ? Math.max(0.72, (maxW / fullW) * baseScale) : baseScale;
-    const yOff = (baseScale - sc) * 3.5;
-    return ptext(str, x, y + yOff, sc, color, align, shadowOn);
+    const textScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
+    const scaledBase = baseScale * textScale;
+    const fullW = len * 6 * scaledBase - scaledBase;
+    const sc = fullW > maxW ? Math.max(0.72 * textScale, (maxW / fullW) * scaledBase) : scaledBase;
+    const yOff = (scaledBase - sc) * 3.5;
+    return ptext(str, x, y + yOff, sc / textScale, color, align, shadowOn);
   }
 
   /* ------------------------------------------------------------------------
@@ -1999,6 +2003,10 @@ window.ROOK = window.ROOK || {};
     }
     if (Wd.splitMsgT > 0 && Wd.splitMsg) {
       ptextFit(Wd.splitMsg, W / 2, 188, 360, 1.15, '#22d3ee', 'center');
+    }
+
+    if (Wd.soundCaptionT > 0 && Wd.soundCaption) {
+      ptextFit(Wd.soundCaption, W / 2, H - 28, 280, 1.15, '#fde047', 'center');
     }
 
     if (Wd.inputDisplay && R.InputDisplay) {
@@ -4717,6 +4725,14 @@ window.ROOK = window.ROOK || {};
       const isMirrored = Wd.stageRemixIdx === 2 && st.mode !== 'cadillac' && st.mode !== 'raptorChase';
 
       ctx.save();
+      if (Wd.photoMode) {
+        const pz = Wd.photoZoom || 1;
+        const px = Wd.photoPanX || 0;
+        const py = Wd.photoPanY || 0;
+        ctx.translate(W / 2 + px, H / 2 + py);
+        ctx.scale(pz, pz);
+        ctx.translate(-W / 2, -H / 2);
+      }
       // #24 Dynamic Camera Micro-Zoom around dramatic focus point!
       if ((Wd.camZoom || 1) > 1.002 && !Wd.photoMode) {
         const z = Wd.camZoom;

@@ -552,6 +552,18 @@
         R.Audio.select();
       } else if (e.code === 'KeyS' || e.code === 'Enter' || e.code === 'Space') {
         savePhotoSnap();
+      } else if (e.code === 'Equal' || e.code === 'NumpadAdd') {
+        Wd.photoZoom = Math.min(2.4, (Wd.photoZoom || 1) + 0.1);
+      } else if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
+        Wd.photoZoom = Math.max(1, (Wd.photoZoom || 1) - 0.1);
+      } else if (e.code === 'ArrowLeft') {
+        Wd.photoPanX = (Wd.photoPanX || 0) - 16;
+      } else if (e.code === 'ArrowRight') {
+        Wd.photoPanX = (Wd.photoPanX || 0) + 16;
+      } else if (e.code === 'ArrowUp') {
+        Wd.photoPanY = (Wd.photoPanY || 0) - 16;
+      } else if (e.code === 'ArrowDown') {
+        Wd.photoPanY = (Wd.photoPanY || 0) + 16;
       }
       return;
     }
@@ -1288,6 +1300,39 @@
   });
 
   // Canvas pointer click/tap: handles ALL v7.0.0 screens!
+  canvas.addEventListener('pointermove', (e) => {
+    const Wd = R.World;
+    if (!Wd.photoMode || !Wd.photoDrag) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * W;
+    const cy = ((e.clientY - rect.top) / rect.height) * H;
+    Wd.photoPanX = Wd.photoDrag.panX + (cx - Wd.photoDrag.x);
+    Wd.photoPanY = Wd.photoDrag.panY + (cy - Wd.photoDrag.y);
+  });
+  canvas.addEventListener('pointerup', () => {
+    if (R.World) R.World.photoDrag = null;
+  });
+  canvas.addEventListener('wheel', (e) => {
+    if (!R.World.photoMode) return;
+    e.preventDefault();
+    R.World.photoZoom = Math.max(1, Math.min(2.4, (R.World.photoZoom || 1) + (e.deltaY < 0 ? 0.08 : -0.08)));
+  }, { passive: false });
+  let pinchStart = 0;
+  canvas.addEventListener('touchstart', (e) => {
+    if (!R.World.photoMode || e.touches.length !== 2) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchStart = Math.hypot(dx, dy);
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (!R.World.photoMode || e.touches.length !== 2 || !pinchStart) return;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    R.World.photoZoom = Math.max(1, Math.min(2.4, (R.World.photoZoom || 1) * (dist / pinchStart)));
+    pinchStart = dist;
+  }, { passive: true });
+
   canvas.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     R.Audio.init();
@@ -1346,6 +1391,7 @@
 
     if (Wd.photoMode) {
       haptic(8);
+      Wd.photoDrag = { x: cx, y: cy, panX: Wd.photoPanX || 0, panY: Wd.photoPanY || 0 };
       if (cy >= H - 52) {
         if (cx < W * 0.35) { Wd.photoFilter = ((Wd.photoFilter || 0) + 1) % 5; R.Audio.select(); }
         else if (cx < W * 0.65) { Wd.photoFrame = ((Wd.photoFrame || 0) + 1) % 3; R.Audio.select(); }
@@ -2738,6 +2784,34 @@
      POLL GAMEPAD + MERGE INPUTS EACH FRAME (v9.0.0)
      ------------------------------------------------------------------------ */
   let desktopAutoComboT = 0.22;
+  let prevBlockKey = false;
+  let prevTouchBlock = false;
+  let prevMenuPad = [];
+  function pollMenuGamepad() {
+    try {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const gp = pads && pads[0];
+      if (!gp) return;
+      const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+      const just = (i) => btn(i) && !prevMenuPad[i];
+      const Wd = R.World;
+      const menu = Wd.state !== 'playing' || Wd.shopVanOpen || Wd.photoMode;
+      if (menu) {
+        const ax = gp.axes[0] || 0;
+        const ay = gp.axes[1] || 0;
+        const fire = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        if (just(12) || ay < -0.6 && !pollMenuGamepad.ayHold) fire('ArrowUp');
+        if (just(13) || ay > 0.6 && !pollMenuGamepad.ayHold) fire('ArrowDown');
+        if (just(14) || ax < -0.6 && !pollMenuGamepad.axHold) fire('ArrowLeft');
+        if (just(15) || ax > 0.6 && !pollMenuGamepad.axHold) fire('ArrowRight');
+        pollMenuGamepad.ayHold = Math.abs(ay) > 0.6;
+        pollMenuGamepad.axHold = Math.abs(ax) > 0.6;
+        if (just(0) || just(9)) fire('Enter');
+        if (just(1)) fire('Escape');
+      }
+      prevMenuPad = gp.buttons.map((b) => !!b.pressed);
+    } catch (_) {}
+  }
   function readInput(dt) {
     let dx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let dz = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
@@ -2784,6 +2858,12 @@
     let lockSwitchPressed = queued.lockSwitch;
     let strikerPressed = queued.striker;
     let blockHeld = !!(keys[blkKey] || touch.blockHeld);
+    if (R.Settings && R.Settings.data && R.Settings.data.toggleBlock) {
+      if ((keys[blkKey] && !prevBlockKey) || (touch.blockHeld && !prevTouchBlock)) R.World.blockToggle = !R.World.blockToggle;
+      prevBlockKey = !!keys[blkKey];
+      prevTouchBlock = !!touch.blockHeld;
+      blockHeld = !!R.World.blockToggle;
+    }
     let tapDir = queued.tapDir;
 
     queued.attack = false;
@@ -2814,11 +2894,15 @@
         if (btn(1)) heavyHeld = true;
         if (just(0)) jumpPressed = true;
         if (just(3)) specialPressed = true;
-        if (btn(4)) blockHeld = true;
+        if (R.Settings && R.Settings.data && R.Settings.data.toggleBlock) {
+          if (just(4)) R.World.blockToggle = !R.World.blockToggle;
+          blockHeld = !!R.World.blockToggle;
+        } else if (btn(4)) blockHeld = true;
         if (just(5)) dashPressed = true;
-        if (just(6)) strikerPressed = true;
+        if (just(6)) liftPressed = true;
         if (just(7)) ragePressed = true;
         if (just(8)) tauntPressed = true;
+        if ((btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
         if (just(10)) stancePressed = true;
         if (just(11)) lockSwitchPressed = true;
         if (just(9)) togglePause();
@@ -2931,6 +3015,7 @@
       dt *= 0.45;
     }
 
+    pollMenuGamepad();
     const input = readInput(dt);
     if (R.InputDisplay) R.InputDisplay.capture(input);
     try {
