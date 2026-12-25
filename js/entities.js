@@ -1575,6 +1575,7 @@ window.ROOK = window.ROOK || {};
     Wd.dojoBossPractice = false;
     Wd.dojoTrial = null;
     Wd.dojoDummyMode = Wd.dojoDummyMode || 'stand';
+    if (Wd.inputDisplay == null) Wd.inputDisplay = true;
     Wd.props = [
       { type: 'crate', x: 150, z: 365, hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'weapon', id: 'katana' } },
       { type: 'barrel', x: 810, z: 365, hp: 2, maxHp: 2, wobble: 0, drop: { kind: 'weapon', id: 'cryo_bomb' } }

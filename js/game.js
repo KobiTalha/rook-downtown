@@ -2777,6 +2777,7 @@
     }
 
     const input = readInput(dt);
+    if (R.InputDisplay) R.InputDisplay.capture(input);
     try {
       R.Engine.updateWorld(dt, input);
     } catch (err) {

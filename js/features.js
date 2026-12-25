@@ -29,6 +29,32 @@ window.ROOK = window.ROOK || {};
     return R.MODES[R.World.modeIdx] && R.MODES[R.World.modeIdx].id === 'dojo';
   }
 
+  R.InputDisplay = {
+    recent: [],
+    capture(input) {
+      if (!input) return;
+      const bits = [];
+      if (input.dx < -0.3) bits.push('L');
+      if (input.dx > 0.3) bits.push('R');
+      if (input.dz < -0.3) bits.push('U');
+      if (input.dz > 0.3) bits.push('D');
+      if (input.attackPressed) bits.push('J');
+      if (input.heavyPressed) bits.push('U+');
+      if (input.jumpPressed) bits.push('JMP');
+      if (input.specialPressed) bits.push('SPC');
+      if (input.dashPressed) bits.push('DSH');
+      if (input.blockHeld) bits.push('BLK');
+      if (input.liftPressed) bits.push('ACT');
+      if (input.strikerPressed) bits.push('STRK');
+      if (input.tauntPressed) bits.push('TNT');
+      if (input.ragePressed) bits.push('SUP');
+      if (!bits.length) return;
+      const label = bits.join(' ');
+      if (this.recent[0] !== label) this.recent.unshift(label);
+      if (this.recent.length > 8) this.recent.length = 8;
+    }
+  };
+
   R.DojoTools = {
     trials: TRIALS,
     bosses: BOSSES,

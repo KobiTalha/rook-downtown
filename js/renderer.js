@@ -1990,6 +1990,19 @@ window.ROOK = window.ROOK || {};
       const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [AUTO-PERF]' : '');
       ptext(fpsTxt, W - 12, H - 16, 1.1, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
     }
+
+    if (Wd.inputDisplay && R.InputDisplay) {
+      rr(12, 430, 210, 96, 8);
+      ctx.fillStyle = 'rgba(7,11,22,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ptext('INPUT DISPLAY', 22, 436, 1.0, '#38bdf8');
+      (R.InputDisplay.recent || []).slice(0, 5).forEach((row, i) => {
+        ptextFit(row, 22, 452 + i * 14, 190, 0.95, i === 0 ? '#fde047' : '#cbd5e1');
+      });
+    }
   }
 
   function drawLeaderboardTable(cx, y, limit) {
