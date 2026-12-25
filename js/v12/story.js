@@ -9,6 +9,22 @@
   add('v12_ch2_ghost_choice',{title:'THE LAST TRAIN',music:'train',choice:{id:'train_fate',prompt:'THE TRAIN IS EMPTYING INTO THE DARK. WHAT MATTERS MOST?',a:{id:'eggs',label:'RESCUE THE EGGS',hint:'THE HATCHERY WILL REMEMBER'},b:{id:'evidence',label:'STEAL THE MANIFEST',hint:'EXPOSE THE SYNDICATE'}},panels:[P('IRON CONDUCTOR','You cannot save cargo and keep the schedule.'),P('KAI','They are not cargo. They are afraid.'),hero]});
   add('v12_ch6_climb_choice',{title:'THE FLOODGATE PROMISE',music:'sewer',choice:{id:'flood_fate',prompt:'THE GATE CAN SAVE THE LOWER BLOCK OR THE HATCHERY TUNNEL. CHOOSE.',a:{id:'block',label:'SAVE THE LOWER BLOCK',hint:'CIVILIANS SURVIVE THE FLOOD'},b:{id:'hatchery',label:'SAVE THE HATCHERY',hint:'THE PACK STAYS TOGETHER'}},panels:[P('HANNA','I will remember what we leave behind.'),P('CYBER-ROOK','A choice is not clean because the numbers are clean.'),hero]});
   add('v12_ch8_silence_choice',{title:'WHAT COMES AFTER',music:'orbital',choice:{id:'future_fate',prompt:'THE COLLAR NETWORK IS DEAD. WHAT SHOULD HAPPEN TO ITS TECHNOLOGY?',a:{id:'destroy',label:'DESTROY THE NETWORK',hint:'NO ONE CAN REBUILD THE CAGES'},b:{id:'release',label:'RELEASE THE RESEARCH',hint:'HEAL THE DAMAGE, ACCEPT THE RISK'}},panels:[P('CYBER-ROOK','If I erase the network, I erase the proof of what I was.'),P('ROOK','You are not the machine they built. You are the one standing here.'),hero]});
+  const cliffhangers={
+    ch1_garage:'The collar pulse came from inside Jack’s old Cadillac. Someone had been using his garage as a relay.',
+    ch2_ghosthold:'The manifest names a buyer who officially died twelve years ago: King Rex.',
+    ch3_breach:'Rex was not Fessenden’s general. He was negotiating to replace him.',
+    ch4_floodcity:'The rain carries a second signal. The collars are listening for a voice, not a command.',
+    ch5_exhibit:'The mirror was not copying faces. It was printing memories from the people who touched the glass.',
+    ch6_climb:'The floodgate was opened from the carrier above. Someone wanted the lower city to choose who survived.',
+    ch7_ramp:'The carrier powered up before the crew reached the deck. It has been awake and watching.',
+    ch8_titan:'The Titan is silent. A new voice comes through the dead collar network: ARCHIVE ONLINE.'
+  };
+  Object.keys(cliffhangers).forEach(id=>{
+    const sceneId=id+'_post';
+    const scene=R.STORY_SCENES[sceneId]||(R.STORY_SCENES[sceneId]={title:'CHAPTER CLIFFHANGER',music:'boss',panels:[]});
+    scene.panels=scene.panels||[];
+    if(!scene.panels.some(p=>p.text===cliffhangers[id])) scene.panels.push(P('ARCHIVE SIGNAL',cliffhangers[id],{color:'#c084fc',comp:'close'}));
+  });
   const oldChoice=R.StoryCampaign.choiceSceneId.bind(R.StoryCampaign);
   R.StoryCampaign.choiceSceneId=function(node){
     const ids={ch1_garage:'v12_ch1_garage_choice',ch2_ghosthold:'v12_ch2_ghost_choice',ch6_climb:'v12_ch6_climb_choice',ch8_silence_pre:'v12_ch8_silence_choice'};
@@ -22,6 +38,6 @@
       const pragmatic=['engine','evidence','hatchery','destroy'].filter((k,i)=>[c.garage_fate,c.train_fate,c.flood_fate,c.future_fate][i]===k).length;
       return humane>=3?'SANCTUARY':pragmatic>=3?'IRON DAWN':'SCARRED PEACE';
     },
-    recordEnding(){const ending=this.ending();V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});return ending;}
+    recordEnding(){if(this.recorded)return this.recorded;const ending=this.ending();V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});this.recorded=ending;return ending;}
   };
 })(window.ROOK);
