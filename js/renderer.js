@@ -1763,7 +1763,7 @@ window.ROOK = window.ROOK || {};
       headerText = 'ENDLESS SURVIVAL · WAVE ' + Wd.endlessWave;
       headerCol = '#4ade80';
     } else if (mode.id === 'daily') {
-      headerText = 'DAILY: ' + (Wd.dailyMod ? Wd.dailyMod.name : 'RUN') + ' · W' + Wd.endlessWave;
+      headerText = 'DAILY ' + (Wd.dailyDate || (R.Daily && R.Daily.dateKey) || '') + ': ' + (Wd.dailyMod ? Wd.dailyMod.name : 'RUN') + ' · W' + Wd.endlessWave;
       headerCol = '#f43f5e';
     } else if (mode.id === 'weekly') {
       headerText = 'WEEKLY ' + (R.Weekly ? R.Weekly.mod.name : 'RUN');

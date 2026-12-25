@@ -1860,7 +1860,7 @@ window.ROOK = window.ROOK || {};
     const room = Wd.tower.choices[choiceIdx] || Wd.tower.choices[0];
     if (!room) return;
     Wd.tower.currentRoom = room;
-    Wd.tower.history.push(room.type);
+    if (!Wd.resumingRun) Wd.tower.history.push(room.type);
     const fl = Wd.tower.floor;
     resetArenaEntities();
     Wd.stageIdx = fl >= 9 ? 13 : (fl - 1) % 12;
@@ -1872,6 +1872,10 @@ window.ROOK = window.ROOK || {};
     p.invuln = 1.2;
 
     if (room.type === 'rest') {
+      if (Wd.resumingRun) {
+        Wd.state = 'towerMap';
+        return;
+      }
       p.hp = p.maxHp;
       p.powerBonus += 0.12;
       R.Audio.heal();
@@ -1880,9 +1884,11 @@ window.ROOK = window.ROOK || {};
       return;
     }
     if (room.type === 'treasure') {
-      addGold(180, W / 2, 240);
-      spawnPickup(480, 420, { kind: 'weapon', id: Math.random() < 0.5 ? 'mythic_blade' : 'mythic_cannon' });
-      spawnPickup(560, 420, { kind: 'item', id: 'bbq' });
+      if (!Wd.resumingRun) {
+        addGold(180, W / 2, 240);
+        spawnPickup(480, 420, { kind: 'weapon', id: Math.random() < 0.5 ? 'mythic_blade' : 'mythic_cannon' });
+        spawnPickup(560, 420, { kind: 'item', id: 'bbq' });
+      }
       Wd.enemies.push(createEnemy('mimic', 680, 420, 0.9 + fl * 0.06));
       Wd.state = 'playing';
       R.Audio.playMusic('zoo');
@@ -1890,6 +1896,15 @@ window.ROOK = window.ROOK || {};
       return;
     }
     if (room.type === 'mystery') {
+      if (Wd.resumingRun) {
+        const bh = createEnemy('bounty_hunter', W - 130, 415, 0.95 + fl * 0.05);
+        Wd.bountyRef = bh;
+        Wd.bountyTimer = 20.0;
+        Wd.enemies.push(bh);
+        Wd.state = 'playing';
+        R.Audio.playMusic('boss');
+        return;
+      }
       if (Math.random() < 0.45) {
         addGold(220);
         p.rage = 100;
@@ -1951,6 +1966,7 @@ window.ROOK = window.ROOK || {};
     if (R.TowerBest) R.TowerBest.note(Wd.tower.floor);
     Wd.tower.floor++;
     Wd.tower.sel = 0;
+    Wd.tower.currentRoom = null;
     Wd.tower.choices = generateTowerChoices(Wd.tower.floor);
     Wd.state = 'towerMap';
     R.Audio.towerAscend();
@@ -2048,8 +2064,9 @@ window.ROOK = window.ROOK || {};
       Wd.heroIdx = R.Weekly.heroIdx;
       if (R.Weekly.mod.mirror) Wd.stageRemixIdx = 2;
     } else if (mode.id === 'daily' && R.Daily) {
-      Wd.dailyMod = R.Daily.mod;
-      Wd.heroIdx = R.Daily.heroIdx;
+      if (!Wd.resumingRun || !Wd.dailyMod) Wd.dailyMod = R.Daily.mod;
+      if (!Wd.resumingRun || !Wd.dailyDate) Wd.dailyDate = R.Daily.dateKey;
+      Wd.heroIdx = Wd.resumingRun ? Wd.heroIdx : R.Daily.heroIdx;
     } else {
       Wd.dailyMod = null;
       Wd.heroIdx = heroIdx;
@@ -2115,7 +2132,7 @@ window.ROOK = window.ROOK || {};
     }
 
     if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
-      spawnBossRushRound(0);
+      if (!Wd.resumingRun) spawnBossRushRound(0);
     } else if ((mode.id === 'endless' || mode.id === 'daily') && !Wd.resumingRun) {
       resetArenaEntities();
       Wd.player.x = 240;
@@ -2915,7 +2932,7 @@ window.ROOK = window.ROOK || {};
     if (R.RunHistory && getMode().id !== 'dojo') {
       R.RunHistory.record({
         hero: Wd.player ? Wd.player.hero.name : 'ROOK',
-        mode: getMode().name,
+        mode: getMode().id === 'daily' ? ('DAILY ' + (Wd.dailyDate || (R.Daily && R.Daily.dateKey) || '') + ' · ' + ((Wd.dailyMod && Wd.dailyMod.name) || 'RUN')) : getMode().name,
         score: Wd.score,
         grade: Wd.stageGrade ? Wd.stageGrade.grade : outcome === 'victory' ? 'S' : 'C',
         timeSec: Math.max(1, Wd.time - (Wd.stageStartT || 0)),
@@ -7939,6 +7956,39 @@ window.ROOK = window.ROOK || {};
     getStyleRank,
     pickMutator,
     getRushRoster,
+    spawnBossRushRound,
+    restoreSuspendCombat(snap) {
+      const Wd = R.World;
+      if (!snap) return;
+      if (Array.isArray(snap.enemies)) {
+        Wd.enemies = [];
+        Wd.bossRef = null;
+        Wd.bossActive = false;
+        Wd.bountyRef = null;
+        snap.enemies.forEach((s) => {
+          if (!s || !s.type || !R.ENEMY_TYPES[s.type]) return;
+          const e = createEnemy(s.type, s.x, s.z, 1, s.elite || null);
+          if (s.maxHp) e.maxHp = s.maxHp;
+          if (s.hp != null) e.hp = s.hp;
+          e.y = s.y || 0;
+          e.facing = s.facing || 1;
+          if (s.state) e.state = s.state;
+          Wd.enemies.push(e);
+          if (e.def && e.def.boss) {
+            Wd.bossRef = e;
+            Wd.bossActive = true;
+          }
+          if (e.def && e.def.bountyHunter) Wd.bountyRef = e;
+        });
+      }
+      if (Array.isArray(snap.pickups)) {
+        Wd.pickups = snap.pickups.map((pk) => Object.assign({}, pk));
+      }
+      if (Array.isArray(snap.props)) {
+        Wd.props = snap.props.map((pr) => Object.assign({}, pr));
+      }
+      if (snap.bossActive != null) Wd.bossActive = !!snap.bossActive && !!Wd.bossRef;
+    },
     mashClashQte() {
       if (R.World.state === 'clashQte' && R.World.clashQte) {
         R.World.clashQte.power = clamp(R.World.clashQte.power + 11, 0, 100);
