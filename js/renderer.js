@@ -5055,6 +5055,18 @@ window.ROOK = window.ROOK || {};
                 drawDinosaur(e);
               } else {
                 const pal = e.rivalHero ? Object.assign({}, e.rivalHero.palette, { jacket: '#312e81', accent: '#c084fc', shirt: '#1e1b4b' }) : (e.def.colors || e.def.palette);
+                if (e.def.lassoTrap && (e.lassoWindT > 0 || (Wd.player && Wd.player.lassoedBy === e))) {
+                  ctx.save();
+                  ctx.strokeStyle = e.lassoWindT > 0 ? '#fde047' : '#a3e635';
+                  ctx.lineWidth = 3;
+                  ctx.beginPath();
+                  ctx.moveTo(18, -48);
+                  const tx = Wd.player ? (Wd.player.x - e.x) * e.facing : 80;
+                  const tz = Wd.player ? Wd.player.z - e.z : 0;
+                  ctx.lineTo(tx, tz - 36);
+                  ctx.stroke();
+                  ctx.restore();
+                }
                 drawFighterBody(pal, {
                   anim: e.anim,
                   state: e.state,

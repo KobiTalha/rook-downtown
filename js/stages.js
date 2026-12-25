@@ -57,7 +57,8 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'punk', side: 'right', z: 375, delay: 0.1 },
             { type: 'punk', side: 'right', z: 455, delay: 0.55 },
-            { type: 'knifer', side: 'left', z: 410, delay: 1.4 }
+            { type: 'knifer', side: 'left', z: 410, delay: 1.4 },
+            { type: 'lasso_trap', side: 'right', z: 390, delay: 2.2 }
           ]
         },
         {
@@ -532,6 +533,7 @@ window.ROOK = window.ROOK || {};
           spawns: [
             { type: 'sniper', side: 'right', z: 372, delay: 0.1 },
             { type: 'brute_grab', side: 'right', z: 440, delay: 0.65 },
+            { type: 'lasso_trap', side: 'left', z: 400, delay: 1.6 },
             { type: 'bomber_dino', side: 'left', z: 412, delay: 1.4 },
             { type: 'medic', side: 'right', z: 392, delay: 2.1 }
           ]

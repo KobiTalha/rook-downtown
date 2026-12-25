@@ -797,6 +797,8 @@ window.ROOK = window.ROOK || {};
       chargeTier: 0,
       grabbedBy: null, // #15
       grabEscapeMash: 0,
+      lassoedBy: null,
+      lassoEscapeMash: 0,
       idleT: 0, // #50
       inputBuf: { attack: 0, heavy: 0, jump: 0, special: 0, dash: 0 }, // #9
       state: 'idle',
@@ -852,7 +854,7 @@ window.ROOK = window.ROOK || {};
     const partMax = hasPart ? Math.round(scaledHp * 0.36) : 0;
 
     // #29 First-Encounter Tactical Tip trigger on specialty foes
-    if (typeId === 'phalanx' || typeId === 'sniper' || typeId === 'bomber_dino' || typeId === 'burrower' || typeId === 'tele_ninja' || typeId === 'brute_grab' || typeId === 'bounty_hunter' || typeId === 'boss_titan') {
+    if (typeId === 'phalanx' || typeId === 'sniper' || typeId === 'bomber_dino' || typeId === 'burrower' || typeId === 'tele_ninja' || typeId === 'brute_grab' || typeId === 'lasso_trap' || typeId === 'bounty_hunter' || typeId === 'boss_titan') {
       showTacticalTip(typeId);
     }
 
@@ -915,6 +917,8 @@ window.ROOK = window.ROOK || {};
       teleVanishT: 0,
       mimicHidden: !!def.mimic,
       turretAngle: 0,
+      lassoWindT: 0,
+      lassoCd: def.lassoTrap ? rand(1.6, 2.8) : 0,
       minionCd: def.boss && bm.minions ? 6.5 : 0,
       status: { burn: 0, freeze: 0, shock: 0, poison: 0 },
       statusTickT: 0,
@@ -1148,6 +1152,7 @@ window.ROOK = window.ROOK || {};
       p.stateT = 0;
       p.grabTarget = null;
       p.grabbedBy = null;
+      p.lassoedBy = null;
       p.carrying = null;
       p.mountedRaptor = null;
       p.blocking = false;
@@ -1598,7 +1603,7 @@ window.ROOK = window.ROOK || {};
       const mInfo = R.MOUNT_TYPES && R.MOUNT_TYPES[mk] ? R.MOUNT_TYPES[mk] : { name: 'RAPTOR' };
       popup(W / 2, 155, mInfo.name + ' SPAWNED!', '#4ade80', 2.2);
     } else if (kind === 'enemy') {
-      const types = ['ankylo', 'pterodactyl', 'grenadier', 'phalanx', 'summoner', 'medic', 'sniper', 'bomber_dino', 'brute_grab', 'bounty_hunter'];
+      const types = ['ankylo', 'pterodactyl', 'grenadier', 'phalanx', 'summoner', 'medic', 'sniper', 'bomber_dino', 'brute_grab', 'lasso_trap', 'bounty_hunter'];
       const t = types[irand(0, types.length - 1)];
       Wd.enemies.push(createEnemy(t, W - 110, rand(Z_MIN + 24, Z_MAX - 24), 1));
       R.Audio.select();
@@ -3832,6 +3837,7 @@ window.ROOK = window.ROOK || {};
       p.invuln = 0.85;
       p.blocking = false;
       p.grabbedBy = null;
+      p.lassoedBy = null;
       R.Audio.exBurst();
       setShake(12);
       setFlash(0.24);
@@ -3935,11 +3941,47 @@ window.ROOK = window.ROOK || {};
       }
     }
 
+    // Lasso Trapper root: dash or mash free. Distinct from close-range Brute Grab.
+    if (p.lassoedBy) {
+      const g = p.lassoedBy;
+      if (!g || g.state === 'dead' || g.hp <= 0) {
+        p.lassoedBy = null;
+        p.lassoEscapeMash = 0;
+      } else {
+        p.vx = 0;
+        p.vz = 0;
+        if (input.dashPressed) {
+          p.lassoedBy = null;
+          p.lassoEscapeMash = 0;
+          p.invuln = 0.45;
+          p.state = 'dash';
+          p.stateT = 0.22;
+          p.vx = (p.facing || 1) * 320;
+          R.Audio.dash();
+          popup(p.x, p.z - 120, 'LASSO BROKEN!', '#a3e635', 2.0, 'combo', 3);
+        } else if (input.attackPressed || input.heavyPressed || input.jumpPressed || input.tapDir !== 0) {
+          p.lassoEscapeMash = (p.lassoEscapeMash || 0) + 1;
+          p.flash = 0.06;
+          R.Audio.select();
+          if (p.lassoEscapeMash >= 5) {
+            p.lassoedBy = null;
+            p.lassoEscapeMash = 0;
+            p.invuln = 0.55;
+            R.Audio.punch(true);
+            popup(p.x, p.z - 120, 'LASSO ESCAPED!!', '#4ade80', 2.1, 'combo', 3);
+          }
+        }
+        if (input.specialPressed && p.rage >= 35) triggerPlayerSpecial(p, false);
+        if (p.lassoedBy) return;
+      }
+    }
+
     // #15 GRAB ESCAPE BY MASHING (when grabbed by Brute Grabber!)
     if (p.grabbedBy) {
       const g = p.grabbedBy;
       if (!g || g.state === 'dead' || g.hp <= 0) {
         p.grabbedBy = null;
+        p.lassoedBy = null;
         p.grabEscapeMash = 0;
       } else {
         p.x = g.x + g.facing * 36;
@@ -3952,6 +3994,7 @@ window.ROOK = window.ROOK || {};
           R.Audio.select();
           if (p.grabEscapeMash >= 4) {
             p.grabbedBy = null;
+            p.lassoedBy = null;
             p.grabEscapeMash = 0;
             p.invuln = 0.65;
             g.state = 'hurt';
@@ -5054,6 +5097,34 @@ window.ROOK = window.ROOK || {};
           e.sniperAimT = 1.05;
           R.Audio.laserLock();
           continue;
+        }
+      }
+
+      // Lasso Trapper: readable ranged wind-up, then roots the hero until dash or mash.
+      if (e.def.lassoTrap && e.state !== 'dead' && e.state !== 'down' && e.state !== 'hurt' && e.stunT <= 0 && p && !p.lassoedBy && !p.grabbedBy && !p.mountedRaptor && p.invuln <= 0) {
+        e.lassoCd = Math.max(0, (e.lassoCd || 0) - dt);
+        const dist = Math.abs(p.x - e.x);
+        if (e.lassoWindT > 0) {
+          e.lassoWindT -= dt;
+          e.state = 'telegraph';
+          e.facing = p.x >= e.x ? 1 : -1;
+          if (e.lassoWindT <= 0) {
+            e.state = 'idle';
+            e.lassoCd = rand(3.4, 4.8);
+            if (dist < 300 && Math.abs(p.z - e.z) < 46 && p.y <= 18 && p.invuln <= 0) {
+              p.lassoedBy = e;
+              p.lassoEscapeMash = 0;
+              popup(p.x, p.z - 122, 'LASSOED! DASH OR MASH!', '#a3e635', 2.1, 'combo', 3);
+              R.Audio.hurt();
+            } else {
+              popup(e.x, e.z - 110, 'LASSO MISS', '#94a3b8', 1.4);
+            }
+          }
+        } else if (e.lassoCd <= 0 && dist > 90 && dist < 280 && Math.abs(p.z - e.z) < 50) {
+          e.lassoWindT = 0.85;
+          e.aiT = 1.1;
+          popup(e.x, e.z - 118, 'LASSO WIND-UP!', '#fde047', 1.5, 'status', 2);
+          R.Audio.laserLock();
         }
       }
 
@@ -7755,6 +7826,7 @@ window.ROOK = window.ROOK || {};
         Wd.player.guard = Wd.player.maxGuard;
         Wd.player.state = 'idle';
         Wd.player.grabbedBy = null;
+        Wd.player.lassoedBy = null;
         Wd.player.invuln = 2.6;
         if (!Wd.activeZone && Wd.checkpointX > 0) {
           Wd.player.x = Math.max(Wd.camX + 120, Wd.checkpointX);

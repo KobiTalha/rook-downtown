@@ -1602,6 +1602,22 @@ window.ROOK = window.ROOK || {};
       grabable: true,
       colors: { skin: '#cbd5e1', skinShade: '#64748b', hair: '#0f172a', shirt: '#312e81', jacketDark: '#1e1b4b', pants: '#0f172a', accent: '#c084fc' }
     },
+    lasso_trap: {
+      name: 'LASSO TRAPPER',
+      role: 'RANGED ROOTER',
+      faction: 'syndicate',
+      hp: 92,
+      speed: 108,
+      zSpeed: 86,
+      damage: 12,
+      reach: 280,
+      lassoTrap: true,
+      score: 1320,
+      gold: 88,
+      scale: 1.02,
+      grabable: true,
+      colors: { skin: '#c4a484', skinShade: '#8a6a4a', hair: '#1e293b', shirt: '#365314', jacketDark: '#1a2e05', pants: '#1f2937', accent: '#a3e635' }
+    },
     brute_grab: {
       name: 'TITAN GRABBER',
       role: 'GRAPPLER BRUTE',
