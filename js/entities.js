@@ -3066,7 +3066,8 @@ window.ROOK = window.ROOK || {};
   const VAN_ITEMS = [
     { id: 'elixir', name: 'HYPER ELIXIR', desc: 'FULL HP + 100% RAGE', cost: 160, color: '#4ade80' },
     { id: 'infuse', name: 'ELEMENTAL CORE', desc: 'INFUSE FIRE/CRYO/VOLT/VENOM', cost: 110, color: '#22d3ee' },
-    { id: 'overclock', name: 'RARE OVERCLOCK', desc: '+20% DMG THIS RUN', cost: 210, color: '#facc15' }
+    { id: 'overclock', name: 'RARE OVERCLOCK', desc: '+20% DMG THIS RUN', cost: 210, color: '#facc15' },
+    { id: 'repair', name: 'WEAPON REPAIR', desc: 'RESTORE HELD WEAPON USES', cost: 80, color: '#67e8f9' }
   ];
   R.VAN_ITEMS = VAN_ITEMS;
 
@@ -3111,6 +3112,19 @@ window.ROOK = window.ROOK || {};
     } else if (item.id === 'overclock') {
       p.powerBonus *= 1.2;
       popup(p.x, p.z - 116, '+20% POWER BOOST!', '#facc15', 2.0, 'ko', 4);
+    } else if (item.id === 'repair') {
+      if (!p.weapon) {
+        Wd.gold += item.cost;
+        if (Wd.shopVan && Wd.shopVan.items && Wd.shopVan.items[idx]) Wd.shopVan.items[idx].bought = false;
+        popup(p.x, p.z - 116, 'NO WEAPON TO REPAIR!', '#f87171', 1.8, 'status', 2);
+        R.Audio.hurt();
+        return false;
+      }
+      const wp = R.WEAPONS[p.weapon.id];
+      const maxUses = p.weapon.maxUses || (wp ? wp.uses : 8);
+      p.weapon.uses = maxUses;
+      p.weapon.maxUses = maxUses;
+      popup(p.x, p.z - 116, 'WEAPON REPAIRED!', '#67e8f9', 2.0, 'ko', 4);
     }
     Wd.shopVanOpen = false;
     if (Wd.shopVan) Wd.shopVan.leaving = true;
@@ -6932,6 +6946,26 @@ window.ROOK = window.ROOK || {};
     } else if (item.id === 'infuse') {
       const core = infusePlayerWeapon(p);
       Wd.shopMsg = 'INFUSED ' + core.name + '!';
+    } else if (item.id === 'repair') {
+      if (!p.weapon) {
+        Wd.gold += item.cost;
+        Wd.shopMsg = 'NO WEAPON TO REPAIR!';
+        Wd.shopMsgT = 1.8;
+        R.Audio.hurt();
+        return false;
+      }
+      const wp = R.WEAPONS[p.weapon.id];
+      const maxUses = p.weapon.maxUses || (wp ? wp.uses : 8);
+      if ((p.weapon.uses || 0) >= maxUses) {
+        Wd.gold += item.cost;
+        Wd.shopMsg = 'WEAPON ALREADY FULL!';
+        Wd.shopMsgT = 1.8;
+        R.Audio.hurt();
+        return false;
+      }
+      p.weapon.uses = maxUses;
+      p.weapon.maxUses = maxUses;
+      Wd.shopMsg = 'WEAPON USES RESTORED!';
     }
     Wd.shopMsgT = 1.8;
     return true;

@@ -2115,8 +2115,8 @@ window.ROOK = window.ROOK || {};
     ptextFit('GOLD: ' + Wd.gold + 'G  ·  HP: ' + Math.ceil(p ? p.hp : 100) + '/' + (p ? p.maxHp : 100) + '  ·  LIVES: x' + Wd.lives + wpnTxt, W / 2, 68, W - 80, 1.65, '#38bdf8', 'center');
 
     const count = items.length || 5;
-    const cardW = 168;
-    const gap = 12;
+    const cardW = count > 5 ? 142 : 168;
+    const gap = count > 5 ? 8 : 12;
     const startX = (W - (cardW * count + gap * (count - 1))) / 2;
 
     items.forEach((it, i) => {
@@ -3460,28 +3460,32 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
 
     ptext('ROADSIDE RARE SHOP VAN · GOLD: ' + Wd.gold + 'G', W / 2, 108, 2.4, '#fde047', 'center');
-    ptext('PRESS [1] [2] [3] OR CLICK AN ITEM · ESC TO CLOSE', W / 2, 146, 1.25, '#94a3b8', 'center');
+    ptext('PRESS [1]-[4] OR CLICK AN ITEM · ESC TO CLOSE', W / 2, 146, 1.25, '#94a3b8', 'center');
 
     const vanItems = (sv && Array.isArray(sv.items) ? sv.items : null) || R.VAN_ITEMS || [];
+    const vanCount = Math.max(1, vanItems.length);
+    const vanCardW = vanCount > 3 ? 168 : 212;
+    const vanGap = vanCount > 3 ? 12 : 16;
+    const vanStart = (W - (vanCardW * vanCount + vanGap * (vanCount - 1))) / 2;
     vanItems.forEach((it, i) => {
-      const bx = 144 + i * 228;
+      const bx = vanStart + i * (vanCardW + vanGap);
       const by = 180;
       const afford = !it.bought && Wd.gold >= it.cost;
-      rr(bx, by, 212, 184, 12);
+      rr(bx, by, vanCardW, 184, 12);
       ctx.fillStyle = it.bought ? 'rgba(15,23,42,0.7)' : 'rgba(30,41,59,0.92)';
       ctx.fill();
       ctx.strokeStyle = it.bought ? '#334155' : afford ? it.color : '#ef4444';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ptextFit('[' + (i + 1) + '] ' + it.name, bx + 106, by + 22, 194, 1.32, it.color, 'center');
-      ptextFit(it.desc, bx + 106, by + 64, 194, 1.12, '#e2e8f0', 'center');
-      ptext(it.bought ? 'SOLD' : it.cost + 'G', bx + 106, by + 108, 2.2, it.bought ? '#64748b' : afford ? '#fde047' : '#ef4444', 'center');
+      ptextFit('[' + (i + 1) + '] ' + it.name, bx + vanCardW / 2, by + 22, vanCardW - 16, 1.32, it.color, 'center');
+      ptextFit(it.desc, bx + vanCardW / 2, by + 64, vanCardW - 16, 1.12, '#e2e8f0', 'center');
+      ptext(it.bought ? 'SOLD' : it.cost + 'G', bx + vanCardW / 2, by + 108, 2.2, it.bought ? '#64748b' : afford ? '#fde047' : '#ef4444', 'center');
 
-      rr(bx + 36, by + 142, 140, 28, 7);
+      rr(bx + 18, by + 142, vanCardW - 36, 28, 7);
       ctx.fillStyle = it.bought ? '#334155' : afford ? '#16a34a' : '#7f1d1d';
       ctx.fill();
-      ptext(it.bought ? 'OWNED' : afford ? 'BUY' : 'LOW GOLD', bx + 106, by + 150, 1.2, '#ffffff', 'center', false);
+      ptext(it.bought ? 'OWNED' : afford ? 'BUY' : 'LOW GOLD', bx + vanCardW / 2, by + 150, 1.2, '#ffffff', 'center', false);
     });
 
     rr(W / 2 - 96, 382, 192, 36, 9);

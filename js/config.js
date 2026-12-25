@@ -458,7 +458,8 @@ window.ROOK = window.ROOK || {};
     { id: 'power', name: 'TURBO GLOVES', desc: '+18% ATTACK POWER', cost: 220, color: '#f97316' },
     { id: 'bazooka', name: 'BAZOOKA CRATE', desc: 'START WITH BAZOOKA', cost: 200, color: '#38bdf8' },
     { id: 'life', name: 'EXTRA LIFE 1UP', desc: '+1 ARCADE LIFE', cost: 340, color: '#fde047' },
-    { id: 'infuse', name: 'ELEM INFUSION', desc: 'FIRE/CRYO/VOLT/VENOM', cost: 120, color: '#22d3ee' }
+    { id: 'infuse', name: 'ELEM INFUSION', desc: 'FIRE/CRYO/VOLT/VENOM', cost: 120, color: '#22d3ee' },
+    { id: 'repair', name: 'WEAPON REPAIR', desc: 'RESTORE HELD WEAPON USES', cost: 90, color: '#67e8f9' }
   ];
 
   // #11 Elemental Weapon Infusion Cores

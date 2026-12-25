@@ -507,6 +507,7 @@
       if (e.code === 'Digit1') R.Engine.buyVanItem(0);
       else if (e.code === 'Digit2') R.Engine.buyVanItem(1);
       else if (e.code === 'Digit3') R.Engine.buyVanItem(2);
+      else if (e.code === 'Digit4') R.Engine.buyVanItem(3);
       else if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'Enter') R.Engine.closeShopVan();
       return;
     }
@@ -1232,9 +1233,14 @@
         return;
       }
       if (cy >= 176 && cy <= 368) {
-        for (let i = 0; i < 3; i++) {
-          const bx = 144 + i * 228;
-          if (cx >= bx && cx <= bx + 212) {
+        const vanItems = (Wd.shopVan.items && Wd.shopVan.items.length ? Wd.shopVan.items : R.VAN_ITEMS) || [];
+        const vanCount = Math.max(1, vanItems.length);
+        const vanCardW = vanCount > 3 ? 168 : 212;
+        const vanGap = vanCount > 3 ? 12 : 16;
+        const vanStart = (W - (vanCardW * vanCount + vanGap * (vanCount - 1))) / 2;
+        for (let i = 0; i < vanCount; i++) {
+          const bx = vanStart + i * (vanCardW + vanGap);
+          if (cx >= bx && cx <= bx + vanCardW) {
             haptic(12);
             R.Engine.buyVanItem(i);
             return;
@@ -1959,8 +1965,8 @@
       }
       const items = R.SHOP_ITEMS || [];
       const count = items.length || 5;
-      const cardW = 168;
-      const gap = 12;
+      const cardW = count > 5 ? 142 : 168;
+      const gap = count > 5 ? 8 : 12;
       const startX = (W - (cardW * count + gap * (count - 1))) / 2;
       if (cy >= 114 && cy <= 340) {
         for (let i = 0; i < items.length; i++) {
