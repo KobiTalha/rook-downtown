@@ -277,6 +277,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
+  // Best Dino Tower floor is stored per save slot.
   R.TowerBest = {
     load() {
       return parseInt(R.store.get('rook_v9_tower_best', '0'), 10) || 0;
