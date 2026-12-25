@@ -2010,15 +2010,15 @@ window.ROOK = window.ROOK || {};
     }
 
     if (Wd.inputDisplay && R.InputDisplay) {
-      rr(12, 430, 210, 96, 8);
+      rr(12, 168, 210, 96, 8);
       ctx.fillStyle = 'rgba(7,11,22,0.88)';
       ctx.fill();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ptext('INPUT DISPLAY', 22, 436, 1.0, '#38bdf8');
+      ptext('INPUT DISPLAY', 22, 174, 1.0, '#38bdf8');
       (R.InputDisplay.recent || []).slice(0, 5).forEach((row, i) => {
-        ptextFit(row, 22, 452 + i * 14, 190, 0.95, i === 0 ? '#fde047' : '#cbd5e1');
+        ptextFit(row, 22, 190 + i * 14, 190, 0.95, i === 0 ? '#fde047' : '#cbd5e1');
       });
     }
   }
@@ -5499,7 +5499,8 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (!Wd.photoMode && Wd.state !== 'paused' && Wd.state !== 'settings' && Wd.state !== 'moves' && Wd.state !== 'medals') {
+    const medalOk = Wd.state === 'playing' || Wd.state === 'stageIntro' || Wd.state === 'stageClear' || Wd.state === 'storyDialogue' || Wd.state === 'chapterIntro' || Wd.state === 'bossDialogue';
+    if (!Wd.photoMode && medalOk) {
       drawMedalToasts();
     }
 
