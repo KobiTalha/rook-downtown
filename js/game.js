@@ -1781,6 +1781,12 @@
           }
         }
       }
+      if (cy >= 488 && cy <= 522) {
+        haptic(10);
+        openSubModal('customRun');
+        R.Audio.confirm();
+        return;
+      }
       if (cy >= 448 && cy <= 488) {
         const targets = ['runHistory', 'endings', 'medals', 'saveSlots', 'settings'];
         for (let i = 0; i < 5; i++) {
