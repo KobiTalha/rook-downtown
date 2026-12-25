@@ -234,7 +234,11 @@ window.ROOK = window.ROOK || {};
     storyNodeIdx: 0,
     storyMapSel: 0,
     chapterIntro: null, // { chapterIdx, panelIdx, nodeIdx }
-    storyDialog: null, // { panels, idx, mode: 'pre'|'post'|'heroIntro', stageIdx, nodeIdx, heroId }
+    storyDialog: null, // { panels, idx, mode, stageIdx, nodeIdx, heroId }
+    storyChoice: null,
+    storyArchiveSel: 0,
+    storyMapChapter: 0,
+    storyBark: null,
     endingReplayMode: 'ending', // 'ending' | 'intro'
     strikerIdx: 1, // #8 AI Striker hero index (always !== heroIdx, single-player AI only)
     strikerCd: 0,
@@ -962,17 +966,14 @@ window.ROOK = window.ROOK || {};
     // #24 Dynamic Camera Micro-Zoom on Boss Intro!
     if (Wd.bossRef) triggerCamZoom(1.14, Wd.bossRef.x, Wd.bossRef.z - 65, 1.1);
     // Story Mode: Play comic-panel pre-boss cutscene if available (not for Secret Vault Boss)!
-    if (Wd.storyActive && type !== 'boss_secret' && R.STORY_BOSS_CUTSCENES && R.STORY_BOSS_CUTSCENES[Wd.stageIdx] && R.STORY_BOSS_CUTSCENES[Wd.stageIdx].pre) {
-      const heroName = Wd.player ? Wd.player.hero.name : 'ROOK';
-      const panels = R.STORY_BOSS_CUTSCENES[Wd.stageIdx].pre.map((pl) => ({
-        speaker: pl.speaker === 'HERO' ? heroName : pl.speaker,
-        color: pl.color,
-        text: pl.text
-      }));
-      Wd.storyDialog = { panels, idx: 0, mode: 'pre', stageIdx: Wd.stageIdx, nodeIdx: Wd.storyNodeIdx, bossType: type };
-      Wd.state = 'storyDialogue';
+    if (Wd.storyActive && type !== 'boss_secret') {
+      // Pre-mission scenes already set the fight. Keep the boss quote card, then clash.
+      const displayName = type === 'boss_rival' && Wd.player ? 'DARK ' + Wd.player.hero.name : name;
+      Wd.bossDialog = { name: displayName, role, quote, type, timer: 2.2 };
+      Wd.state = 'bossDialogue';
       R.Audio.playMusic(type === 'boss_titan' ? 'orbital' : 'boss');
-      if (type === 'boss_rex' || type === 'boss_fessenden' || type === 'boss_apex' || type === 'boss_secret' || type === 'boss_titan') R.Audio.roar();
+      if (type === 'boss_rex' || type === 'boss_fessenden' || type === 'boss_apex' || type === 'boss_titan') R.Audio.roar();
+      else if (type === 'boss_conductor') R.Audio.trainHorn();
       else R.Audio.confirm();
       return;
     }
@@ -1369,6 +1370,7 @@ window.ROOK = window.ROOK || {};
     if (st.mode === 'cadillac') R.Audio.engineRev();
     if (st.mode === 'raptorChase') R.Audio.roar();
     if (st.theme === 'train') R.Audio.trainHorn();
+    if (Wd.storyActive && R.StoryCampaign && R.StoryCampaign.applyAfterLoad) R.StoryCampaign.applyAfterLoad();
   }
 
   // #26 Enter Secret Vault Boss Route!
@@ -1622,6 +1624,64 @@ window.ROOK = window.ROOK || {};
     R.Audio.select();
   }
 
+  function storyHeroId() {
+    const Wd = R.World;
+    if (Wd.player && Wd.player.hero) return Wd.player.hero.id;
+    return (R.HEROES[Wd.heroIdx] && R.HEROES[Wd.heroIdx].id) || 'rook';
+  }
+
+  function openStoryScene(sceneId, mode, extra) {
+    const Wd = R.World;
+    if (!R.StoryCampaign) return false;
+    const packed = R.StoryCampaign.markAndResolve(sceneId, storyHeroId());
+    if (!packed || !packed.panels.length) return false;
+    Wd.storyDialog = Object.assign({
+      panels: packed.panels,
+      idx: 0,
+      mode: mode,
+      sceneId: sceneId,
+      headline: packed.title,
+      choice: packed.choice || null,
+      nodeIdx: Wd.storyNodeIdx
+    }, extra || {});
+    if (mode === 'choice' && packed.choice) Wd.storyChoice = { choice: packed.choice, sceneId: sceneId };
+    Wd.state = 'storyDialogue';
+    if (packed.music) R.Audio.playMusic(packed.music);
+    else R.Audio.confirm();
+    return true;
+  }
+
+  function beginStoryMission(nodeIdx) {
+    const Wd = R.World;
+    const node = R.STORY_NODES[nodeIdx];
+    if (!node) return;
+    const preId = R.StoryCampaign && R.StoryCampaign.preSceneId(node);
+    if (preId && openStoryScene(preId, 'preMission')) return;
+    loadStage(node.stageIdx);
+  }
+
+  function finishStoryNode() {
+    const Wd = R.World;
+    const heroId = storyHeroId();
+    const nodeIdx = Wd.storyNodeIdx;
+    if (R.StoryProgress) R.StoryProgress.completeNode(nodeIdx, heroId);
+    if (nodeIdx >= R.STORY_NODES.length - 1) {
+      enterEndFlow('victory');
+    } else {
+      openStoryMap(nodeIdx + 1);
+    }
+  }
+
+  function afterStoryPostScene() {
+    const Wd = R.World;
+    const node = R.STORY_NODES[Wd.storyNodeIdx];
+    const quietId = R.StoryCampaign && R.StoryCampaign.quietSceneId(node);
+    if (quietId && openStoryScene(quietId, 'quiet')) return;
+    const choiceId = R.StoryCampaign && R.StoryCampaign.choiceSceneId(node);
+    if (choiceId && openStoryScene(choiceId, 'choice')) return;
+    finishStoryNode();
+  }
+
   function launchStoryNode(nodeIdx) {
     const Wd = R.World;
     const node = R.STORY_NODES[nodeIdx];
@@ -1635,29 +1695,50 @@ window.ROOK = window.ROOK || {};
     Wd.storyNodeIdx = nodeIdx;
     Wd.storyMapSel = nodeIdx;
     const ch = R.STORY_CHAPTERS[node.chapterIdx];
-    const isChapterStart = ch && ch.stages[0] === node.stageIdx;
-    if (isChapterStart && ch.introPanels && ch.introPanels.length > 0) {
-      Wd.chapterIntro = { chapterIdx: node.chapterIdx, panelIdx: 0, nodeIdx };
+    const firstOfChapter = R.STORY_NODES.findIndex((n) => n.chapterIdx === node.chapterIdx) === nodeIdx;
+    if (firstOfChapter && ch && ch.introPanels && ch.introPanels.length > 0) {
+      const introPack = R.StoryCampaign ? R.StoryCampaign.chapterIntroScene(node.chapterIdx, storyHeroId()) : null;
+      Wd.chapterIntro = { chapterIdx: node.chapterIdx, panelIdx: 0, nodeIdx, panels: introPack ? introPack.panels : ch.introPanels };
       Wd.state = 'chapterIntro';
-      R.Audio.confirm();
+      if (ch.music) R.Audio.playMusic(ch.music);
+      else R.Audio.confirm();
       return true;
     }
-    loadStage(node.stageIdx);
+    beginStoryMission(nodeIdx);
     return true;
+  }
+
+  function retreatChapterIntro() {
+    const Wd = R.World;
+    if (!Wd.chapterIntro) return;
+    if (Wd.chapterIntro.panelIdx > 0) {
+      Wd.chapterIntro.panelIdx--;
+      R.Audio.select();
+    }
   }
 
   function advanceChapterIntro(skipAll) {
     const Wd = R.World;
     if (!Wd.chapterIntro) return;
     const ch = R.STORY_CHAPTERS[Wd.chapterIntro.chapterIdx];
-    if (!skipAll && ch && Wd.chapterIntro.panelIdx + 1 < ch.introPanels.length) {
+    const introPanels = Wd.chapterIntro.panels || (ch && ch.introPanels) || [];
+    if (!skipAll && Wd.chapterIntro.panelIdx + 1 < introPanels.length) {
       Wd.chapterIntro.panelIdx++;
       R.Audio.select();
       return;
     }
-    const node = R.STORY_NODES[Wd.chapterIntro.nodeIdx] || R.STORY_NODES[0];
+    const nodeIdx = Wd.chapterIntro.nodeIdx;
     Wd.chapterIntro = null;
-    loadStage(node.stageIdx);
+    beginStoryMission(nodeIdx);
+  }
+
+  function retreatStoryDialog() {
+    const Wd = R.World;
+    if (!Wd.storyDialog) return;
+    if (Wd.storyDialog.idx > 0) {
+      Wd.storyDialog.idx--;
+      R.Audio.select();
+    }
   }
 
   function advanceStoryDialog(skipAll) {
@@ -1671,25 +1752,49 @@ window.ROOK = window.ROOK || {};
     }
     Wd.storyDialog = null;
     if (dlg.mode === 'heroIntro') {
-      if (R.StoryProgress && dlg.heroId) R.StoryProgress.markIntroSeen(dlg.heroId);
+      if (R.StoryProgress && dlg.heroId) {
+        R.StoryProgress.markIntroSeen(dlg.heroId);
+        R.StoryProgress.markSceneSeen('hero_intro_' + dlg.heroId);
+      }
       if (dlg.returnToGallery) {
         Wd.state = 'endings';
+        R.Audio.select();
+      } else if (dlg.returnToArchive) {
+        Wd.state = 'storyArchive';
         R.Audio.select();
       } else {
         openStoryMap();
       }
+    } else if (dlg.mode === 'preMission') {
+      const node = R.STORY_NODES[dlg.nodeIdx] || R.STORY_NODES[Wd.storyNodeIdx];
+      loadStage(node.stageIdx);
     } else if (dlg.mode === 'pre') {
       startBossClashQTE();
     } else if (dlg.mode === 'post') {
-      const heroId = Wd.player ? Wd.player.hero.id : 'rook';
-      const nodeIdx = Wd.storyNodeIdx;
-      if (R.StoryProgress) R.StoryProgress.completeNode(nodeIdx, heroId);
-      if (nodeIdx >= R.STORY_NODES.length - 1) {
-        enterEndFlow('victory');
-      } else {
-        openStoryMap(nodeIdx + 1);
-      }
+      afterStoryPostScene();
+    } else if (dlg.mode === 'quiet') {
+      const node = R.STORY_NODES[Wd.storyNodeIdx];
+      const choiceId = R.StoryCampaign && R.StoryCampaign.choiceSceneId(node);
+      if (choiceId && openStoryScene(choiceId, 'choice')) return;
+      finishStoryNode();
+    } else if (dlg.mode === 'archive') {
+      Wd.state = 'storyArchive';
+      R.Audio.select();
+    } else if (dlg.mode === 'choice') {
+      Wd.storyChoice = { choice: dlg.choice, sceneId: dlg.sceneId };
+      Wd.state = 'storyChoice';
     }
+  }
+
+  function pickStoryChoice(which) {
+    const Wd = R.World;
+    const dlg = Wd.storyChoice;
+    if (!dlg || !dlg.choice) return;
+    const opt = which === 'b' ? dlg.choice.b : dlg.choice.a;
+    if (R.StoryProgress && opt) R.StoryProgress.setChoice(dlg.choice.id, opt.id);
+    Wd.storyChoice = null;
+    R.Audio.confirm();
+    finishStoryNode();
   }
 
   /* ------------------------------------------------------------------------
@@ -1968,7 +2073,7 @@ window.ROOK = window.ROOK || {};
       const intro = R.HERO_STORY_INTROS && R.HERO_STORY_INTROS[heroId];
       if (intro && R.StoryProgress && !R.StoryProgress.hasSeenIntro(heroId)) {
         Wd.storyDialog = {
-          panels: intro.panels.map((pl) => ({ speaker: pl.speaker, color: intro.accent, text: pl.text })),
+          panels: (R.StoryCampaign ? R.StoryCampaign.resolvePanels(intro.panels, heroId) : intro.panels).map((pl) => ({ speaker: pl.speaker, color: pl.color || intro.accent, text: pl.text, comp: pl.comp, pose: pl.pose })),
           idx: 0,
           mode: 'heroIntro',
           heroId,
@@ -6832,26 +6937,10 @@ window.ROOK = window.ROOK || {};
 
     // STORY MODE PROGRESSION: Play Post-Boss Cutscene -> Unlock Next World Map Node!
     if (Wd.storyActive) {
-      const heroName = Wd.player ? Wd.player.hero.name : 'ROOK';
-      const heroId = Wd.player ? Wd.player.hero.id : 'rook';
-      const post = R.STORY_BOSS_CUTSCENES && R.STORY_BOSS_CUTSCENES[Wd.stageIdx] && R.STORY_BOSS_CUTSCENES[Wd.stageIdx].post;
-      if (post && post.length > 0) {
-        Wd.storyDialog = {
-          panels: post.map((pl) => ({ speaker: pl.speaker === 'HERO' ? heroName : pl.speaker, color: pl.color, text: pl.text })),
-          idx: 0,
-          mode: 'post',
-          stageIdx: Wd.stageIdx,
-          nodeIdx: Wd.storyNodeIdx
-        };
-        Wd.state = 'storyDialogue';
-        return;
-      }
-      if (R.StoryProgress) R.StoryProgress.completeNode(Wd.storyNodeIdx, heroId);
-      if (Wd.storyNodeIdx >= R.STORY_NODES.length - 1) {
-        enterEndFlow('victory');
-      } else {
-        openStoryMap(Wd.storyNodeIdx + 1);
-      }
+      const node = R.STORY_NODES[Wd.storyNodeIdx];
+      const postId = R.StoryCampaign && R.StoryCampaign.postSceneId(node);
+      if (postId && openStoryScene(postId, 'post')) return;
+      finishStoryNode();
       return;
     }
 
@@ -7021,6 +7110,7 @@ window.ROOK = window.ROOK || {};
 
     // #31 Stage 10 Museum Alarm Waves, #32 Stage 11 Sewer Flood, #33 Stage 12 Wind Gusts, #35 Switches, #38 Shop Van, #40 World Events!
     if (st && Wd.state === 'playing') {
+      if (R.StoryCampaign && R.StoryCampaign.tickBark) R.StoryCampaign.tickBark(dt);
       if (Wd.player && Wd.player.x > Wd.checkpointX + 750) {
         Wd.checkpointX = Math.floor(Wd.player.x / 750) * 750;
       }
@@ -7539,7 +7629,35 @@ window.ROOK = window.ROOK || {};
     openStoryMap,
     launchStoryNode,
     advanceChapterIntro,
+    retreatChapterIntro,
     advanceStoryDialog,
+    retreatStoryDialog,
+    pickStoryChoice,
+    openStoryArchive() {
+      const Wd = R.World;
+      Wd.storyArchiveSel = Wd.storyArchiveSel || 0;
+      Wd.state = 'storyArchive';
+      R.Audio.select();
+    },
+    replayArchiveScene(sceneId) {
+      const Wd = R.World;
+      const heroId = storyHeroId();
+      const panels = R.StoryCampaign ? R.StoryCampaign.panelsForArchive(sceneId, heroId) : [];
+      if (!panels.length) return false;
+      const meta = R.StoryCampaign.sceneById(sceneId);
+      Wd.storyDialog = {
+        panels: panels,
+        idx: 0,
+        mode: sceneId.indexOf('hero_intro_') === 0 ? 'heroIntro' : 'archive',
+        heroId: sceneId.indexOf('hero_intro_') === 0 ? sceneId.replace('hero_intro_', '') : heroId,
+        headline: (meta && meta.title) || 'SCENE ARCHIVE',
+        returnToArchive: true,
+        returnToGallery: false
+      };
+      Wd.state = 'storyDialogue';
+      R.Audio.confirm();
+      return true;
+    },
     startDinoTower,
     enterTowerRoom,
     triggerStrikerAssist,
@@ -7552,7 +7670,7 @@ window.ROOK = window.ROOK || {};
       const intro = R.HERO_STORY_INTROS && R.HERO_STORY_INTROS[heroId];
       if (!intro) return false;
       Wd.storyDialog = {
-        panels: intro.panels.map((pl) => ({ speaker: pl.speaker, color: intro.accent, text: pl.text })),
+        panels: (R.StoryCampaign ? R.StoryCampaign.resolvePanels(intro.panels, heroId) : intro.panels).map((pl) => ({ speaker: pl.speaker, color: pl.color || intro.accent, text: pl.text })),
         idx: 0,
         mode: 'heroIntro',
         heroId,
