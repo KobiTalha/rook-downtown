@@ -250,6 +250,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
+  // Time Attack checkpoint splits vs local best.
   R.TimeAttackSplits = {
     load() {
       return loadJson('rook_v9_ta_splits', {});
