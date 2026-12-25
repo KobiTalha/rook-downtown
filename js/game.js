@@ -1927,9 +1927,13 @@
         closeSubModal();
         return;
       }
-      if (cy >= 350 && cy <= 404) {
+      if (cy >= 344 && cy <= 386) {
         if (cx >= 84 && cx <= 468) { haptic(12); triggerExportSaveCode(); return; }
         if (cx >= 492 && cx <= 876) { haptic(12); triggerImportSaveCode(); return; }
+      }
+      if (cy >= 394 && cy <= 432) {
+        if (cx >= 84 && cx <= 468) { haptic(12); triggerExportSaveBackup(); return; }
+        if (cx >= 492 && cx <= 876) { haptic(12); triggerImportSaveBackup(); return; }
       }
       for (let i = 0; i < 3; i++) {
         const bx = 68 + i * 280;
