@@ -1522,6 +1522,9 @@ window.ROOK = window.ROOK || {};
   // ENDLESS & DAILY CHALLENGE WAVE SPAWNER
   function spawnEndlessWave(wave) {
     const Wd = R.World;
+    Wd.enemies = [];
+    Wd.bossRef = null;
+    Wd.bossActive = false;
     Wd.endlessWave = wave;
     const arenas = [0, 3, 6, 7, 8];
     Wd.stageIdx = arenas[(wave - 1) % arenas.length];
@@ -2060,9 +2063,11 @@ window.ROOK = window.ROOK || {};
     Wd.weeklyActive = mode.id === 'weekly';
     Wd.ironmanActive = mode.id === 'ironman';
     if (mode.id === 'weekly' && R.Weekly) {
-      Wd.dailyMod = R.Weekly.mod;
-      Wd.heroIdx = R.Weekly.heroIdx;
-      if (R.Weekly.mod.mirror) Wd.stageRemixIdx = 2;
+      if (!Wd.resumingRun) {
+        Wd.dailyMod = R.Weekly.mod;
+        Wd.heroIdx = R.Weekly.heroIdx;
+        if (R.Weekly.mod.mirror) Wd.stageRemixIdx = 2;
+      }
     } else if (mode.id === 'daily' && R.Daily) {
       if (!Wd.resumingRun || !Wd.dailyMod) Wd.dailyMod = R.Daily.mod;
       if (!Wd.resumingRun || !Wd.dailyDate) Wd.dailyDate = R.Daily.dateKey;
@@ -2143,6 +2148,8 @@ window.ROOK = window.ROOK || {};
       initDojoArena();
     } else if (mode.id === 'timeattack') {
       loadStage(clamp(startStageIdx || 0, 0, R.STAGES.length - 1));
+    } else if (Wd.resumingRun) {
+      Wd.state = 'playing';
     } else {
       const target = clamp(startStageIdx || 0, 0, R.STAGES.length - 1);
       if (target === 0 && mode.id === 'arcade') {
@@ -2932,7 +2939,7 @@ window.ROOK = window.ROOK || {};
     if (R.RunHistory && getMode().id !== 'dojo') {
       R.RunHistory.record({
         hero: Wd.player ? Wd.player.hero.name : 'ROOK',
-        mode: getMode().id === 'daily' ? ('DAILY ' + (Wd.dailyDate || (R.Daily && R.Daily.dateKey) || '') + ' · ' + ((Wd.dailyMod && Wd.dailyMod.name) || 'RUN')) : getMode().name,
+        mode: getMode().id === 'daily' ? ('DAILY ' + (Wd.resumedDailyDate || Wd.dailyDate || (R.Daily && R.Daily.dateKey) || '') + ' · ' + ((Wd.dailyMod && Wd.dailyMod.name) || 'RUN')) : getMode().name,
         score: Wd.score,
         grade: Wd.stageGrade ? Wd.stageGrade.grade : outcome === 'victory' ? 'S' : 'C',
         timeSec: Math.max(1, Wd.time - (Wd.stageStartT || 0)),
