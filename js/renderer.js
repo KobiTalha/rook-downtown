@@ -2329,7 +2329,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptext('COMBAT MOVE LIST (v10.0 STORY & TITAN)', W / 2, 34, 2.7, '#fde047', 'center');
+    ptext('COMBAT MOVE LIST (v' + R.VERSION + ' STORY & TITAN)', W / 2, 34, 2.7, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS (#7)', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -3425,7 +3425,7 @@ window.ROOK = window.ROOK || {};
     if (Wd.saveCodeMsgT > 0 && Wd.saveCodeMsg) {
       ptext(Wd.saveCodeMsg, W / 2, 414, 1.3, '#4ade80', 'center');
     } else {
-      ptext('FORMAT: ROOK9-<CHECKSUM>-<DATA> · ROOK8 STILL IMPORTS', W / 2, 414, 1.1, '#94a3b8', 'center');
+      ptext('FORMAT: ROOK10-<CHECKSUM>-<DATA> · ROOK8/ROOK9 IMPORT', W / 2, 414, 1.1, '#94a3b8', 'center');
     }
 
     rr(W / 2 - 110, 444, 220, 40, 10);
@@ -3821,7 +3821,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v10.0 UNCOLLARED · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
+      ptextFit('v' + R.VERSION + ' UNCOLLARED · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · TITAN BOSS · AI STRIKER · DINO TOWER · 3 MOUNTS', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
     }
