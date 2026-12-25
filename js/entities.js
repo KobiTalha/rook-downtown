@@ -5521,6 +5521,8 @@ window.ROOK = window.ROOK || {};
       // BOSS PHASE 2 ENRAGED CUT-IN + DYNAMIC TEMPO + DR. FESSENDEN MUTATION!
       if (e.def.boss && e.bossPhase === 1 && e.hp < e.maxHp * 0.45) {
         e.bossPhase = 2;
+        Wd.bossArenaPhase = 1;
+        Wd.bossArenaPulse = 0;
         R.Audio.roar();
         setShake(14);
         setFlash(0.26);
@@ -5542,6 +5544,8 @@ window.ROOK = window.ROOK || {};
       // #14 BOSS DESPERATION PHASE (<35% HP on EVERY boss triggers arena hazards!)
       if (e.def.boss && !e.desperation && e.hp < e.maxHp * 0.35) {
         e.desperation = true;
+        Wd.bossArenaPhase = 2;
+        Wd.bossArenaPulse = 0;
         e.despHazardT = 1.6;
         R.Audio.superMove();
         setShake(12);
