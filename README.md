@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Story & Titan Edition (v9.1.0)
+# ROOK: DINO STREETS — Uncollared Edition (v10.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -29,17 +29,18 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v9.1.0 Story & Titan Edition)
+## Features (v10.0.0 Uncollared Edition)
 
 | Area | Highlights |
 |---|---|
-| **v9.1.0 Stability & UI Hotfix** | Fixed critical soft-lock/freeze root causes (`drawFessenden` palette lookup crash in Attract Mode & Stage 5 + `shopVan` missing `active`/`items` in Stage 1 + Story Mode Mission 14 `markCleared()` crash + per-frame DPR transform reset), unified **14 STAGES / 14 STORY MISSIONS** everywhere, added direct **GARAGE SHOP** menu access from Title (`GARAGE SHOP` CTA / `W`), Fighter Select (`SHOP` pill / `G`), and Story World Map (`SHOP` / `G`), moved combat popups into the open sky corridor & `STAGE 1` banner below storefront signs, edge-guarded storefront neon signs (`DINO BAR`, `ARCADE`, `DINER`, `GARAGE`, `24H MART`, `MOTEL`) so zero labels clip, rendered speaker-accurate villain portraits in Story cutscenes, and fixed Title Attract Mode (`14s` idle timer + 1-click/key clean return to Title) |
-| **Headline: Full STORY MODE** | **4-Chapter Villain Campaign** (*Dr. Fessenden & King Rex Arc*) across **14 World Map Nodes** (**14 Stages**: Stages 1–12 + Baby Dino Rescue Bonus + Stage 13 Orbital Carrier), skippable **Chapter Intro** & **Pre/Post-Boss Comic Cutscenes**, **Interactive World Map Progression** persisted per save slot, and **5 Hero-Specific Story Intros + Epilogue Endings** replayable anytime from the **Ending Gallery** — while Free Stage Select remains available outside Story Mode |
+| **v9.1.0 Stability & UI Hotfix** | Fixed critical soft-lock/freeze root causes (`drawFessenden` palette lookup crash in Attract Mode & Stage 5 + `shopVan` missing `active`/`items` in Stage 1 + Story Mode Mission 14 `markCleared()` crash + per-frame DPR transform reset), unified **14 STAGES** everywhere, added direct **GARAGE SHOP** menu access from Title (`GARAGE SHOP` CTA / `W`), Fighter Select (`SHOP` pill / `G`), and Story World Map (`SHOP` / `G`), moved combat popups into the open sky corridor & `STAGE 1` banner below storefront signs, edge-guarded storefront neon signs (`DINO BAR`, `ARCADE`, `DINER`, `GARAGE`, `24H MART`, `MOTEL`) so zero labels clip, rendered speaker-accurate villain portraits in Story cutscenes, and fixed Title Attract Mode (`14s` idle timer + 1-click/key clean return to Title) |
+| **Headline: Full STORY MODE** | **8-Chapter Campaign** across **28 World Map Nodes** built on the existing 14 stages plus story-only mission variants, skippable chapter intros and pre/post-mission comic scenes, hero-specific dialogue, in-stage barks that do not pause combat, save-safe story choices, **Previous Panel**, and a **Story Scene Archive** of unlocked scenes. World Map progression stays per save slot. v9.1 story saves migrate forward. Free Stage Select remains available outside Story Mode |
 | **Zero-Overlap Polish & Portrait Play** | **Strict UI Overlap Fix** (Top-Left HUD backing plate + clean `RAGE`/`GUARD` spacing, sky-band 3-lane popup corridor above storefront signs, cutscene-safe Medal Toasts, compact 3-part Titan HP bars, right-aligned Combo/Style), **Zero Label Truncation (`ptextFit`)**, **Garage Shop `Enter` Fix**, **Playable Mobile Portrait (`390×844`)** with docked 2-row gamepad deck, and **Auto Performance Mode** scaling particle budgets dynamically on FPS drops |
 | **Expanded Single-Player Combat** | **Directional Command Normals** (`Fwd+Heavy` Armored Tackle, `Down+Heavy` Sweep Knockdown, `Midair Down+Atk` Divekick), **Single-Player AI Striker Assist (`B` / `STRK`)** summoning an inactive hero on cooldown (100% AI, no co-op), **Wake-Up Tech Roll & Reversal Uppercut**, **Weapon Disarm & Shield Shatter** (broken shields become throwable!), **Elemental Weapon Infusion** (*Fire / Cryo / Volt / Venom* cores at Garage Shop & Shop Van), and **Danger Zone Comeback (`<20%` HP)** with heartbeat audio, red edge glow, `+15%` crit, and faster guard regen |
 | **Multi-Part Titan, Mounts & Encounters** | **Screen-Spanning Multi-Part Boss: Omega Dino-Titan** (*Left Claw*, *Right Cannon*, *Core Reactor* with independent HP bars & destruction), **Nemesis Bounty System** (enemies that KO you return promoted in later stages with a gold bounty), **2 New Dino Mounts** (**Armored Stegosaurus** tail-spike tank & **Acid Dilophosaurus** ranged spitter), **Enemy Team-Up Synergy Combos** (*Brute hurls Bomber Dino*, *Medic buffs Shield Phalanx*), and **20-Second Bounty Hunter Assassin Ambush** (beat in 20s for a guaranteed Mythic weapon!) |
 | **14 Stages, 12 Modes & Presentation** | **Roguelike Dino Tower** (10 floors of branching *Combat / Elite / Treasure / Trap / Mystery / Rest / Boss* rooms), **Stage 13: Orbital Dino Carrier** (Low-G jump pads, cycling laser grids & new `orbital` BGM), **Bonus Stage: Baby Dino Stampede Rescue** (`+1UP` & gold), **New Game+ Hard Remix**, **Hyper Turbo `1.5×` Mutator**, **Sprite Juice** (motion smear arcs, brass shell casings, ground scorch decals, cloth bandana motion), **Dynamic Camera Micro-Zoom** (toggleable), **Adaptive Multi-Layer WebAudio Music**, and **3 Switchable Shader Presets** (`CPS-2 Crisp`, `CRT`, `Synthwave Neon`) |
-| **Mobile Pro Controls & Meta** | **Drag-and-Drop Mobile Touch Layout Editor** saved per profile/slot, **Mobile `ACT`, `STN` & `STRK` Smart Buttons** (`>=44×44px`) so every desktop move works on touch, **Toggleable 1-Line First-Encounter Tactical Tips**, **Run History Log** (last 10 runs: Hero, Mode, Score, Grade, Time), **48 Achievements**, **18/18 Dino Codex**, **3 Save Slots**, and **`ROOK9` Save Code Export/Import** |
+| **v10 Combat, Runs & Access** | Weapon swap and mid-air throws, weapon repair, Lasso Trapper, Dojo trials and boss practice, Custom Run Builder, stage contracts, Time Attack splits, Tower best floor, suspend/resume, skill respec, touch taunt, left-handed layout, haptics, wake lock, gamepad Action and menus, 75% speed, text scale, toggle block, sound captions, footsteps, positional audio, and Photo Mode zoom/pan |
+| **Mobile Pro Controls & Meta** | **Drag-and-Drop Mobile Touch Layout Editor** saved per profile/slot, **Mobile `ACT`, `STN` & `STRK` Smart Buttons** (`>=44×44px`) so every desktop move works on touch, **Toggleable 1-Line First-Encounter Tactical Tips**, **Run History Log** (last 10 runs: Hero, Mode, Score, Grade, Time), **48 Achievements**, **19/19 Dino Codex**, **3 Save Slots**, and **`ROOK9` Save Code Export/Import** |
 
 ---
 
@@ -54,15 +55,27 @@ python3 -m http.server 8000
 | Jump / Hero Double Jump / Tech Roll | `Space` or `K` (tap on knockdown = Tech Roll!) | `JUMP` button | `A` |
 | Dash / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` | `DASH` button | `RB` / Stick rim |
 | Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
-| Single-Player AI Striker Assist | `B` | `STRK` smart button | `RB + LB` / `Select` |
+| Single-Player AI Striker Assist | `B` | `STRK` smart button | `LB + RB` |
 | Stance Switch (Speed ↔ Power) | `V` | `STN` smart button | `L3` |
 | Action: Mount / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
+| Risky Taunt (+RAGE Boost) | `T` | `TNT` smart button | `Select` |
 | Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |
-| Risky Taunt (+RAGE Boost) | `T` | Desktop `T` | `Select` |
-| Title Shortcuts & Menus | `←`/`→` + `Enter` (`STORY` / `ARCADE` / `GARAGE SHOP`) · `W` Garage Shop · `P`/`Esc` Pause · `V` Mode Grid · `R` Run History · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | `Start` |
+| Title Shortcuts & Menus | `←`/`→` + `Enter` (`STORY` / `ARCADE` / `GARAGE SHOP`) · `C` Custom Run · `F` Continue Run · `W` Garage Shop · `P`/`Esc` Pause · `V` Mode Grid · `R` Run History · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | D-Pad / Stick move · `A` confirm · `B` back · `Start` |
 
-Full Story Mode guide, combat move list, v9 mechanics, Titan Boss breakdown, and mobile layout editor details in [docs/CONTROLS.md](docs/CONTROLS.md).
+Full feature list, combat notes, and the all-stage smoke test are in [docs/CONTROLS.md](docs/CONTROLS.md).
+
+## Smoke Test
+
+The shipped game stays a zero-build static site. The all-stage check is a dev-only script and is not loaded by `index.html`:
+
+```bash
+python3 -m http.server 8000
+npm install --no-save puppeteer-core
+node tools/smoke-test.mjs
+```
+
+It loads all 14 stages, runs each briefly, and fails on console errors or freezes.
 
 ---
 

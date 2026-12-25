@@ -7,7 +7,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '9.1.0';
+  R.VERSION = '10.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -303,6 +303,13 @@ window.ROOK = window.ROOK || {};
     cameraZoom: true,
     shader: 'cps2',
     tacticalTips: true,
+    haptics: true,
+    wakeLock: true,
+    leftHanded: false,
+    gameSpeed: 1,
+    textScale: 1,
+    toggleBlock: false,
+    soundCaptions: false,
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',
@@ -425,7 +432,7 @@ window.ROOK = window.ROOK || {};
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
     { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
-    { id: 'story', name: 'STORY MODE', desc: '4 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
+    { id: 'story', name: 'STORY MODE', desc: '8 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
     { id: 'tower', name: 'DINO TOWER', desc: '10-FLOOR ROGUELIKE', tag: 'TOWER', color: '#c084fc' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
     { id: 'bossrushex', name: 'BOSS RUSH EX', desc: '7 BOSSES · NO HEAL', tag: 'EXTREME', color: '#ef4444' },
@@ -458,7 +465,8 @@ window.ROOK = window.ROOK || {};
     { id: 'power', name: 'TURBO GLOVES', desc: '+18% ATTACK POWER', cost: 220, color: '#f97316' },
     { id: 'bazooka', name: 'BAZOOKA CRATE', desc: 'START WITH BAZOOKA', cost: 200, color: '#38bdf8' },
     { id: 'life', name: 'EXTRA LIFE 1UP', desc: '+1 ARCADE LIFE', cost: 340, color: '#fde047' },
-    { id: 'infuse', name: 'ELEM INFUSION', desc: 'FIRE/CRYO/VOLT/VENOM', cost: 120, color: '#22d3ee' }
+    { id: 'infuse', name: 'ELEM INFUSION', desc: 'FIRE/CRYO/VOLT/VENOM', cost: 120, color: '#22d3ee' },
+    { id: 'repair', name: 'WEAPON REPAIR', desc: 'RESTORE HELD WEAPON USES', cost: 90, color: '#67e8f9' }
   ];
 
   // #11 Elemental Weapon Infusion Cores
@@ -1600,6 +1608,22 @@ window.ROOK = window.ROOK || {};
       scale: 1.0,
       grabable: true,
       colors: { skin: '#cbd5e1', skinShade: '#64748b', hair: '#0f172a', shirt: '#312e81', jacketDark: '#1e1b4b', pants: '#0f172a', accent: '#c084fc' }
+    },
+    lasso_trap: {
+      name: 'LASSO TRAPPER',
+      role: 'RANGED ROOTER',
+      faction: 'syndicate',
+      hp: 92,
+      speed: 108,
+      zSpeed: 86,
+      damage: 12,
+      reach: 280,
+      lassoTrap: true,
+      score: 1320,
+      gold: 88,
+      scale: 1.02,
+      grabable: true,
+      colors: { skin: '#c4a484', skinShade: '#8a6a4a', hair: '#1e293b', shirt: '#365314', jacketDark: '#1a2e05', pants: '#1f2937', accent: '#a3e635' }
     },
     brute_grab: {
       name: 'TITAN GRABBER',

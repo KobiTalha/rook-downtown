@@ -460,7 +460,7 @@ window.ROOK = window.ROOK || {};
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g);
-    g.connect(dest || sfxGain);
+    g.connect(dest || (typeof sfxDest === 'function' ? sfxDest(currentPan) : sfxGain));
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -478,7 +478,7 @@ window.ROOK = window.ROOK || {};
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f);
     f.connect(g);
-    g.connect(dest || sfxGain);
+    g.connect(dest || (typeof sfxDest === 'function' ? sfxDest(currentPan) : sfxGain));
     src.start(t, Math.random());
     src.stop(t + dur + 0.02);
   }
@@ -571,9 +571,43 @@ window.ROOK = window.ROOK || {};
 
   const now = () => (ac ? ac.currentTime : 0);
 
+  let currentPan = 0;
+  function sfxDest(pan) {
+    if (!ac || pan == null || !ac.createStereoPanner) return sfxGain;
+    try {
+      // One panner per sound so a later pan change cannot drag a sound already playing.
+      const node = ac.createStereoPanner();
+      node.pan.setValueAtTime(R.clamp(pan, -1, 1), ac.currentTime);
+      node.connect(sfxGain);
+      return node;
+    } catch (_) {
+      return sfxGain;
+    }
+  }
+  function panFromX(x) {
+    const camX = R.World ? R.World.camX || 0 : 0;
+    const w = R.W || 960;
+    return R.clamp(((Number(x) - camX) / w) * 2 - 1, -1, 1);
+  }
+
+  function caption(label) {
+    if (!(R.Settings && R.Settings.data && R.Settings.data.soundCaptions)) return;
+    if (!R.World) return;
+    R.World.soundCaption = label;
+    R.World.soundCaptionT = 1.4;
+  }
+
   R.Audio = {
     init,
     playMusic,
+    setPan(pan) {
+      currentPan = pan == null ? 0 : pan;
+    },
+    panAt(x) {
+      currentPan = panFromX(x);
+      return currentPan;
+    },
+    caption,
     stopMusic,
     setTempoMult(m) {
       tempoMult = R.clamp(Number(m) || 1.0, 0.75, 1.55);
@@ -1102,6 +1136,31 @@ window.ROOK = window.ROOK || {};
     towerAscend() {
       const t = now();
       [330, 440, 554, 659, 880].forEach((f, i) => tone(f, t + i * 0.05, 0.18, 'square', 0.13));
+    },
+    footstep(surface) {
+      const t = now();
+      const kind = surface || 'street';
+      if (kind === 'metal') {
+        tone(420, t, 0.04, 'square', 0.035, null, null, 180);
+        noise(t, 0.03, 0.03, 2400, 'highpass');
+      } else if (kind === 'mud') {
+        noise(t, 0.07, 0.045, 500, 'lowpass');
+        tone(90, t, 0.05, 'sine', 0.03);
+      } else if (kind === 'sand') {
+        noise(t, 0.05, 0.04, 1400, 'bandpass');
+      } else {
+        tone(160, t, 0.035, 'triangle', 0.03, null, null, 90);
+        noise(t, 0.03, 0.025, 900, 'lowpass');
+      }
     }
   };
+
+  ['punch', 'hurt', 'confirm', 'roar', 'parry', 'medal', 'stageClear', 'buy'].forEach((name) => {
+    const orig = R.Audio[name];
+    if (typeof orig !== 'function') return;
+    R.Audio[name] = function () {
+      caption(String(name).toUpperCase());
+      return orig.apply(this, arguments);
+    };
+  });
 })(window.ROOK);

@@ -59,6 +59,23 @@ window.ROOK = window.ROOK || {};
       this.save(d);
       return true;
     },
+    spentPoints(heroId) {
+      const lv = this.getHeroLevels(heroId);
+      let spent = 0;
+      R.SKILL_DEFS.forEach((def) => {
+        const n = lv[def.id] || 0;
+        for (let i = 0; i < n; i++) spent += def.cost[i] || 1;
+      });
+      return spent;
+    },
+    respec(heroId) {
+      const d = this.load();
+      const refund = this.spentPoints(heroId);
+      d.sp = (d.sp || 0) + refund;
+      d.heroes[heroId] = { vitality: 0, power: 0, rage: 0, guard: 0 };
+      this.save(d);
+      return refund;
+    },
     getBonuses(heroId) {
       const lv = this.getHeroLevels(heroId);
       return {
@@ -305,6 +322,7 @@ window.ROOK = window.ROOK || {};
     { id: 'burrower', name: 'SAND BURROWER', kind: 'DINO', hp: 96, weak: 'JUMP / COUNTER', hint: 'ENCOUNTER IN STAGE 4 / 11', desc: 'TUNNELS UNDERGROUND WITH A DIRT TRAIL BEFORE ERUPTING UNDERFOOT.' },
     { id: 'tele_ninja', name: 'BLINK NINJA', kind: 'SYNDICATE', hp: 86, weak: 'BACK ATTACK / PARRY', hint: 'ENCOUNTER IN STAGE 10 / 12', desc: 'VANISHES IN SMOKE AND TELEPORTS BEHIND YOU FOR A BACKSTAB.' },
     { id: 'brute_grab', name: 'TITAN GRABBER', kind: 'SYNDICATE', hp: 150, weak: 'MASH TO ESCAPE GRAB', hint: 'ENCOUNTER IN STAGE 6 / 11+', desc: 'CRUSHING BRUTE THAT CLINCHES AND HURLS HEROES ACROSS THE LANE.' },
+    { id: 'lasso_trap', name: 'LASSO TRAPPER', kind: 'SYNDICATE', hp: 92, weak: 'DASH OR MASH FREE', hint: 'ENCOUNTER IN STAGE 3+', desc: 'RANGED SYNDICATE HUNTER. WINDS UP A LASSO THAT ROOTS YOU IN PLACE UNTIL YOU DASH OR MASH FREE.' },
     { id: 'acid_spitter', name: 'ACID HYDRA-DINO', kind: 'DINO', hp: 105, weak: 'FREEZE / JUMP', hint: 'ENCOUNTER IN STAGE 11 SEWER', desc: 'COATS THE FLOOR IN BUBBLING ACID POOLS THAT BURN ON CONTACT.' },
     { id: 'mimic', name: 'CRATE MIMIC', kind: 'AMBUSH', hp: 112, weak: 'HEAVY / CHARGE', hint: 'APPROACH SUSPICIOUS CRATES', desc: 'DISGUISED AS A BREAKABLE CRATE — SPRINGS TO LIFE WHEN APPROACHED!' },
     { id: 'turret_boss', name: 'TURRET RIG MK-II', kind: 'MINI-BOSS', hp: 320, weak: 'ROTATING REAR CORE', hint: 'ENCOUNTER IN STAGE 10 / 12', desc: 'ARMORED GUN PLATFORM — FLANK ITS ROTATING WEAK POINT FOR 2X DMG!' },
@@ -547,7 +565,8 @@ window.ROOK = window.ROOK || {};
     'rook_v8_hero_mastery', 'rook_v8_weapon_mastery', 'rook_v8_profile',
     'rook_v8_weekly_claimed', 'rook_v8_endings', 'rook_v8_tutorial_done',
     'rook_v8_voice_pack', 'rook_v8_schema',
-    'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout'
+    'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout',
+    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend'
   ];
 
   function calcChecksum(str) {
@@ -592,7 +611,8 @@ window.ROOK = window.ROOK || {};
         if (typeof sk.sp === 'number') sp = sk.sp;
       } catch (_) {}
       if (R.store && R.store.setSlot) R.store.setSlot(prev);
-      return { slot, hi, ach, cleared, sp };
+      const towerBest = parseInt(R.store.get('rook_v9_tower_best', '0'), 10) || 0;
+      return { slot, hi, ach, cleared, sp, towerBest };
     },
     getSlotSummaries() {
       const cur = this.getActiveSlot();
@@ -1434,6 +1454,7 @@ window.ROOK = window.ROOK || {};
     burrower: 'TIP: JUMP WHEN THE DIRT TRAIL REACHES YOUR FEET TO DODGE BURROWER AMBUSH!',
     tele_ninja: 'TIP: BLINK NINJA APPEARS BEHIND YOU — ATTACK BACKWARD FOR INSTANT TURN-AROUND HIT!',
     brute_grab: 'TIP: MASH ATTACK/JUMP TO ESCAPE BRUTE GRABS, OR PRESS SPECIAL TO COMBO BREAK!',
+    lasso_trap: 'TIP: WATCH THE LASSO WIND-UP — DASH OR MASH ATTACK/JUMP TO BREAK THE ROOT!',
     bounty_hunter: 'TIP: KO THE BOUNTY ASSASSIN WITHIN 20S FOR A GUARANTEED MYTHIC WEAPON!',
     boss_titan: 'TIP: SHATTER TITAN LEFT CLAW & RIGHT CANNON FIRST TO EXPOSE THE REACTOR CORE!',
     nemesis: 'TIP: YOUR PROMOTED NEMESIS RETURNED! KO THEM TO CLAIM THEIR GOLD BOUNTY!',

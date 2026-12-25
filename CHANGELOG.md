@@ -1,5 +1,46 @@
 # Changelog
 
+## v10.0.0 — 2026-12-25 (Uncollared Edition)
+
+### Bug Fixes
+- Stage route signs stay fully readable at the camera edge on every branching stage
+- Medal-unlocked banners no longer cover the pause menu hint
+- Failed save-code imports show the real reason, and save-slot labels say ROOK9 while ROOK8 codes still import
+- Gamepad LT is Action; AI Striker is LB+RB
+
+### Combat, Dojo, Runs, Mobile, Accessibility, Audio
+- Weapon swap drops the old weapon with remaining uses and infusion, with a short pickup lock
+- Held weapons can be thrown in mid-air
+- Garage Shop and Shop Van can repair held weapon uses for gold
+- New Lasso Trapper enemy roots from range after a visible wind-up
+- Dojo combo trials, boss practice for all 11 bosses including Omega Dino-Titan, dummy stand/block/attack, and input display
+- Custom Run Builder with local presets, stage contracts, Time Attack splits, Dino Tower best floor, and suspended run resume
+- Skill tree respec refunds spent points after confirmation
+- Touch taunt, left-handed controls, haptics toggle, and screen wake lock
+- Gamepad menus, 75% game speed, UI text scale, toggle block, and sound cue captions
+- Surface footsteps, positional combat audio, and Photo Mode zoom/pan
+- Dev-only all-stage smoke test in `tools/smoke-test.mjs`
+
+### Suspended Run Rules
+- Ironman cannot suspend or continue a run
+- Daily, Weekly, and Randomizer resumes keep the original seed and date
+- Time Attack records and splits only count at 100% speed with turbo off
+
+### Story Mode expansion
+- Expanded Story Mode from 4 chapters / 14 nodes to **8 chapters / 28 nodes**, with new story-only mission variants on existing stages (night holds, retreats, rematches, deck boarding) while Arcade and other modes keep the original 14 stages.
+- Added a story bible at `docs/STORY_BIBLE.md` and moved campaign writing, save migration, scene archive data, and mission variants into `js/story.js`.
+- Added pre-mission and post-mission scenes, quieter character scenes, chapter intros, hero-specific lines at key beats, and short in-stage barks that do not pause combat.
+- Added three save-safe story choices with later visible consequences.
+- **Story Scene Archive:** replay unlocked scenes from the World Map. Locked scenes stay hidden.
+- **Previous Panel:** step back through comic panels with touch, keyboard (`←` / `Backspace` / `Q`), and gamepad (`B`) on story screens.
+- v9.1 story saves and `ROOK8`/`ROOK9` codes migrate forward so current progress carries over when nodes are added.
+
+### Release fixes
+- Combat sounds pan from their own source, each with its own stereo panner
+- Suspended runs save on tab close and restore story, tower, daily, randomizer, and custom runs without rerolling seeds
+- Story choices apply on missions that have no variant, and story remix no longer leaks into later missions or Arcade
+- Custom Run can pick individual bosses and load any saved preset, including Easy difficulty
+
 ## v9.1.0 — 2026-12-25 (Stability, Soft-Lock, UI Overlap & Story Hotfix)
 
 ### Critical Soft-Lock & Crash Fixes

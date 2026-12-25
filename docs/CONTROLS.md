@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v9.1.0)
+# Controls & Move List — ROOK: DINO STREETS (v10.0.0 Uncollared Edition)
 
 ## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
 
@@ -19,14 +19,15 @@
 | Action: Mount / Pull Weapon / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
 | Grab Escape | Mash `J` / `Space` / `←`/`→` when clinched by a Brute Grabber |
 | Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
-| Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` |
+| Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` or mobile `TNT` |
 | Skip First-Run Tutorial | `Backspace` |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
-| Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
-| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
+| Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · `4` Combo Trial · `5` Boss Practice · `6` Dummy Stand/Block/Attack · `7` Input Display · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
+| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
+| Story Scene Previous Panel / Archive | In story scenes: `←` / `Backspace` / `Q` previous panel · `Enter` next · `Esc` skip. World Map: `L` or `C` opens **Story Scene Archive** |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
-| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `S`/`Enter` (Save PNG) · `Esc` (Exit) |
-| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
+| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows Pan · Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
+| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `C` (Custom Run) · `F` (Continue Run) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
 
@@ -44,7 +45,11 @@
 
 ## Story Mode & v9 Combat Move List
 
-- **STORY MODE (4 Chapters · 14 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue Cutscene** (replayable anytime from the **Ending Gallery** via `I` or button), unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** and **Pre/Post-Boss Comic Cutscenes** tracing the *Dr. Fessenden & King Rex* arc through **Stage 13: Orbital Dino Carrier**!
+- **STORY MODE (8 Chapters · 28 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue**, unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** plus **pre/post-mission comic scenes**. Dialogue changes with the selected hero at key beats. Short **in-stage barks** appear during combat and do not pause the fight. Some missions offer a **choice** with a later visible consequence; choices are saved with story progress.
+  - **World Map:** `←`/`→` nodes · `↑`/`↓` chapters · `Enter` launch · `G` or `W` shop · `L` or `C` archive · `Esc` back. Touch: tap chapter tabs, nodes, `ARCHIVE`, `SHOP`, `LAUNCH`, `BACK`.
+  - **Scenes:** `Enter` / tap / `→` next panel · `←` / `Backspace` / `Q` previous panel · `Esc` skip. Gamepad on story screens: `A`/`X` next, `B` previous, `Select`/`Start` skip.
+  - **Story Scene Archive:** from the World Map (`ARCHIVE` or `L`). Only unlocked scenes are listed. Locked scenes stay hidden. Replay supports previous panel and skip.
+  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
 - **Directional Command Normals (`#7`):**
   - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
   - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).
@@ -74,7 +79,10 @@
 
 ## Mobile Landscape, Portrait & Gamepad
 
-- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
-- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below, zero overlap!).
+- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**, **`TNT`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
+- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK`/`TNT` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below).
+- **Left-Handed Controls:** Settings → `LEFT-HANDED` mirrors stick and buttons in one tap and still works with the layout editor.
 - **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
-- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute, `RT` Super, `Select` Striker/Taunt, `Start` Pause.
+- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.
+- **Settings extras:** Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
+- **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.

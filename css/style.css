@@ -930,6 +930,23 @@ body.menu-screen .touch-smart {
   background: rgba(88, 28, 135, 0.58);
 }
 
+.tsmart-tnt {
+  border-color: rgba(251, 191, 36, 0.9);
+  background: rgba(120, 53, 15, 0.58);
+}
+
+body.left-handed .touch-left,
+body.touch.left-handed .touch-left {
+  left: auto;
+  right: max(10px, env(safe-area-inset-right));
+}
+
+body.left-handed .touch-right,
+body.touch.left-handed .touch-right {
+  right: auto;
+  left: max(10px, env(safe-area-inset-left));
+}
+
 .tsmart.on,
 .tsmart:active {
   transform: scale(0.92);
