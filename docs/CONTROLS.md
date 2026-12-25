@@ -1,5 +1,13 @@
 # Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
 
+## Visual Reference
+
+![ROOK title screen](../assets/screenshot-title.svg)
+
+![Stage 1 desktop gameplay](../assets/screenshot-stage1.svg)
+
+![Mobile portrait touch layout](../assets/screenshot-mobile.svg)
+
 ## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
 
 - **Gamepad remapping:** Open `SETTINGS`; on the right-side action row, **Shift+click** (or Shift+tap) cycles that action through controller buttons `0–15`. The active `GP` index is shown beside its keyboard binding. Defaults follow the common Xbox-style layout (including Action on `12` and Striker on `13`); menu confirm/cancel are configurable too.
