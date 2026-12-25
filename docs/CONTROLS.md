@@ -23,7 +23,8 @@
 | Skip First-Run Tutorial | `Backspace` |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
 | Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
-| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
+| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
+| Story Scene Previous Panel / Archive | In story scenes: `←` / `Backspace` / `Q` previous panel · `Enter` next · `Esc` skip. World Map: `L` or `C` opens **Story Scene Archive** |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
 | Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `S`/`Enter` (Save PNG) · `Esc` (Exit) |
 | Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
@@ -44,7 +45,11 @@
 
 ## Story Mode & v9 Combat Move List
 
-- **STORY MODE (4 Chapters · 14 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue Cutscene** (replayable anytime from the **Ending Gallery** via `I` or button), unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** and **Pre/Post-Boss Comic Cutscenes** tracing the *Dr. Fessenden & King Rex* arc through **Stage 13: Orbital Dino Carrier**!
+- **STORY MODE (8 Chapters · 28 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue**, unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** plus **pre/post-mission comic scenes**. Dialogue changes with the selected hero at key beats. Short **in-stage barks** appear during combat and do not pause the fight. Some missions offer a **choice** with a later visible consequence; choices are saved with story progress.
+  - **World Map:** `←`/`→` nodes · `↑`/`↓` chapters · `Enter` launch · `G` or `W` shop · `L` or `C` archive · `Esc` back. Touch: tap chapter tabs, nodes, `ARCHIVE`, `SHOP`, `LAUNCH`, `BACK`.
+  - **Scenes:** `Enter` / tap / `→` next panel · `←` / `Backspace` / `Q` previous panel · `Esc` skip. Gamepad on story screens: `A`/`X` next, `B` previous, `Select`/`Start` skip.
+  - **Story Scene Archive:** from the World Map (`ARCHIVE` or `L`). Only unlocked scenes are listed. Locked scenes stay hidden. Replay supports previous panel and skip.
+  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
 - **Directional Command Normals (`#7`):**
   - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
   - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).

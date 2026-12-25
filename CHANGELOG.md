@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Story Mode expansion
+- Expanded Story Mode from 4 chapters / 14 nodes to **8 chapters / 28 nodes**, with new story-only mission variants on existing stages (night holds, retreats, rematches, deck boarding) while Arcade and other modes keep the original 14 stages.
+- Added a story bible at `docs/STORY_BIBLE.md` and moved campaign writing, save migration, scene archive data, and mission variants into `js/story.js`.
+- Added pre-mission and post-mission scenes, quieter character scenes, chapter intros, hero-specific lines at key beats, and short in-stage barks that do not pause combat.
+- Added three save-safe story choices with later visible consequences.
+- **Story Scene Archive:** replay unlocked scenes from the World Map. Locked scenes stay hidden.
+- **Previous Panel:** step back through comic panels with touch, keyboard (`←` / `Backspace` / `Q`), and gamepad (`B`) on story screens.
+- v9.1 story saves and `ROOK8`/`ROOK9` codes migrate forward so current progress carries over when nodes are added.
+
 ## v9.1.0 — 2026-12-25 (Stability, Soft-Lock, UI Overlap & Story Hotfix)
 
 ### Critical Soft-Lock & Crash Fixes
