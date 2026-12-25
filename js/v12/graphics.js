@@ -39,7 +39,21 @@
     }
     if(world.state==='victory'||world.state==='gameover'){
       const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-      if(world.state==='victory'&&V.story){const ending=V.story.recordEnding();ctx.font='bold 14px monospace';ctx.fillStyle='#fde68a';ctx.textAlign='center';ctx.fillText('ROUTE ENDING · '+ending,W/2,H-28);}
+      const count=q==='high'?28:12;
+      for(let i=0;i<count;i++){
+        const x=(i*71+t*(world.state==='victory'?24:9))%W;
+        const y=(i*43+t*(world.state==='victory'?48:26))%H;
+        ctx.globalAlpha=.18+.28*(.5+.5*Math.sin(t*3+i));
+        ctx.fillStyle=world.state==='victory'?'#fde68a':'#fb7185';
+        ctx.save();ctx.translate(x,y);ctx.rotate(t+i);ctx.fillRect(-2,-5,4,10);ctx.restore();
+      }
+      ctx.globalAlpha=1;
+      if(world.state==='victory'&&V.story){
+        const ending=V.story.recordEnding();
+        const copy=ending==='SANCTUARY'?'THE CITY AND THE PACK REBUILD TOGETHER.':ending==='IRON DAWN'?'THE COLLAR NETWORK IS GONE. THE CITY CHOOSES ITS OWN FUTURE.':'PEACE HOLDS — BUT THE SCARS ARE NOT ERASED.';
+        ctx.font='bold 14px monospace';ctx.fillStyle='#fde68a';ctx.textAlign='center';ctx.fillText('ROUTE ENDING · '+ending,W/2,H-46);
+        ctx.font='11px monospace';ctx.fillStyle='#e2e8f0';ctx.fillText(copy,W/2,H-26);
+      }
     }
     const fade=V.cinematics&&V.cinematics.transition||0;
     if(fade>0){ctx.fillStyle='rgba(0,0,0,'+(fade/.28*.22)+')';ctx.fillRect(0,0,W,H);}
