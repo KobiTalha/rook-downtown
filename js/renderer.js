@@ -3795,7 +3795,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v9.1 STORY & TITAN · 8 CHAPTERS · 14 STAGES · 12 MODES', 0, 2, 780, 1.54, '#38bdf8', 'center');
+      ptextFit('v10.0 UNCOLLARED · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · TITAN BOSS · AI STRIKER · DINO TOWER · 3 MOUNTS', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
     }

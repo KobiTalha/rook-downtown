@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v10.0.0 — 2026-12-25 (Uncollared Edition)
 
 ### Bug Fixes
 - Stage route signs stay fully readable at the camera edge on every branching stage
@@ -13,7 +13,7 @@
 - Held weapons can be thrown in mid-air
 - Garage Shop and Shop Van can repair held weapon uses for gold
 - New Lasso Trapper enemy roots from range after a visible wind-up
-- Dojo combo trials, boss practice including Omega Dino-Titan, dummy stand/block/attack, and input display
+- Dojo combo trials, boss practice for all 11 bosses including Omega Dino-Titan, dummy stand/block/attack, and input display
 - Custom Run Builder with local presets, stage contracts, Time Attack splits, Dino Tower best floor, and suspended run resume
 - Skill tree respec refunds spent points after confirmation
 - Touch taunt, left-handed controls, haptics toggle, and screen wake lock
@@ -34,6 +34,12 @@
 - **Story Scene Archive:** replay unlocked scenes from the World Map. Locked scenes stay hidden.
 - **Previous Panel:** step back through comic panels with touch, keyboard (`←` / `Backspace` / `Q`), and gamepad (`B`) on story screens.
 - v9.1 story saves and `ROOK8`/`ROOK9` codes migrate forward so current progress carries over when nodes are added.
+
+### Release fixes
+- Combat sounds pan from their own source, each with its own stereo panner
+- Suspended runs save on tab close and restore story, tower, daily, randomizer, and custom runs without rerolling seeds
+- Story choices apply on missions that have no variant, and story remix no longer leaks into later missions or Arcade
+- Custom Run can pick individual bosses and load any saved preset, including Easy difficulty
 
 ## v9.1.0 — 2026-12-25 (Stability, Soft-Lock, UI Overlap & Story Hotfix)
 

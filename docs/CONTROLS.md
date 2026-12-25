@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v9.1.0)
+# Controls & Move List — ROOK: DINO STREETS (v10.0.0 Uncollared Edition)
 
 ## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
 
