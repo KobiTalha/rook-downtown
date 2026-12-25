@@ -1441,8 +1441,8 @@
       if (cy >= 176 && cy <= 368) {
         const vanItems = (Wd.shopVan.items && Wd.shopVan.items.length ? Wd.shopVan.items : R.VAN_ITEMS) || [];
         const vanCount = Math.max(1, vanItems.length);
-        const vanCardW = vanCount > 3 ? 168 : 212;
-        const vanGap = vanCount > 3 ? 12 : 16;
+        const vanGap = vanCount > 3 ? 8 : 16;
+        const vanCardW = Math.min(vanCount > 3 ? 168 : 212, Math.floor((W - 248 - vanGap * (vanCount - 1)) / vanCount));
         const vanStart = (W - (vanCardW * vanCount + vanGap * (vanCount - 1))) / 2;
         for (let i = 0; i < vanCount; i++) {
           const bx = vanStart + i * (vanCardW + vanGap);
@@ -2173,8 +2173,8 @@
       const tracks = R.Audio.TRACK_LIST || [];
       if (cx >= 68 && cx <= 468) {
         for (let i = 0; i < tracks.length; i++) {
-          const y = 98 + i * 42;
-          if (cy >= y && cy <= y + 35) {
+          const y = 96 + i * 28;
+          if (cy >= y && cy <= y + 26) {
             haptic(10);
             R.Audio.playMusic(tracks[i].id);
             return;
