@@ -1,0 +1,53 @@
+'use strict';
+/* V12 procedural Canvas polish: animated comic panels, boss reveals, lighting, rain, bloom and fades. */
+(function(R){
+  const V=R.V12;if(!V||!R.Renderer)return;
+  const canvas=document.getElementById('game'),ctx=canvas&&canvas.getContext('2d');
+  if(!ctx)return;
+  const W=R.W||960,H=R.H||540;
+  let last=performance.now(),samples=0,elapsed=0;
+  function glow(x,y,r,color,alpha){
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace('ALPHA',String(alpha)));g.addColorStop(1,color.replace('ALPHA','0'));
+    ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function overlay(){
+    const dpr=canvas.width/W;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.save();
+    const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;samples++;
+    if(samples>=45){const fps=samples/Math.max(.001,elapsed);V.fps=fps;if(fps<43)V.quality='low';else if(fps<53)V.quality='balanced';else if(V.qualityLock==='auto')V.quality=V.qualityForViewport();samples=0;elapsed=0;}
+    const q=V.quality,world=R.World||{},t=world.time||V.time;
+    if(world.state==='storyDialogue'||world.state==='chapterIntro'){
+      const idx=world.storyDialog&&world.storyDialog.idx||world.chapterIntro&&world.chapterIntro.idx||0;
+      const drift=Math.sin(t*1.1+idx)*5;
+      ctx.globalAlpha=.14;ctx.fillStyle='#38bdf8';ctx.fillRect(20+drift,18,W-40,3);ctx.globalAlpha=1;
+      for(let i=0;i<10;i++){const x=(i*113+t*18)%W;ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x,90+Math.sin(t*2+i)*22,2,220);}
+      ctx.globalAlpha=.24;ctx.strokeStyle='#f8fafc';ctx.lineWidth=2;ctx.strokeRect(24+drift,22,W-48,H-44);ctx.globalAlpha=1;
+      V.stats.storyPanels++;
+    }
+    if(world.state==='bossDialogue'||world.bossActive){
+      const pulse=.5+.5*Math.sin(t*4.2);glow(W*.76,H*.42,160,'rgba(248,70,90,ALPHA)',.15+pulse*.09);
+      ctx.fillStyle='rgba(255,40,60,'+(.025+pulse*.025)+')';ctx.fillRect(0,0,W,H);
+    }
+    if(world.state==='playing'&&q!=='low'&&!world.photoMode){
+      if(world.weather==='rain'||world.v12Weather==='rain'){
+        const count=q==='high'?42:20;ctx.strokeStyle='rgba(147,197,253,.25)';ctx.lineWidth=1;
+        for(let i=0;i<count;i++){const x=(i*83+t*210)%W,y=(i*47+t*340)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-4,y+13);ctx.stroke();}
+      }
+      if(q==='high'){
+        const phase=V.world&&V.world.ambient||0;glow(W*.78,110,130,'rgba(56,189,248,ALPHA)',.035+phase*.025);
+        ctx.fillStyle='rgba(8,12,28,.055)';ctx.fillRect(0,0,W,H);
+      }
+    }
+    if(world.state==='victory'||world.state==='gameover'){
+      const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+      if(world.state==='victory'&&V.story){const ending=V.story.recordEnding();ctx.font='bold 14px monospace';ctx.fillStyle='#fde68a';ctx.textAlign='center';ctx.fillText('ROUTE ENDING · '+ending,W/2,H-28);}
+    }
+    const fade=V.cinematics&&V.cinematics.transition||0;
+    if(fade>0){ctx.fillStyle='rgba(0,0,0,'+(fade/.28*.22)+')';ctx.fillRect(0,0,W,H);}
+    ctx.restore();ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  const base=R.Renderer.render;
+  R.Renderer.render=function(){base.apply(this,arguments);try{overlay();V.stats.renders++;}catch(e){if(window.console)console.warn('V12 canvas overlay skipped',e);}};
+  const clean=R.Renderer.renderPhotoClean;
+  if(typeof clean==='function')R.Renderer.renderPhotoClean=function(){clean.apply(this,arguments);};
+  V.graphics={quality:()=>V.quality,context:ctx};
+})(window.ROOK);
