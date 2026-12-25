@@ -288,6 +288,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
+  // Suspended runs cannot be used to cheat Ironman or reroll seeds.
   R.SuspendRun = {
     key: 'rook_v9_suspend',
     canSuspend() {
