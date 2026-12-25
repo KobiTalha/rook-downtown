@@ -2256,7 +2256,12 @@
               const idx = ops.findIndex((v) => Math.abs(v - (cfg.touchOpacity || 0.9)) < 0.05);
               R.Settings.set('touchOpacity', ops[(idx + 1) % ops.length]);
             } else if (i === 2) {
-              R.Settings.set('screenShake', !cfg.screenShake);
+              const levels = [0, 0.35, 0.65, 1];
+              const current = cfg.screenShake === false ? 0 : (cfg.shakeIntensity == null ? 1 : cfg.shakeIntensity);
+              const idx = levels.findIndex((v) => Math.abs(v - current) < 0.02);
+              const next = levels[(idx + 1) % levels.length];
+              R.Settings.set('screenShake', next > 0);
+              R.Settings.set('shakeIntensity', next);
             } else if (i === 3) {
               R.Settings.set('reducedFlash', !cfg.reducedFlash);
             } else if (i === 4) {
