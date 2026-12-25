@@ -20,8 +20,26 @@ window.ROOK = window.ROOK || {};
     { type: 'boss_fessenden', name: 'DR. FESSENDEN' },
     { type: 'boss_rival', name: 'RIVAL MIRROR' },
     { type: 'boss_apex', name: 'APEX CYBER-REX' },
+    { type: 'boss_secret', name: 'MECHA-TRICERATOPS' },
+    { type: 'boss_museum', name: 'BONE WARDEN REX' },
+    { type: 'boss_sewer', name: 'SLUDGE HYDRA' },
+    { type: 'boss_sky', name: 'AERO-RAPTOR ACE' },
     { type: 'boss_titan', name: 'OMEGA DINO-TITAN' }
   ];
+
+  const BOSS_STAGES = {
+    boss_vice: 0,
+    boss_conductor: 3,
+    boss_rex: 6,
+    boss_fessenden: 7,
+    boss_apex: 8,
+    boss_museum: 9,
+    boss_sewer: 10,
+    boss_sky: 11,
+    boss_titan: 13,
+    boss_secret: 0,
+    boss_rival: 8
+  };
 
   const DUMMY_MODES = ['stand', 'block', 'attack'];
 
