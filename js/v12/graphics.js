@@ -37,7 +37,7 @@
         ctx.fillStyle='rgba(8,12,28,.055)';ctx.fillRect(0,0,W,H);
       }
     }
-    if(world.state==='playing'&&world.player&&V.combat){
+    if(world.state==='playing'&&world.player&&V.combat&&!world.photoMode){
       const m=V.combat.momentum||0,x=W/2-118,y=H-22;
       ctx.fillStyle='rgba(3,7,18,.78)';ctx.fillRect(x-8,y-14,252,22);
       ctx.fillStyle='rgba(148,163,184,.28)';ctx.fillRect(x,y,220,5);
@@ -57,7 +57,8 @@
         ctx.save();ctx.translate(x,y);ctx.rotate(t+i);ctx.fillRect(-2,-5,4,10);ctx.restore();
       }
       ctx.globalAlpha=1;
-      if(world.state==='victory'&&V.story){
+      const storyMode=R.MODES&&R.MODES[world.modeIdx]&&R.MODES[world.modeIdx].id==='story';
+      if(world.state==='victory'&&storyMode&&V.story){
         const ending=V.story.recordEnding();
         const copy=ending==='SANCTUARY'?'THE CITY AND THE PACK REBUILD TOGETHER.':ending==='IRON DAWN'?'THE COLLAR NETWORK IS GONE. THE CITY CHOOSES ITS OWN FUTURE.':'PEACE HOLDS — BUT THE SCARS ARE NOT ERASED.';
         ctx.font='bold 14px monospace';ctx.fillStyle='#fde68a';ctx.textAlign='center';ctx.fillText('ROUTE ENDING · '+ending,W/2,H-46);
