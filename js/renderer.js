@@ -1261,6 +1261,10 @@ window.ROOK = window.ROOK || {};
         orect(-14, 1, 9, 9, '#78350f');
       }
       ptext((wp && wp.short) || String(pk.id || 'WPN').toUpperCase(), 0, -25, 1.35, (wp && wp.accent) || '#7dd3fc', 'center');
+      const _pl = R.World && R.World.player;
+      if (_pl && _pl.weapon && Math.abs(pk.x - _pl.x) < 70 && Math.abs(pk.z - _pl.z) < 44) {
+        ptext('[E] SWAP', 0, -42, 1.25, '#fde047', 'center');
+      }
     } else {
       const item = R.ITEMS[pk.id];
       if (pk.id === 'lore') {
@@ -2554,7 +2558,7 @@ window.ROOK = window.ROOK || {};
       ['jump', 'JUMP / DOUBLE'],
       ['special', 'SPECIAL / EX'],
       ['block', 'BLOCK / PARRY'],
-      ['action', 'ACTION / MOUNT'],
+      ['action', 'ACTION / PICKUP-SWAP'],
       ['rage', 'RAGE / SUPER'],
       ['taunt', 'TAUNT (+RAGE)'],
       ['striker', 'AI STRIKER (#8)']

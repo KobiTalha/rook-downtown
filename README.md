@@ -57,7 +57,7 @@ python3 -m http.server 8000
 | Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
 | Single-Player AI Striker Assist | `B` | `STRK` smart button | `LB + RB` |
 | Stance Switch (Speed ↔ Power) | `V` | `STN` smart button | `L3` |
-| Action: Mount / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
+| Action: Mount / Pickup-Swap Weapon / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
 | Risky Taunt (+RAGE Boost) | `T` | `TNT` smart button | `Select` |
 | Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |

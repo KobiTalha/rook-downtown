@@ -16,7 +16,7 @@
 | Single-Player AI Striker Assist | **`B`** (summons your chosen inactive hero on cooldown — 100% AI, single-player only!) |
 | Stance Switch (Speed ↔ Power) | `V` (Speed = faster movement/startup · Power = heavier strikes/armor break) |
 | Lock-On Target Switch | `Tab` (cycles lock-on reticle across active enemies) |
-| Action: Mount / Pull Weapon / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
+| Action: Mount / Pickup-Swap Weapon / Pull Sign / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
 | Grab Escape | Mash `J` / `Space` / `←`/`→` when clinched by a Brute Grabber |
 | Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
 | Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` or mobile `TNT` |
