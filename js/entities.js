@@ -442,7 +442,7 @@ window.ROOK = window.ROOK || {};
   }
 
   // #1 STRICT Popup Stacking Fix: MAX 3 Popups on screen, Priority Queue, 4 Dedicated Offset Lanes!
-  const MAX_ACTIVE_POPUPS = 3;
+  const MAX_ACTIVE_POPUPS = 2; // cap 2: route/HELP signs + combo counter stay readable
   const POPUP_LANES = {
     ko: { slotY: 132, prio: 4, life: 0.96, maxScale: 2.3 },
     combo: { slotY: 178, prio: 3, life: 0.86, maxScale: 2.0 },
@@ -599,7 +599,7 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    // Hard cap reached (3 active): evict strictly lower-priority active popup, else queue
+    // Hard cap reached (2 active): evict strictly lower-priority active popup, else queue
     let lowIdx = -1;
     let lowPrio = entry.prio;
     for (let i = 0; i < arr.length; i++) {

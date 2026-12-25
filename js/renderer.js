@@ -1894,7 +1894,8 @@ window.ROOK = window.ROOK || {};
     // Right-aligned Combo & Style Rank (strictly x: 740..946, y: 90..158 — NEVER enters center popup zone!)
     if (Wd.combo >= 2) {
       const s = 1.95 + Math.sin(Wd.time * 14) * 0.12;
-      ptextFit(Wd.combo + ' HIT COMBO!', W - 16, 92, 206, s, '#38bdf8', 'right');
+      const comboY = (Wd.popups && Wd.popups.length) ? 196 : 92;
+      ptextFit(Wd.combo + ' HIT COMBO!', W - 16, comboY, 206, s, '#38bdf8', 'right');
     }
     if (Wd.stylePts >= 15 && R.Engine && R.Engine.getStyleRank) {
       const sr = R.Engine.getStyleRank();
@@ -4139,9 +4140,9 @@ window.ROOK = window.ROOK || {};
     }
     ctx.globalAlpha = 1;
 
-    // #1 & #5 STRICT POPUP NON-OVERLAP RENDERING: Max 3 active popups in open sky corridor
+    // #1 & #5 STRICT POPUP NON-OVERLAP RENDERING: Max 2 active popups in open sky corridor
     // cleanly BELOW Top HUD / Boss HP bar and strictly ABOVE storefront neon signs & branch signposts!
-    const visiblePopups = (Wd.popups || []).slice(0, 3);
+    const visiblePopups = (Wd.popups || []).slice(0, 2);
     const hasBossBar = !!(Wd.bossActive && Wd.enemies && Wd.enemies.some((e) => !e.dead && e.def && e.def.boss));
     const laneYs = hasBossBar ? [110, 144, 178] : [102, 136, 170];
     const usedSlots = {};
