@@ -1017,10 +1017,12 @@
       return;
     }
     if (e.code === 'KeyC') {
+      if (Wd.state === 'title' && R.CustomRun) { R.CustomRun.open(); return; }
       toggleCrtUI();
       return;
     }
     if (e.code === 'KeyF') {
+      if (Wd.state === 'title' && R.SuspendRun && R.SuspendRun.load()) { R.SuspendRun.resume(); R.Audio.confirm(); return; }
       toggleFullscreen(false);
       return;
     }
@@ -1137,6 +1139,7 @@
       if (e.code === 'KeyE') { openSubModal('saveSlots'); R.Audio.confirm(); return; }
       if (e.code === 'KeyR') { openSubModal('runHistory'); R.Audio.confirm(); return; }
       if (e.code === 'KeyC' && R.CustomRun) { R.CustomRun.open(); return; }
+      if (e.code === 'KeyF' && R.SuspendRun && R.SuspendRun.load()) { R.SuspendRun.resume(); R.Audio.confirm(); return; }
       if (e.code === 'KeyY') {
         const sIdx = R.MODES.findIndex((m) => m.id === 'story');
         if (sIdx >= 0) Wd.modeIdx = sIdx;
@@ -1486,9 +1489,10 @@
           }
         }
       }
-      if (cy >= 490 && cy <= 530 && R.CustomRun) {
+      if (cy >= 490 && cy <= 530) {
         haptic(10);
-        R.CustomRun.open();
+        if (cx < 480 && R.SuspendRun && R.SuspendRun.load()) R.SuspendRun.resume();
+        else if (R.CustomRun) R.CustomRun.open();
         return;
       }
       haptic(10);

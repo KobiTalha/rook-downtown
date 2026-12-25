@@ -548,7 +548,8 @@ window.ROOK = window.ROOK || {};
     'rook_v8_hero_mastery', 'rook_v8_weapon_mastery', 'rook_v8_profile',
     'rook_v8_weekly_claimed', 'rook_v8_endings', 'rook_v8_tutorial_done',
     'rook_v8_voice_pack', 'rook_v8_schema',
-    'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout'
+    'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout',
+    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend'
   ];
 
   function calcChecksum(str) {
@@ -593,7 +594,8 @@ window.ROOK = window.ROOK || {};
         if (typeof sk.sp === 'number') sp = sk.sp;
       } catch (_) {}
       if (R.store && R.store.setSlot) R.store.setSlot(prev);
-      return { slot, hi, ach, cleared, sp };
+      const towerBest = parseInt(R.store.get('rook_v9_tower_best', '0'), 10) || 0;
+      return { slot, hi, ach, cleared, sp, towerBest };
     },
     getSlotSummaries() {
       const cur = this.getActiveSlot();

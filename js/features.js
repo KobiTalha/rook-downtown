@@ -199,4 +199,168 @@ window.ROOK = window.ROOK || {};
       return true;
     }
   };
+
+  const CONTRACT_POOL = [
+    { id: 'nodmg', name: 'NO DAMAGE', gold: 80 },
+    { id: 'nowpn', name: 'NO WEAPONS', gold: 60 },
+    { id: 'combo8', name: '8 HIT COMBO', gold: 50 },
+    { id: 'fast', name: 'CLEAR UNDER 120S', gold: 70 },
+    { id: 'nodeath', name: 'NO DEATHS', gold: 55 }
+  ];
+
+  R.StageContracts = {
+    start(stageIdx) {
+      const Wd = R.World;
+      const picks = [];
+      for (let i = 0; i < 3; i++) picks.push(CONTRACT_POOL[(stageIdx + i * 2) % CONTRACT_POOL.length]);
+      Wd.contracts = picks.map((c) => Object.assign({ done: false, failed: false }, c));
+      Wd.contractUsedWeapon = false;
+      Wd.contractTookDamage = false;
+    },
+    noteDamage() {
+      const Wd = R.World;
+      Wd.contractTookDamage = true;
+      (Wd.contracts || []).forEach((c) => {
+        if (c.id === 'nodmg') c.failed = true;
+      });
+    },
+    noteWeapon() {
+      R.World.contractUsedWeapon = true;
+      (R.World.contracts || []).forEach((c) => {
+        if (c.id === 'nowpn') c.failed = true;
+      });
+    },
+    settle() {
+      const Wd = R.World;
+      let gold = 0;
+      (Wd.contracts || []).forEach((c) => {
+        if (c.failed) return;
+        if (c.id === 'nodmg' && !Wd.contractTookDamage) c.done = true;
+        if (c.id === 'nowpn' && !Wd.contractUsedWeapon) c.done = true;
+        if (c.id === 'combo8' && (Wd.stageMaxCombo || 0) >= 8) c.done = true;
+        if (c.id === 'fast' && Wd.time - (Wd.stageStartT || 0) <= 120) c.done = true;
+        if (c.id === 'nodeath' && (Wd.stageDeaths || 0) === 0) c.done = true;
+        if (c.done) gold += c.gold;
+      });
+      if (gold > 0) {
+        Wd.gold += gold;
+        Wd.contractPayout = gold;
+      }
+      return gold;
+    }
+  };
+
+  R.TimeAttackSplits = {
+    load() {
+      return loadJson('rook_v9_ta_splits', {});
+    },
+    note(stageIdx, checkpointX, timeSec) {
+      const Wd = R.World;
+      if (!R.MODES[Wd.modeIdx] || R.MODES[Wd.modeIdx].id !== 'timeattack') return;
+      if (R.Settings && R.Settings.data && (R.Settings.data.gameSpeed === 0.75 || Wd.turbo15x || Wd.hyperTurbo)) {
+        Wd.splitMsg = 'SPLITS OFF AT NON-100% SPEED';
+        Wd.splitMsgT = 2.0;
+        return;
+      }
+      const all = this.load();
+      const key = String(stageIdx);
+      const rec = all[key] || { best: {} };
+      const ck = String(checkpointX);
+      const prev = rec.best[ck];
+      const delta = prev != null ? timeSec - prev : 0;
+      if (prev == null || timeSec < prev) rec.best[ck] = Math.round(timeSec * 100) / 100;
+      all[key] = rec;
+      R.store.set('rook_v9_ta_splits', JSON.stringify(all));
+      Wd.splitMsg = prev == null ? 'SPLIT ' + timeSec.toFixed(2) + 'S' : 'SPLIT ' + timeSec.toFixed(2) + 'S (' + (delta >= 0 ? '+' : '') + delta.toFixed(2) + ')';
+      Wd.splitMsgT = 2.2;
+    }
+  };
+
+  R.TowerBest = {
+    load() {
+      return parseInt(R.store.get('rook_v9_tower_best', '0'), 10) || 0;
+    },
+    note(floor) {
+      const best = this.load();
+      if (floor > best) R.store.set('rook_v9_tower_best', String(floor));
+    }
+  };
+
+  R.SuspendRun = {
+    key: 'rook_v9_suspend',
+    canSuspend() {
+      const Wd = R.World;
+      const mode = R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id;
+      if (!Wd.player || Wd.state === 'title' || Wd.state === 'dojo') return false;
+      if (mode === 'ironman' || mode === 'dojo') return false;
+      if (Wd.ironmanActive) return false;
+      return Wd.state === 'playing' || Wd.state === 'paused' || Wd.state === 'shop' || Wd.state === 'stageClear';
+    },
+    save() {
+      if (!this.canSuspend()) return false;
+      const Wd = R.World;
+      const p = Wd.player;
+      const snap = {
+        modeIdx: Wd.modeIdx,
+        heroIdx: Wd.heroIdx,
+        stageIdx: Wd.stageIdx,
+        score: Wd.score,
+        gold: Wd.gold,
+        lives: Wd.lives,
+        continues: Wd.continues,
+        hp: p.hp,
+        rage: p.rage,
+        weapon: p.weapon,
+        checkpointX: Wd.checkpointX || 0,
+        ngPlus: !!Wd.ngPlus,
+        turbo: !!(Wd.turbo15x || Wd.hyperTurbo),
+        remix: Wd.stageRemixIdx || 0,
+        storyActive: !!Wd.storyActive,
+        storyNodeIdx: Wd.storyNodeIdx || 0,
+        dailyDate: R.Daily && R.Daily.dateKey,
+        weekly: !!Wd.weeklyActive,
+        customRunActive: !!Wd.customRunActive,
+        customQueue: Wd.customQueue || null,
+        tower: Wd.tower || null,
+        ts: Date.now()
+      };
+      R.store.set(this.key, JSON.stringify(snap));
+      return true;
+    },
+    load() {
+      return loadJson(this.key, null);
+    },
+    clear() {
+      R.store.remove(this.key);
+    },
+    resume() {
+      const snap = this.load();
+      if (!snap || !R.Engine) return false;
+      const Wd = R.World;
+      Wd.modeIdx = snap.modeIdx || 0;
+      Wd.heroIdx = snap.heroIdx || 0;
+      Wd.ngPlus = !!snap.ngPlus;
+      Wd.turbo15x = !!snap.turbo;
+      Wd.hyperTurbo = !!snap.turbo;
+      Wd.stageRemixIdx = snap.remix || 0;
+      R.Engine.startNewGame(Wd.heroIdx, snap.stageIdx || 0);
+      Wd.score = snap.score || 0;
+      Wd.gold = snap.gold || 0;
+      Wd.lives = snap.lives || 1;
+      Wd.continues = snap.continues || 0;
+      Wd.storyActive = !!snap.storyActive;
+      Wd.storyNodeIdx = snap.storyNodeIdx || 0;
+      Wd.customRunActive = !!snap.customRunActive;
+      Wd.customQueue = snap.customQueue || null;
+      if (snap.tower) Wd.tower = snap.tower;
+      if (Wd.player) {
+        Wd.player.hp = Math.max(1, snap.hp || Wd.player.maxHp);
+        Wd.player.rage = snap.rage || 0;
+        Wd.player.weapon = snap.weapon || null;
+        if (snap.checkpointX) Wd.player.x = Math.max(Wd.player.x, snap.checkpointX);
+      }
+      this.clear();
+      return true;
+    }
+  };
 })(window.ROOK);

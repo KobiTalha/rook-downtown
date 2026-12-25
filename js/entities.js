@@ -1372,6 +1372,7 @@ window.ROOK = window.ROOK || {};
       Wd.car = null;
     }
 
+    if (R.StageContracts) R.StageContracts.start(idx);
     Wd.state = 'stageIntro';
     Wd.stateTimer = 2.0;
     const track = isRand && rng ? ['street', 'highway', 'train', 'jungle', 'volcano', 'zoo', 'orbital'][Math.floor(rng() * 7)] : st.music;
@@ -1842,6 +1843,7 @@ window.ROOK = window.ROOK || {};
       enterEndFlow('victory');
       return;
     }
+    if (R.TowerBest) R.TowerBest.note(Wd.tower.floor);
     Wd.tower.floor++;
     Wd.tower.sel = 0;
     Wd.tower.choices = generateTowerChoices(Wd.tower.floor);
@@ -2718,6 +2720,7 @@ window.ROOK = window.ROOK || {};
     }
 
     p.hp -= scaledDmg;
+    if (R.StageContracts) R.StageContracts.noteDamage();
     p.flash = 0.25;
     Wd.stageHits++;
     Wd.stylePts = Math.max(0, Wd.stylePts - 45);
@@ -3320,6 +3323,7 @@ window.ROOK = window.ROOK || {};
             elemColor: pk.elemColor || undefined
           };
           p.weaponCombo = 0;
+          if (R.StageContracts) R.StageContracts.noteWeapon();
           popup(p.x, p.z - 105, wp.name + '!', '#38bdf8', 2.4);
           R.Audio.pickup();
         } else {
@@ -6966,6 +6970,7 @@ window.ROOK = window.ROOK || {};
     };
     Wd.victoryPoseT = 2.8;
 
+    if (R.StageContracts) R.StageContracts.settle();
     if (R.StageRecords && modeId !== 'dojo') R.StageRecords.recordClear(Wd.stageIdx, grade, clearSec);
     if (R.Stats && modeId !== 'dojo') R.Stats.recordStageClear(grade === 'IRON S+' ? 'S' : grade);
     if (R.SkillTree && modeId !== 'dojo') R.SkillTree.addPoints(Wd.ngPlus ? 2 : 1);
@@ -7088,6 +7093,7 @@ window.ROOK = window.ROOK || {};
     if (Wd.photoMode) return;
 
     Wd.time += dt;
+    if (Wd.splitMsgT > 0) Wd.splitMsgT = Math.max(0, Wd.splitMsgT - dt);
     Wd.shake *= Math.pow(0.0014, dt);
     if (Wd.shake < 0.15) Wd.shake = 0;
     Wd.flash = Math.max(0, Wd.flash - dt * 2.8);
@@ -7196,6 +7202,7 @@ window.ROOK = window.ROOK || {};
     if (st && Wd.state === 'playing') {
       if (Wd.player && Wd.player.x > Wd.checkpointX + 750) {
         Wd.checkpointX = Math.floor(Wd.player.x / 750) * 750;
+        if (R.TimeAttackSplits) R.TimeAttackSplits.note(Wd.stageIdx, Wd.checkpointX, Wd.taTimer || (Wd.time - (Wd.stageStartT || 0)));
       }
       if (st.alarmHeist) {
         Wd.alarmTimer -= dt;
@@ -7820,6 +7827,7 @@ window.ROOK = window.ROOK || {};
       if (R.Audio.setTempoMult) R.Audio.setTempoMult(1.0);
       R.Audio.stopMusic();
       R.Audio.select();
+      if (R.SuspendRun) R.SuspendRun.save();
       Wd.state = 'title';
       Wd.titleIdle = 0;
       Wd.titleSlamT = 1.0;

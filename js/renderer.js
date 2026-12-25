@@ -1991,6 +1991,16 @@ window.ROOK = window.ROOK || {};
       ptext(fpsTxt, W - 12, H - 16, 1.1, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
     }
 
+    if (Wd.contracts && Wd.contracts.length) {
+      Wd.contracts.forEach((c, i) => {
+        const col = c.failed ? '#f87171' : c.done ? '#4ade80' : '#fde047';
+        ptextFit((c.done ? 'OK ' : c.failed ? 'X ' : '') + c.name, 318, 108 + i * 14, 200, 0.9, col);
+      });
+    }
+    if (Wd.splitMsgT > 0 && Wd.splitMsg) {
+      ptextFit(Wd.splitMsg, W / 2, 188, 360, 1.15, '#22d3ee', 'center');
+    }
+
     if (Wd.inputDisplay && R.InputDisplay) {
       rr(12, 430, 210, 96, 8);
       ctx.fillStyle = 'rgba(7,11,22,0.88)';
@@ -3320,6 +3330,7 @@ window.ROOK = window.ROOK || {};
       ptext('CAMPAIGN:  ' + (s.cleared ? 'CLEARED!' : 'IN PROG'), bx + 20, by + 84, 1.15, s.cleared ? '#4ade80' : '#f97316');
       ptext('ACHIEV:    ' + (s.ach || 0) + '/' + achTotal, bx + 20, by + 108, 1.15, '#fde047');
       ptext('SKILL PTS: ' + (s.sp || 0) + ' SP', bx + 20, by + 132, 1.15, '#38bdf8');
+      ptext('TOWER BEST: F' + (s.towerBest || 0), bx + 20, by + 150, 1.05, '#c084fc');
 
       rr(bx + 22, by + 166, 118, 36, 8);
       ctx.fillStyle = active ? '#16a34a' : '#0284c7';
@@ -3816,7 +3827,7 @@ window.ROOK = window.ROOK || {};
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     const foot = champ
       ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · L/R:CTA · W:SHOP · M:MOVES · P:PALETTE'
-      : 'LEFT/RIGHT: SELECT · ENTER: GO · C:CUSTOM RUN · W:SHOP · M:MOVES';
+      : ((R.SuspendRun && R.SuspendRun.load()) ? 'CONTINUE RUN [F] · ' : '') + 'C:CUSTOM RUN · W:SHOP · M:MOVES';
     ptextFit(foot, W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
   }
 
@@ -4463,8 +4474,9 @@ window.ROOK = window.ROOK || {};
     ctx.stroke();
 
     ptext('ROGUELIKE DINO TOWER · FLOOR ' + tw.floor + ' / ' + (tw.maxFloor || 10), W / 2, 32, 2.7, '#fde047', 'center');
+    const bestFloor = R.TowerBest ? R.TowerBest.load() : 0;
     const p = Wd.player;
-    ptextFit('HP: ' + Math.ceil(p ? p.hp : 100) + '/' + (p ? p.maxHp : 100) + '  ·  GOLD: ' + Wd.gold + 'G  ·  PICK YOUR NEXT ROOM', W / 2, 72, W - 100, 1.3, '#38bdf8', 'center');
+    ptextFit('HP: ' + Math.ceil(p ? p.hp : 100) + '/' + (p ? p.maxHp : 100) + '  ·  GOLD: ' + Wd.gold + 'G  ·  BEST F' + bestFloor + '  ·  PICK ROOM', W / 2, 72, W - 100, 1.3, '#38bdf8', 'center');
 
     // Floor Progress Bar (1..10)
     for (let f = 1; f <= 10; f++) {
