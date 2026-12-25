@@ -1,6 +1,8 @@
-# Controls & Move List — ROOK: DINO STREETS (v10.0.0 Uncollared Edition)
+# Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
 
 ## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
+
+- **Save Slots:** `E` exports a `ROOK10` save code; `I` imports a code. `Shift+B` downloads a portable JSON backup; `Shift+I` restores a pasted JSON backup. `ROOK8` and `ROOK9` save codes remain supported.
 
 | Action | Default Keys |
 |---|---|
@@ -26,7 +28,7 @@
 | Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
 | Story Scene Previous Panel / Archive | In story scenes: `←` / `Backspace` / `Q` previous panel · `Enter` next · `Esc` skip. World Map: `L` or `C` opens **Story Scene Archive** |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
-| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows Pan · Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
+| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows/Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
 | Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `C` (Custom Run) · `F` (Continue Run) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
@@ -84,5 +86,5 @@
 - **Left-Handed Controls:** Settings → `LEFT-HANDED` mirrors stick and buttons in one tap and still works with the layout editor.
 - **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
 - **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.
-- **Settings extras:** Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
+- **Settings extras:** adjustable Screen Shake intensity (OFF / 35% / 65% / 100%), Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
 - **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.
