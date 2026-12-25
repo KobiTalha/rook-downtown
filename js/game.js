@@ -278,7 +278,7 @@
     if (!R.SaveManager) return;
     let raw = '';
     try {
-      raw = window.prompt('Paste your ROOK8 save code (ROOK8-XXXX-...):') || '';
+      raw = window.prompt('Paste your ROOK9 save code (ROOK9-XXXX-...). ROOK8 codes still import:') || '';
     } catch (_) {}
     if (!raw.trim()) return;
     const res = R.SaveManager.importCode(raw.trim());
@@ -288,7 +288,7 @@
       Wd.leaderboard = R.Leaderboard.load();
       R.Audio.buy();
     } else {
-      Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && res.error) || 'INVALID CODE');
+      Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && (res.err || res.error)) || 'INVALID CODE');
       Wd.saveCodeMsgT = 4.0;
       R.Audio.hurt();
     }

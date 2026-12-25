@@ -3325,7 +3325,7 @@ window.ROOK = window.ROOK || {};
     if (Wd.saveCodeMsgT > 0 && Wd.saveCodeMsg) {
       ptext(Wd.saveCodeMsg, W / 2, 414, 1.3, '#4ade80', 'center');
     } else {
-      ptext('FORMAT: ROOK8-<CHECKSUM>-<DATA> · 100% OFFLINE PORTABLE', W / 2, 414, 1.1, '#94a3b8', 'center');
+      ptext('FORMAT: ROOK9-<CHECKSUM>-<DATA> · ROOK8 STILL IMPORTS', W / 2, 414, 1.1, '#94a3b8', 'center');
     }
 
     rr(W / 2 - 110, 444, 220, 40, 10);
