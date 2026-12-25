@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Bug Fixes
+- Stage route signs stay fully readable at the camera edge on every branching stage
+- Medal-unlocked banners no longer cover the pause menu hint
+- Failed save-code imports show the real reason, and save-slot labels say ROOK9 while ROOK8 codes still import
+- Gamepad LT is Action; AI Striker is LB+RB
+
+### Combat, Dojo, Runs, Mobile, Accessibility, Audio
+- Weapon swap drops the old weapon with remaining uses and infusion, with a short pickup lock
+- Held weapons can be thrown in mid-air
+- Garage Shop and Shop Van can repair held weapon uses for gold
+- New Lasso Trapper enemy roots from range after a visible wind-up
+- Dojo combo trials, boss practice including Omega Dino-Titan, dummy stand/block/attack, and input display
+- Custom Run Builder with local presets, stage contracts, Time Attack splits, Dino Tower best floor, and suspended run resume
+- Skill tree respec refunds spent points after confirmation
+- Touch taunt, left-handed controls, haptics toggle, and screen wake lock
+- Gamepad menus, 75% game speed, UI text scale, toggle block, and sound cue captions
+- Surface footsteps, positional combat audio, and Photo Mode zoom/pan
+- Dev-only all-stage smoke test in `tools/smoke-test.mjs`
+
+### Suspended Run Rules
+- Ironman cannot suspend or continue a run
+- Daily, Weekly, and Randomizer resumes keep the original seed and date
+- Time Attack records and splits only count at 100% speed with turbo off
+
 ## v9.1.0 — 2026-12-25 (Stability, Soft-Lock, UI Overlap & Story Hotfix)
 
 ### Critical Soft-Lock & Crash Fixes

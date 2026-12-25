@@ -54,15 +54,27 @@ python3 -m http.server 8000
 | Jump / Hero Double Jump / Tech Roll | `Space` or `K` (tap on knockdown = Tech Roll!) | `JUMP` button | `A` |
 | Dash / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` | `DASH` button | `RB` / Stick rim |
 | Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
-| Single-Player AI Striker Assist | `B` | `STRK` smart button | `RB + LB` / `Select` |
+| Single-Player AI Striker Assist | `B` | `STRK` smart button | `LB + RB` |
 | Stance Switch (Speed ↔ Power) | `V` | `STN` smart button | `L3` |
 | Action: Mount / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
+| Risky Taunt (+RAGE Boost) | `T` | `TNT` smart button | `Select` |
 | Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |
-| Risky Taunt (+RAGE Boost) | `T` | Desktop `T` | `Select` |
-| Title Shortcuts & Menus | `←`/`→` + `Enter` (`STORY` / `ARCADE` / `GARAGE SHOP`) · `W` Garage Shop · `P`/`Esc` Pause · `V` Mode Grid · `R` Run History · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | `Start` |
+| Title Shortcuts & Menus | `←`/`→` + `Enter` (`STORY` / `ARCADE` / `GARAGE SHOP`) · `C` Custom Run · `F` Continue Run · `W` Garage Shop · `P`/`Esc` Pause · `V` Mode Grid · `R` Run History · `G` Challenges · `K` Skills · `N` Profile · `L` Codex · `E` Saves · `H` Moves / Dojo Hitboxes · `O` Settings | `II` pill / Title buttons | D-Pad / Stick move · `A` confirm · `B` back · `Start` |
 
-Full Story Mode guide, combat move list, v9 mechanics, Titan Boss breakdown, and mobile layout editor details in [docs/CONTROLS.md](docs/CONTROLS.md).
+Full feature list, combat notes, and the all-stage smoke test are in [docs/CONTROLS.md](docs/CONTROLS.md).
+
+## Smoke Test
+
+The shipped game stays a zero-build static site. The all-stage check is a dev-only script and is not loaded by `index.html`:
+
+```bash
+python3 -m http.server 8000
+npm install --no-save puppeteer-core
+node tools/smoke-test.mjs
+```
+
+It loads all 14 stages, runs each briefly, and fails on console errors or freezes.
 
 ---
 

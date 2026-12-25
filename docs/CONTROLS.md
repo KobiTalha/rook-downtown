@@ -19,14 +19,14 @@
 | Action: Mount / Pull Weapon / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
 | Grab Escape | Mash `J` / `Space` / `←`/`→` when clinched by a Brute Grabber |
 | Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
-| Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` |
+| Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` or mobile `TNT` |
 | Skip First-Run Tutorial | `Backspace` |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
-| Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
+| Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · `4` Combo Trial · `5` Boss Practice · `6` Dummy Stand/Block/Attack · `7` Input Display · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
 | Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
-| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `S`/`Enter` (Save PNG) · `Esc` (Exit) |
-| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
+| Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows Pan · Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
+| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `C` (Custom Run) · `F` (Continue Run) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
 
@@ -74,7 +74,10 @@
 
 ## Mobile Landscape, Portrait & Gamepad
 
-- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
-- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below, zero overlap!).
+- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**, **`TNT`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
+- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK`/`TNT` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below).
+- **Left-Handed Controls:** Settings → `LEFT-HANDED` mirrors stick and buttons in one tap and still works with the layout editor.
 - **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
-- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute, `RT` Super, `Select` Striker/Taunt, `Start` Pause.
+- **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.
+- **Settings extras:** Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
+- **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.
