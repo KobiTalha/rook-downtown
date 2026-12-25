@@ -31,7 +31,7 @@ for (const file of modules) {
 }
 must((story.match(/id: 'ch[1-8]'/g)||[]).length >= 8, 'The eight original chapter definitions must remain.');
 const nodeBlock = story.split('const NODES = [')[1].split('];')[0];
-const missionCount = (nodeBlock.match(/\\{ id: 'ch/g)||[]).length;
+const missionCount = nodeBlock.split("{ id: 'ch").length - 1;
 must(missionCount===28, 'Expected the original 28 story missions, found '+missionCount+'.');
 must(v12Story.includes('garage_fate')&&v12Story.includes('train_fate')&&v12Story.includes('flood_fate')&&v12Story.includes('future_fate'), 'All four new persistent story choices must exist.');
 must(v12Story.includes('ch8_titan'), 'Final chapter cliffhanger must be present.');
