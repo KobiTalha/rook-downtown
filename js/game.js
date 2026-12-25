@@ -22,18 +22,24 @@
 
   // Touch capability detection + optional user override ('auto' | 'on' | 'off')
   let touchMode = R.store.get('rook_touch_mode', 'auto');
-  let detectedTouch =
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  // A touchscreen laptop reports maxTouchPoints>0 but is not a phone:
+  // auto-on requires a coarse primary pointer AND a narrow viewport.
+  // Manual TOUCH override ('on'/'off') always wins.
+  let detectedTouch = false;
+  function detectTouch() {
+    const vw = window.innerWidth || 960;
+    const vh = window.innerHeight || 540;
+    const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const narrow = (vw <= 600 && vh > vw) || (vh <= 500 && vw <= 940);
+    detectedTouch = coarse && narrow;
+    return detectedTouch;
+  }
+  detectTouch();
 
   function isTouchActive() {
     if (touchMode === 'on') return true;
     if (touchMode === 'off') return false;
-    const vw = window.innerWidth || 960;
-    const vh = window.innerHeight || 540;
-    const narrowMobile = (vw <= 600 && vh > vw) || (vh <= 500 && vw <= 940);
-    return detectedTouch || narrowMobile;
+    return detectTouch();
   }
 
   function applyTouchClass() {
@@ -121,8 +127,7 @@
   window.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.pointerType === 'touch' && !detectedTouch) {
-        detectedTouch = true;
+      if (e.pointerType === 'touch' && !detectedTouch && detectTouch()) {
         applyTouchClass();
         relayout();
       }
