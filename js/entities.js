@@ -3235,6 +3235,7 @@ window.ROOK = window.ROOK || {};
     for (let i = 0; i < Wd.pickups.length; i++) {
       const pk = Wd.pickups[i];
       if (pk.y > 18) continue;
+      if (pk.noPickupT > 0) continue;
       if (Math.abs(pk.x - p.x) < 56 && Math.abs(pk.z - p.z) < 36) {
         if (pk.kind === 'item') {
           const item = R.ITEMS[pk.id];
@@ -3256,7 +3257,35 @@ window.ROOK = window.ROOK || {};
           }
         } else if (pk.kind === 'weapon' && !p.mountedRaptor) {
           const wp = R.WEAPONS[pk.id];
-          p.weapon = { id: pk.id, uses: wp.uses, maxUses: wp.uses };
+          if (p.weapon) {
+            const old = p.weapon;
+            Wd.pickups.push({
+              kind: 'weapon',
+              id: old.id,
+              uses: old.uses,
+              maxUses: old.maxUses,
+              elem: old.elem || null,
+              elemName: old.elemName || null,
+              elemColor: old.elemColor || null,
+              x: p.x - p.facing * 36,
+              z: clamp(p.z + 10, Z_MIN + 10, Z_MAX - 10),
+              y: 18,
+              vy: 160,
+              vx: -p.facing * 70,
+              t: 0,
+              life: 24,
+              noPickupT: 0.55
+            });
+            popup(p.x, p.z - 128, 'DROPPED ' + (R.WEAPONS[old.id] ? R.WEAPONS[old.id].short : 'WPN'), '#94a3b8', 1.6);
+          }
+          p.weapon = {
+            id: pk.id,
+            uses: pk.uses != null ? pk.uses : wp.uses,
+            maxUses: pk.maxUses != null ? pk.maxUses : wp.uses,
+            elem: pk.elem || undefined,
+            elemName: pk.elemName || undefined,
+            elemColor: pk.elemColor || undefined
+          };
           p.weaponCombo = 0;
           popup(p.x, p.z - 105, wp.name + '!', '#38bdf8', 2.4);
           R.Audio.pickup();
@@ -5276,7 +5305,7 @@ window.ROOK = window.ROOK || {};
       if (e.def.canPickupWeapon && !e.heldWeapon && e.state === 'approach' && Wd.pickups.length > 0) {
         for (let i = 0; i < Wd.pickups.length; i++) {
           const pk = Wd.pickups[i];
-          if (pk.kind === 'weapon' && pk.y <= 14 && Math.abs(pk.x - e.x) < 42 && Math.abs(pk.z - e.z) < 28) {
+          if (pk.kind === 'weapon' && pk.y <= 14 && !(pk.noPickupT > 0) && Math.abs(pk.x - e.x) < 42 && Math.abs(pk.z - e.z) < 28) {
             e.heldWeapon = pk.id;
             Wd.pickups.splice(i, 1);
             R.Audio.pickup();
@@ -5938,6 +5967,7 @@ window.ROOK = window.ROOK || {};
     for (const pk of Wd.pickups) {
       pk.t += dt;
       pk.life -= dt;
+      if (pk.noPickupT > 0) pk.noPickupT = Math.max(0, pk.noPickupT - dt);
       if (pk.y > 0 || pk.vy !== 0) {
         pk.x += pk.vx * dt;
         pk.y += pk.vy * dt;
