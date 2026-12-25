@@ -2348,6 +2348,7 @@ window.ROOK = window.ROOK || {};
   function damageEnemy(e, dmg, knockX, knockUp, knockdown, hitX, hitY, opts) {
     const Wd = R.World;
     if (e.state === 'dead') return;
+    if (R.Audio.panAt) R.Audio.panAt(hitX != null ? hitX : e.x);
     const o = opts || {};
     const p = Wd.player;
     if (e.def && e.def.dummy && e.blocking && !o.heavy) {
@@ -2698,6 +2699,7 @@ window.ROOK = window.ROOK || {};
   function damagePlayer(dmg, knockDir, knockdown, attacker, elem) {
     const Wd = R.World;
     const p = Wd.player;
+    if (R.Audio.panAt) R.Audio.panAt(attacker && attacker.x != null ? attacker.x : (p ? p.x : 480));
     if (!p || p.invuln > 0 || p.state === 'special' || Wd.state !== 'playing') return;
 
     // #1 DEDICATED BLOCK + TIMED PARRY + GUARD-BREAK METER!
@@ -3809,6 +3811,7 @@ window.ROOK = window.ROOK || {};
         p.stateT = wp.fireCd || 0.24;
         p.comboStep = 1;
         p.hitDealt = true;
+        if (R.Audio.panAt) R.Audio.panAt(p.x);
         if (p.weapon.id === 'uzi') R.Audio.uzi();
         else R.Audio.gun();
         setShake(isWpnFinisher ? 7 : p.weapon.id === 'uzi' ? 2.5 : 5);
@@ -4822,8 +4825,9 @@ window.ROOK = window.ROOK || {};
           p.stepT = p.state === 'dash' ? 0.18 : 0.28;
           const stNow = R.STAGES[Wd.stageIdx] || {};
           const surface = stNow.theme === 'train' || stNow.theme === 'highway' ? 'metal' : stNow.theme === 'jungle' ? 'mud' : stNow.theme === 'volcano' ? 'sand' : 'street';
-          if (R.Audio.setPan && Wd.player) R.Audio.setPan(((p.x - Wd.camX) / W) * 2 - 1);
+          if (R.Audio.panAt) R.Audio.panAt(p.x);
           R.Audio.footstep(surface);
+          if (R.Audio.setPan) R.Audio.setPan(0);
         }
       }
 
@@ -5214,6 +5218,7 @@ window.ROOK = window.ROOK || {};
           e.facing = p.x >= e.x ? 1 : -1;
           e.sniperTargetY = p.z - 48;
           if (e.sniperAimT <= 0) {
+            if (R.Audio.panAt) R.Audio.panAt(e.x);
             R.Audio.gun();
             Wd.projectiles.push({
               from: 'enemy',
@@ -5298,6 +5303,7 @@ window.ROOK = window.ROOK || {};
           e.specialCd = 2.1;
           const dir = Math.cos(e.turretAngle) >= 0 ? 1 : -1;
           e.facing = dir;
+          if (R.Audio.panAt) R.Audio.panAt(e.x);
           R.Audio.gun();
           Wd.projectiles.push({
             from: 'enemy',
@@ -5755,12 +5761,14 @@ window.ROOK = window.ROOK || {};
             e.vx = e.facing * e.def.speed * 2.15 * speedMult;
             if (e.def.dino || e.mutated) {
               e.vy = 320;
+              if (R.Audio.panAt) R.Audio.panAt(e.x);
               R.Audio.roar();
             } else {
               R.Audio.dash();
             }
           } else if (e.def.ranged) {
             e.stateT = 0.42;
+            if (R.Audio.panAt) R.Audio.panAt(e.x);
             if (e.def.spit) R.Audio.roar();
             else R.Audio.gun();
             Wd.projectiles.push({
@@ -5931,6 +5939,7 @@ window.ROOK = window.ROOK || {};
 
     if (input.attackPressed && c.fireCd <= 0) {
       c.fireCd = 0.2;
+      if (R.Audio.panAt) R.Audio.panAt(c.x);
       R.Audio.gun();
       Wd.projectiles.push({
         from: 'player',
@@ -7197,7 +7206,7 @@ window.ROOK = window.ROOK || {};
     Wd.time += dt;
     if (Wd.splitMsgT > 0) Wd.splitMsgT = Math.max(0, Wd.splitMsgT - dt);
     if (Wd.soundCaptionT > 0) Wd.soundCaptionT = Math.max(0, Wd.soundCaptionT - dt);
-    if (R.Audio.setPan && Wd.player) R.Audio.setPan(((Wd.player.x - Wd.camX) / W) * 2 - 1);
+    if (R.Audio.setPan) R.Audio.setPan(0);
     Wd.shake *= Math.pow(0.0014, dt);
     if (Wd.shake < 0.15) Wd.shake = 0;
     Wd.flash = Math.max(0, Wd.flash - dt * 2.8);

@@ -572,17 +572,22 @@ window.ROOK = window.ROOK || {};
   const now = () => (ac ? ac.currentTime : 0);
 
   let currentPan = 0;
-  let panNode = null;
   function sfxDest(pan) {
     if (!ac || pan == null || !ac.createStereoPanner) return sfxGain;
     try {
-      if (!panNode) panNode = ac.createStereoPanner();
-      panNode.pan.setValueAtTime(R.clamp(pan, -1, 1), ac.currentTime);
-      panNode.connect(sfxGain);
-      return panNode;
+      // One panner per sound so a later pan change cannot drag a sound already playing.
+      const node = ac.createStereoPanner();
+      node.pan.setValueAtTime(R.clamp(pan, -1, 1), ac.currentTime);
+      node.connect(sfxGain);
+      return node;
     } catch (_) {
       return sfxGain;
     }
+  }
+  function panFromX(x) {
+    const camX = R.World ? R.World.camX || 0 : 0;
+    const w = R.W || 960;
+    return R.clamp(((Number(x) - camX) / w) * 2 - 1, -1, 1);
   }
 
   function caption(label) {
@@ -597,6 +602,10 @@ window.ROOK = window.ROOK || {};
     playMusic,
     setPan(pan) {
       currentPan = pan == null ? 0 : pan;
+    },
+    panAt(x) {
+      currentPan = panFromX(x);
+      return currentPan;
     },
     caption,
     stopMusic,
