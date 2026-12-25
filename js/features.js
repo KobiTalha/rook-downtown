@@ -208,16 +208,12 @@ window.ROOK = window.ROOK || {};
       Wd.turbo15x = !!this.draft.turbo;
       Wd.hyperTurbo = !!this.draft.turbo;
       Wd.stageRemixIdx = this.draft.remix || 0;
-      Wd.customRunActive = true;
-      Wd.customQueue = stages.slice();
-      Wd.customBossesOnly = !!this.draft.bossesOnly || picked.length > 0;
-      Wd.customBosses = picked.slice();
       if (R.Engine && R.Engine.startNewGame) R.Engine.startNewGame(Wd.heroIdx || 0, stages[0]);
       Wd.customRunActive = true;
       Wd.customQueue = stages.slice();
       Wd.customBossesOnly = !!this.draft.bossesOnly || picked.length > 0;
       Wd.customBosses = picked.slice();
-      if (R.Engine.loadStage) R.Engine.loadStage(stages[0]);
+      if (R.Engine && R.Engine.loadStage) R.Engine.loadStage(stages[0]);
       return true;
     },
     nextStage() {
