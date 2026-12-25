@@ -8001,6 +8001,9 @@ window.ROOK = window.ROOK || {};
       if (Array.isArray(snap.props)) {
         Wd.props = snap.props.map((pr) => Object.assign({}, pr));
       }
+      if (Array.isArray(snap.mounts)) {
+        Wd.mounts = snap.mounts.map((m) => ({ x: m.x, z: m.z, kind: m.kind || 'raptor', tooFarT: m.tooFarT || 0 }));
+      }
       if (snap.bossActive != null) Wd.bossActive = !!snap.bossActive && !!Wd.bossRef;
     },
     mashClashQte() {

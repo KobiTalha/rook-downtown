@@ -408,6 +408,8 @@ window.ROOK = window.ROOK || {};
         stylePts: Wd.stylePts || 0,
         shopVan: Wd.shopVan ? JSON.parse(JSON.stringify(Wd.shopVan)) : null,
         weather: Wd.weather || null,
+        mounts: (Wd.mounts || []).map((m) => ({ x: m.x, z: m.z, kind: m.kind || 'raptor', tooFarT: m.tooFarT || 0 })),
+        lockMaxX: Wd.lockMaxX || 0,
         enemies: (Wd.enemies || []).filter((e) => e && e.hp > 0 && e.state !== 'dead').map((e) => ({
           type: e.type || (e.def && (e.def.id || e.def.type)) || 'punk',
           x: e.x,
@@ -509,6 +511,14 @@ window.ROOK = window.ROOK || {};
       }
       if (R.Engine.restoreSuspendCombat && (waveMode || mode === 'tower' || rushMode)) {
         R.Engine.restoreSuspendCombat(snap);
+      } else if (R.Engine.restoreSuspendCombat && snap.runState !== 'storyMap' && snap.runState !== 'towerMap') {
+        // Stage loads rebuild props and mounts. Put the saved ground state back without
+        // replacing the fight: unfinished zones spawn again on the next tick.
+        R.Engine.restoreSuspendCombat({
+          pickups: snap.pickups,
+          props: snap.props,
+          mounts: snap.mounts
+        });
       }
       Wd.resumingRun = false;
       Wd.score = snap.score || 0;
@@ -556,6 +566,8 @@ window.ROOK = window.ROOK || {};
       if (snap.bountyTimer != null) Wd.bountyTimer = snap.bountyTimer;
       if (snap.weather !== undefined) Wd.weather = snap.weather;
       if (snap.shopVan !== undefined) Wd.shopVan = snap.shopVan;
+      if (Array.isArray(snap.mounts)) Wd.mounts = snap.mounts.map((m) => ({ x: m.x, z: m.z, kind: m.kind || 'raptor', tooFarT: m.tooFarT || 0 }));
+      if (snap.lockMaxX) Wd.lockMaxX = snap.lockMaxX;
       if (Array.isArray(snap.rookFound) && Wd.rookLetters) {
         Wd.rookLetters.forEach((rl, i) => { rl.found = !!snap.rookFound[i]; });
         Wd.rookFoundCount = snap.rookFoundCount || Wd.rookLetters.filter((rl) => rl.found).length;
