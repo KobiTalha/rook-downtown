@@ -37,6 +37,15 @@
         ctx.fillStyle='rgba(8,12,28,.055)';ctx.fillRect(0,0,W,H);
       }
     }
+    if(world.state==='playing'&&world.player&&V.combat){
+      const m=V.combat.momentum||0,x=W/2-118,y=H-22;
+      ctx.fillStyle='rgba(3,7,18,.78)';ctx.fillRect(x-8,y-14,252,22);
+      ctx.fillStyle='rgba(148,163,184,.28)';ctx.fillRect(x,y,220,5);
+      const grad=ctx.createLinearGradient(x,y,x+220,y);grad.addColorStop(0,'#38bdf8');grad.addColorStop(1,'#facc15');
+      ctx.fillStyle=grad;ctx.fillRect(x,y,220*m/100,5);
+      ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#e2e8f0';ctx.fillText('MOMENTUM '+Math.round(m)+'%',x,y-3);
+      if(V.combat.executionReady){ctx.textAlign='center';ctx.font='bold 13px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,82);}
+    }
     if(world.state==='victory'||world.state==='gameover'){
       const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
       const count=q==='high'?28:12;
