@@ -810,6 +810,17 @@
           const sk = R.SKILL_DEFS[Wd.skillSel || 0];
           if (sk && R.SkillTree.upgrade(hero.id, sk.id)) R.Audio.buy();
           else R.Audio.hurt();
+        } else if (e.code === 'KeyR') {
+          const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+          if (!Wd.skillRespecConfirm) {
+            Wd.skillRespecConfirm = true;
+            R.Audio.select();
+          } else {
+            const refund = R.SkillTree.respec(hero.id);
+            Wd.skillRespecConfirm = false;
+            R.Audio.buy();
+            Wd.shopMsg = 'REFUNDED ' + refund + ' SP';
+          }
         }
         return;
       }
@@ -1720,8 +1731,20 @@
 
     // #28 Skill Tree clicks
     if (Wd.state === 'skills') {
-      if (cy >= 440 && cy <= 492 && cx >= W / 2 - 110 && cx <= W / 2 + 110) {
+      if (cy >= 440 && cy <= 492 && cx >= 78 && cx <= 270) {
         haptic(10);
+        const hero = R.HEROES[Wd.heroIdx] || R.HEROES[0];
+        if (!Wd.skillRespecConfirm) Wd.skillRespecConfirm = true;
+        else {
+          R.SkillTree.respec(hero.id);
+          Wd.skillRespecConfirm = false;
+          R.Audio.buy();
+        }
+        return;
+      }
+      if (cy >= 440 && cy <= 492 && cx >= W / 2 + 40 && cx <= W / 2 + 232) {
+        haptic(10);
+        Wd.skillRespecConfirm = false;
         closeSubModal();
         return;
       }

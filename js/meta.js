@@ -59,6 +59,23 @@ window.ROOK = window.ROOK || {};
       this.save(d);
       return true;
     },
+    spentPoints(heroId) {
+      const lv = this.getHeroLevels(heroId);
+      let spent = 0;
+      R.SKILL_DEFS.forEach((def) => {
+        const n = lv[def.id] || 0;
+        for (let i = 0; i < n; i++) spent += def.cost[i] || 1;
+      });
+      return spent;
+    },
+    respec(heroId) {
+      const d = this.load();
+      const refund = this.spentPoints(heroId);
+      d.sp = (d.sp || 0) + refund;
+      d.heroes[heroId] = { vitality: 0, power: 0, rage: 0, guard: 0 };
+      this.save(d);
+      return refund;
+    },
     getBonuses(heroId) {
       const lv = this.getHeroLevels(heroId);
       return {

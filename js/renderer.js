@@ -2789,13 +2789,21 @@ window.ROOK = window.ROOK || {};
       ptext(maxed ? 'MAXED' : 'UPGRADE (' + cost + 'SP)', bx + 96, by + 201, 1.25, '#ffffff', 'center', false);
     });
 
-    rr(W / 2 - 96, 444, 192, 40, 10);
+    rr(78, 444, 192, 40, 10);
+    ctx.fillStyle = Wd.skillRespecConfirm ? '#991b1b' : '#7c2d12';
+    ctx.fill();
+    ctx.strokeStyle = '#fdba74';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptext(Wd.skillRespecConfirm ? 'CONFIRM RESET' : 'RESPEC HERO', 174, 457, 1.35, '#ffffff', 'center', false);
+
+    rr(W / 2 + 40, 444, 192, 40, 10);
     ctx.fillStyle = '#0284c7';
     ctx.fill();
     ctx.strokeStyle = '#7dd3fc';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ptext('BACK', W / 2, 457, 2.0, '#ffffff', 'center', false);
+    ptext('BACK', W / 2 + 136, 457, 2.0, '#ffffff', 'center', false);
   }
 
   // #29 CHARM / LOADOUT SCREEN (Equip 2 of 8 Perks before a Run!)
