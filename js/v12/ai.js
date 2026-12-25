@@ -1,0 +1,21 @@
+'use strict';
+/* V12 enemy director: adaptive pressure and squad morale; deterministic and bounded. */
+(function(R){
+  const V=R.V12;if(!V)return;
+  V.ai={pressure:0,morale:100,commanderAura:0};
+  const old=R.Engine&&R.Engine.updateWorld;
+  if(typeof old==='function') R.Engine.updateWorld=function(dt,input){
+    const W=R.World,p=W&&W.player;
+    if(W&&p){
+      const enemies=W.enemies||[],alive=enemies.filter(e=>e&&e.state!=='dead'&&e.hp>0);
+      const health=(p.hp||0)/Math.max(1,p.maxHp||1),combo=W.combo||0;
+      V.ai.pressure=V.clamp((1-health)*.42+Math.min(1,combo/30)*.28+Math.min(1,alive.length/8)*.3,0,1);
+      const commander=alive.some(e=>e.def&&(e.def.commander||e.def.boss));
+      V.ai.commanderAura=commander?1:0;
+      V.ai.morale=V.clamp(100-(W.kos||0)*1.2+(commander?18:0),10,100);
+      W.v12EnemyPressure=V.ai.pressure;
+      W.v12SquadMorale=V.ai.morale;
+    }
+    return old.call(this,dt,input);
+  };
+})(window.ROOK);
