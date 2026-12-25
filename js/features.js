@@ -114,4 +114,89 @@ window.ROOK = window.ROOK || {};
       }
     }
   };
+
+  function loadJson(key, fallback) {
+    try {
+      const raw = R.store.get(key, null);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  R.CustomRun = {
+    draft: {
+      stages: [0, 1, 2],
+      bossesOnly: false,
+      turbo: false,
+      ngPlus: false,
+      remix: 0,
+      diffIdx: 1,
+      sel: 0
+    },
+    loadPresets() {
+      const arr = loadJson('rook_v9_custom_runs', []);
+      return Array.isArray(arr) ? arr : [];
+    },
+    savePreset(name) {
+      const presets = this.loadPresets();
+      presets.unshift({
+        name: String(name || 'PRESET').slice(0, 16),
+        stages: this.draft.stages.slice(),
+        bossesOnly: !!this.draft.bossesOnly,
+        turbo: !!this.draft.turbo,
+        ngPlus: !!this.draft.ngPlus,
+        remix: this.draft.remix || 0,
+        diffIdx: this.draft.diffIdx || 1
+      });
+      R.store.set('rook_v9_custom_runs', JSON.stringify(presets.slice(0, 6)));
+    },
+    applyPreset(idx) {
+      const p = this.loadPresets()[idx];
+      if (!p) return;
+      this.draft.stages = (p.stages || [0]).slice();
+      this.draft.bossesOnly = !!p.bossesOnly;
+      this.draft.turbo = !!p.turbo;
+      this.draft.ngPlus = !!p.ngPlus;
+      this.draft.remix = p.remix || 0;
+      this.draft.diffIdx = p.diffIdx || 1;
+    },
+    open() {
+      R.World.state = 'customRun';
+      R.World.customSel = 0;
+      if (R.Audio.select) R.Audio.select();
+    },
+    start() {
+      const Wd = R.World;
+      const stages = (this.draft.stages || []).filter((i) => i >= 0 && i < R.STAGES.length);
+      if (!stages.length) return false;
+      const aIdx = R.MODES.findIndex((m) => m.id === 'arcade');
+      if (aIdx >= 0) Wd.modeIdx = aIdx;
+      Wd.diffIdx = this.draft.diffIdx || 1;
+      Wd.ngPlus = !!this.draft.ngPlus;
+      Wd.turbo15x = !!this.draft.turbo;
+      Wd.hyperTurbo = !!this.draft.turbo;
+      Wd.stageRemixIdx = this.draft.remix || 0;
+      Wd.customRunActive = true;
+      Wd.customQueue = stages.slice();
+      Wd.customBossesOnly = !!this.draft.bossesOnly;
+      if (R.Engine && R.Engine.startNewGame) R.Engine.startNewGame(Wd.heroIdx || 0, stages[0]);
+      Wd.customRunActive = true;
+      Wd.customQueue = stages.slice();
+      return true;
+    },
+    nextStage() {
+      const Wd = R.World;
+      if (!Wd.customRunActive || !Wd.customQueue) return false;
+      const cur = Wd.customQueue.indexOf(Wd.stageIdx);
+      const next = cur >= 0 ? Wd.customQueue[cur + 1] : Wd.customQueue[0];
+      if (next == null) {
+        Wd.customRunActive = false;
+        return false;
+      }
+      if (R.Engine && R.Engine.loadStage) R.Engine.loadStage(next);
+      return true;
+    }
+  };
 })(window.ROOK);

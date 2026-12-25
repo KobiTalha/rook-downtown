@@ -702,6 +702,32 @@
       return;
     }
 
+    if (Wd.state === 'customRun' && R.CustomRun) {
+      const draft = R.CustomRun.draft;
+      if (e.code === 'Escape') { Wd.state = 'title'; R.Audio.select(); return; }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { Wd.customSel = ((Wd.customSel || 0) + 13) % 14; R.Audio.select(); return; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') { Wd.customSel = ((Wd.customSel || 0) + 1) % 14; R.Audio.select(); return; }
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') { Wd.customSel = ((Wd.customSel || 0) + 7) % 14; R.Audio.select(); return; }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') { R.CustomRun.savePreset('RUN ' + (R.CustomRun.loadPresets().length + 1)); R.Audio.buy(); return; }
+      if (e.code === 'KeyL') { R.CustomRun.applyPreset(0); R.Audio.confirm(); return; }
+      if (e.code === 'Digit1') { draft.bossesOnly = !draft.bossesOnly; R.Audio.select(); return; }
+      if (e.code === 'Digit2') { draft.turbo = !draft.turbo; R.Audio.select(); return; }
+      if (e.code === 'Digit3') { draft.ngPlus = !draft.ngPlus; R.Audio.select(); return; }
+      if (e.code === 'Digit4') { draft.remix = ((draft.remix || 0) + 1) % 3; R.Audio.select(); return; }
+      if (e.code === 'Digit5') { draft.diffIdx = ((draft.diffIdx || 1) + 1) % 3; R.Audio.select(); return; }
+      if (e.code === 'Enter' || e.code === 'Space') {
+        const i = Wd.customSel || 0;
+        const idx = draft.stages.indexOf(i);
+        if (idx >= 0) draft.stages.splice(idx, 1);
+        else draft.stages.push(i);
+        draft.stages.sort((a, b) => a - b);
+        R.Audio.select();
+        return;
+      }
+      if (e.code === 'KeyG') { R.CustomRun.start(); return; }
+      return;
+    }
+
     if (isSubModal(Wd.state)) {
       if (e.code === 'Escape' || e.code === 'Backspace' || e.code === 'KeyP') {
         closeSubModal();
@@ -1110,6 +1136,7 @@
       if (e.code === 'KeyN') { openSubModal('profile'); R.Audio.confirm(); return; }
       if (e.code === 'KeyE') { openSubModal('saveSlots'); R.Audio.confirm(); return; }
       if (e.code === 'KeyR') { openSubModal('runHistory'); R.Audio.confirm(); return; }
+      if (e.code === 'KeyC' && R.CustomRun) { R.CustomRun.open(); return; }
       if (e.code === 'KeyY') {
         const sIdx = R.MODES.findIndex((m) => m.id === 'story');
         if (sIdx >= 0) Wd.modeIdx = sIdx;
@@ -1459,8 +1486,48 @@
           }
         }
       }
+      if (cy >= 490 && cy <= 530 && R.CustomRun) {
+        haptic(10);
+        R.CustomRun.open();
+        return;
+      }
       haptic(10);
       confirmScreenAction();
+      return;
+    }
+
+    if (Wd.state === 'customRun' && R.CustomRun) {
+      const draft = R.CustomRun.draft;
+      R.STAGES.forEach((st, i) => {
+        const col = i % 7;
+        const row = Math.floor(i / 7);
+        const x = 48 + col * 126;
+        const y = 84 + row * 52;
+        if (cx >= x && cx <= x + 118 && cy >= y && cy <= y + 44) {
+          Wd.customSel = i;
+          const idx = draft.stages.indexOf(i);
+          if (idx >= 0) draft.stages.splice(idx, 1);
+          else draft.stages.push(i);
+          draft.stages.sort((a, b) => a - b);
+          R.Audio.select();
+        }
+      });
+      if (cy >= 200 && cy <= 236) {
+        const mi = Math.floor((cx - 48) / 176);
+        if (mi === 0) draft.bossesOnly = !draft.bossesOnly;
+        if (mi === 1) draft.turbo = !draft.turbo;
+        if (mi === 2) draft.ngPlus = !draft.ngPlus;
+        if (mi === 3) draft.remix = ((draft.remix || 0) + 1) % 3;
+        if (mi === 4) draft.diffIdx = ((draft.diffIdx || 1) + 1) % 3;
+        R.Audio.select();
+      }
+      if (cy >= 470 && cy <= 510) {
+        if (cx >= 70 && cx <= 270) R.CustomRun.savePreset('RUN ' + (R.CustomRun.loadPresets().length + 1));
+        else if (cx >= 290 && cx <= 490) R.CustomRun.applyPreset(0);
+        else if (cx >= 510 && cx <= 710) R.CustomRun.start();
+        else if (cx >= 730 && cx <= 930) Wd.state = 'title';
+        R.Audio.confirm();
+      }
       return;
     }
 

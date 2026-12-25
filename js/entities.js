@@ -1305,6 +1305,11 @@ window.ROOK = window.ROOK || {};
       })
     }));
 
+    if (Wd.customRunActive && Wd.customBossesOnly && st.mode === 'brawler') {
+      const bossZones = Wd.stageZones.filter((z) => z.boss || z.midBoss);
+      if (bossZones.length) Wd.stageZones = bossZones;
+    }
+
     // #14 Nemesis Bounty Ambush: if a promoted Nemesis exists, inject them into Zone 1!
     if (st.mode === 'brawler' && R.Nemesis && Wd.stageZones.length >= 2) {
       const nem = R.Nemesis.load();
@@ -6997,6 +7002,12 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
+    if (Wd.customRunActive && R.CustomRun) {
+      Wd.state = 'stageClear';
+      Wd.stageClearTimer = 2.4;
+      return;
+    }
+
     const lastStage = R.STAGES.length - 1;
     if (Wd.stageIdx >= lastStage) {
       if (Wd.ironmanActive) unlockMedal('ironman_clear');
@@ -7455,6 +7466,10 @@ window.ROOK = window.ROOK || {};
     if (Wd.state === 'stageClear') {
       Wd.stageClearTimer -= dt;
       if (Wd.stageClearTimer <= 0) {
+        if (Wd.customRunActive && R.CustomRun) {
+          if (!R.CustomRun.nextStage()) enterEndFlow('victory');
+          return;
+        }
         if ((getMode().id === 'arcade' || getMode().id === 'randomizer') && Wd.stageIdx < R.STAGES.length - 1) {
           Wd.state = 'shop';
           Wd.shopSel = 0;

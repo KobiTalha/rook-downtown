@@ -3816,7 +3816,7 @@ window.ROOK = window.ROOK || {};
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     const foot = champ
       ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · L/R:CTA · W:SHOP · M:MOVES · P:PALETTE'
-      : 'LEFT/RIGHT: SELECT · ENTER: GO · W:SHOP · M:MOVES · P:PALETTE';
+      : 'LEFT/RIGHT: SELECT · ENTER: GO · C:CUSTOM RUN · W:SHOP · M:MOVES';
     ptextFit(foot, W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
   }
 
@@ -4393,6 +4393,63 @@ window.ROOK = window.ROOK || {};
     ptext('SKIP [ESC]', 610, 448, 1.65, '#ffffff', 'center', false);
   }
 
+  function drawCustomRun() {
+    const Wd = R.World;
+    const draft = (R.CustomRun && R.CustomRun.draft) || { stages: [], sel: 0 };
+    rect(0, 0, W, H, '#070b16');
+    rr(28, 16, W - 56, H - 32, 16);
+    ctx.fillStyle = 'rgba(15,23,42,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = '#f472b6';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ptext('CUSTOM RUN BUILDER', W / 2, 28, 2.6, '#fde047', 'center');
+    ptextFit('TOGGLE STAGES · BOSSES · MODIFIERS · SAVE PRESET · START', W / 2, 58, W - 80, 1.15, '#94a3b8', 'center');
+    R.STAGES.forEach((st, i) => {
+      const col = i % 7;
+      const row = Math.floor(i / 7);
+      const x = 48 + col * 126;
+      const y = 84 + row * 52;
+      const on = draft.stages.indexOf(i) >= 0;
+      const sel = (Wd.customSel || 0) === i;
+      rr(x, y, 118, 44, 8);
+      ctx.fillStyle = on ? 'rgba(30,58,138,0.92)' : 'rgba(30,41,59,0.8)';
+      ctx.fill();
+      ctx.strokeStyle = sel ? '#fde047' : on ? '#38bdf8' : '#475569';
+      ctx.lineWidth = sel ? 2.4 : 1.4;
+      ctx.stroke();
+      ptextFit(st.code || ('ST ' + (i + 1)), x + 59, y + 8, 108, 1.05, on ? '#fde047' : '#cbd5e1', 'center');
+      ptextFit(st.title || '', x + 59, y + 24, 108, 0.85, '#94a3b8', 'center');
+    });
+    const mods = [
+      ['BOSSES ONLY', draft.bossesOnly ? 'ON' : 'OFF'],
+      ['TURBO 1.5X', draft.turbo ? 'ON' : 'OFF'],
+      ['NG+ REMIX', draft.ngPlus ? 'ON' : 'OFF'],
+      ['STAGE REMIX', String(draft.remix || 0)],
+      ['DIFFICULTY', String(draft.diffIdx || 1)]
+    ];
+    mods.forEach((m, i) => {
+      const x = 48 + i * 176;
+      rr(x, 200, 168, 36, 8);
+      ctx.fillStyle = 'rgba(30,41,59,0.88)';
+      ctx.fill();
+      ctx.strokeStyle = '#f472b6';
+      ctx.stroke();
+      ptextFit(m[0] + ' ' + m[1], x + 84, 210, 156, 1.0, '#f9a8d4', 'center');
+    });
+    const presets = R.CustomRun ? R.CustomRun.loadPresets() : [];
+    ptextFit('PRESETS: ' + (presets.map((p) => p.name).join(' · ') || 'NONE SAVED'), W / 2, 252, W - 90, 1.1, '#67e8f9', 'center');
+    const actions = ['SAVE PRESET', 'LOAD PRESET', 'START RUN', 'BACK'];
+    actions.forEach((label, i) => {
+      const x = 70 + i * 220;
+      rr(x, 470, 200, 40, 8);
+      ctx.fillStyle = i === 2 ? '#166534' : '#1e3a8a';
+      ctx.fill();
+      ptext(label, x + 100, 482, 1.25, '#ffffff', 'center');
+    });
+    ptextFit('ARROWS MOVE · ENTER TOGGLE/CONFIRM · S SAVE · L LOAD · ESC BACK', W / 2, 430, W - 80, 1.05, '#94a3b8', 'center');
+  }
+
   // #18 ROGUELIKE DINO TOWER — 10-Floor Branching Room Picker!
   function drawTowerMap() {
     const Wd = R.World;
@@ -4621,6 +4678,8 @@ window.ROOK = window.ROOK || {};
       drawStats();
     } else if (Wd.state === 'settings') {
       drawSettings();
+    } else if (Wd.state === 'customRun') {
+      drawCustomRun();
     } else {
       const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
       const camX = st.mode === 'cadillac' || st.mode === 'raptorChase' ? 0 : Wd.camX;
