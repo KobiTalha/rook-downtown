@@ -3161,10 +3161,10 @@
           blockHeld = !!R.World.blockToggle;
         } else if (btn(g('block', 4))) blockHeld = true;
         if (just(g('dash', 5))) dashPressed = true;
-        if (just(g('lift', 6))) liftPressed = true;
+        if (just(g('lift', 6)) || just(g('action', 12))) liftPressed = true;
         if (just(g('rage', 7))) ragePressed = true;
         if (just(g('taunt', 8))) tauntPressed = true;
-        if ((btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
+        if (just(g('striker', 13)) || (btn(4) && just(5)) || (btn(5) && just(4))) strikerPressed = true;
         if (just(g('stance', 10))) stancePressed = true;
         if (just(g('lockSwitch', 11))) lockSwitchPressed = true;
         if (just(g('pause', 9))) togglePause();
