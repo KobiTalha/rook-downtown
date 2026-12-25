@@ -788,12 +788,32 @@
       if (e.code === 'ArrowRight' || e.code === 'KeyD') { Wd.customSel = ((Wd.customSel || 0) + 1) % 14; R.Audio.select(); return; }
       if (e.code === 'ArrowUp' || e.code === 'KeyW') { Wd.customSel = ((Wd.customSel || 0) + 7) % 14; R.Audio.select(); return; }
       if (e.code === 'ArrowDown' || e.code === 'KeyS') { R.CustomRun.savePreset('RUN ' + (R.CustomRun.loadPresets().length + 1)); R.Audio.buy(); return; }
-      if (e.code === 'KeyL') { R.CustomRun.applyPreset(0); R.Audio.confirm(); return; }
+      if (e.code === 'KeyL') {
+        const presets = R.CustomRun.loadPresets();
+        if (presets.length) {
+          draft.presetIdx = ((draft.presetIdx || 0) + 1) % presets.length;
+          R.CustomRun.applyPreset(draft.presetIdx);
+        }
+        R.Audio.confirm();
+        return;
+      }
+      if (e.code === 'KeyB') {
+        const bosses = (R.DojoTools && R.DojoTools.bosses) || [];
+        if (bosses.length) {
+          const cur = bosses[(Wd.customBossSel || 0) % bosses.length];
+          const idx = draft.bosses.indexOf(cur.type);
+          if (idx >= 0) draft.bosses.splice(idx, 1);
+          else draft.bosses.push(cur.type);
+          Wd.customBossSel = ((Wd.customBossSel || 0) + 1) % bosses.length;
+        }
+        R.Audio.select();
+        return;
+      }
       if (e.code === 'Digit1') { draft.bossesOnly = !draft.bossesOnly; R.Audio.select(); return; }
       if (e.code === 'Digit2') { draft.turbo = !draft.turbo; R.Audio.select(); return; }
       if (e.code === 'Digit3') { draft.ngPlus = !draft.ngPlus; R.Audio.select(); return; }
       if (e.code === 'Digit4') { draft.remix = ((draft.remix || 0) + 1) % 3; R.Audio.select(); return; }
-      if (e.code === 'Digit5') { draft.diffIdx = ((draft.diffIdx || 1) + 1) % 3; R.Audio.select(); return; }
+      if (e.code === 'Digit5') { draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3); R.Audio.select(); return; }
       if (e.code === 'Enter' || e.code === 'Space') {
         const i = Wd.customSel || 0;
         const idx = draft.stages.indexOf(i);
@@ -1754,12 +1774,36 @@
         if (mi === 1) draft.turbo = !draft.turbo;
         if (mi === 2) draft.ngPlus = !draft.ngPlus;
         if (mi === 3) draft.remix = ((draft.remix || 0) + 1) % 3;
-        if (mi === 4) draft.diffIdx = ((draft.diffIdx || 1) + 1) % 3;
+        if (mi === 4) draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3);
+        R.Audio.select();
+      }
+      const bossList = (R.DojoTools && R.DojoTools.bosses) || [];
+      bossList.forEach((b, i) => {
+        const col = i % 6;
+        const row = Math.floor(i / 6);
+        const x = 48 + col * 148;
+        const y = 248 + row * 36;
+        if (cx >= x && cx <= x + 140 && cy >= y && cy <= y + 30) {
+          const idx = draft.bosses.indexOf(b.type);
+          if (idx >= 0) draft.bosses.splice(idx, 1);
+          else draft.bosses.push(b.type);
+          R.Audio.select();
+        }
+      });
+      if (cy >= 316 && cy <= 348) {
+        const presets = R.CustomRun.loadPresets();
+        if (presets.length) {
+          draft.presetIdx = ((draft.presetIdx || 0) + 1) % presets.length;
+          R.CustomRun.applyPreset(draft.presetIdx);
+        }
         R.Audio.select();
       }
       if (cy >= 470 && cy <= 510) {
         if (cx >= 70 && cx <= 270) R.CustomRun.savePreset('RUN ' + (R.CustomRun.loadPresets().length + 1));
-        else if (cx >= 290 && cx <= 490) R.CustomRun.applyPreset(0);
+        else if (cx >= 290 && cx <= 490) {
+          const presets = R.CustomRun.loadPresets();
+          if (presets.length) R.CustomRun.applyPreset(draft.presetIdx || 0);
+        }
         else if (cx >= 510 && cx <= 710) R.CustomRun.start();
         else if (cx >= 730 && cx <= 930) Wd.state = 'title';
         R.Audio.confirm();

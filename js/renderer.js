@@ -4601,7 +4601,7 @@ window.ROOK = window.ROOK || {};
       ['TURBO 1.5X', draft.turbo ? 'ON' : 'OFF'],
       ['NG+ REMIX', draft.ngPlus ? 'ON' : 'OFF'],
       ['STAGE REMIX', String(draft.remix || 0)],
-      ['DIFFICULTY', String(draft.diffIdx || 1)]
+      ['DIFFICULTY', String(draft.diffIdx == null ? 1 : draft.diffIdx)]
     ];
     mods.forEach((m, i) => {
       const x = 48 + i * 176;
@@ -4612,8 +4612,23 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
       ptextFit(m[0] + ' ' + m[1], x + 84, 210, 156, 1.0, '#f9a8d4', 'center');
     });
+    const bossList = (R.DojoTools && R.DojoTools.bosses) || [];
+    bossList.forEach((b, i) => {
+      const col = i % 6;
+      const row = Math.floor(i / 6);
+      const x = 48 + col * 148;
+      const y = 248 + row * 36;
+      const on = (draft.bosses || []).indexOf(b.type) >= 0;
+      rr(x, y, 140, 30, 6);
+      ctx.fillStyle = on ? 'rgba(127,29,29,0.92)' : 'rgba(30,41,59,0.8)';
+      ctx.fill();
+      ctx.strokeStyle = on ? '#f87171' : '#475569';
+      ctx.stroke();
+      ptextFit(b.name, x + 70, y + 8, 128, 0.85, on ? '#fecaca' : '#cbd5e1', 'center');
+    });
     const presets = R.CustomRun ? R.CustomRun.loadPresets() : [];
-    ptextFit('PRESETS: ' + (presets.map((p) => p.name).join(' · ') || 'NONE SAVED'), W / 2, 252, W - 90, 1.1, '#67e8f9', 'center');
+    const presetIdx = draft.presetIdx || 0;
+    ptextFit('PRESET ' + (presets.length ? presetIdx + 1 : 0) + '/' + presets.length + ': ' + ((presets[presetIdx] && presets[presetIdx].name) || 'NONE') + ' · TAP TO CYCLE', W / 2, 328, W - 90, 1.05, '#67e8f9', 'center');
     const actions = ['SAVE PRESET', 'LOAD PRESET', 'START RUN', 'BACK'];
     actions.forEach((label, i) => {
       const x = 70 + i * 220;
