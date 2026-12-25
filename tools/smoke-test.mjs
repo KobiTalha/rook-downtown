@@ -73,6 +73,7 @@ try {
       const R = window.ROOK;
       R.World.modeIdx = 0;
       R.Engine.startNewGame(0, idx);
+      if (R.Engine.loadStage) R.Engine.loadStage(idx);
       R.World.state = 'playing';
       const start = performance.now();
       let frames = 0;

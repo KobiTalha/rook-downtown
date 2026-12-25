@@ -6744,7 +6744,7 @@ window.ROOK = window.ROOK || {};
 
     if (!Wd.activeZone) {
       Wd.elevatorActive = false;
-      for (const z of Wd.stageZones) {
+      for (const z of Wd.stageZones || []) {
         if (!z.triggered && p.x >= z.triggerX) {
           z.triggered = true;
           Wd.activeZone = z;
