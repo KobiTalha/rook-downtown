@@ -297,7 +297,7 @@ window.ROOK = window.ROOK || {};
       if (!Wd.player || Wd.state === 'title' || Wd.state === 'dojo') return false;
       if (mode === 'ironman' || mode === 'dojo') return false;
       if (Wd.ironmanActive) return false;
-      return Wd.state === 'playing' || Wd.state === 'paused' || Wd.state === 'shop' || Wd.state === 'stageClear';
+      return Wd.state === 'playing' || Wd.state === 'paused' || Wd.state === 'shop' || Wd.state === 'stageClear' || Wd.state === 'towerMap' || Wd.state === 'storyMap';
     },
     save() {
       if (!this.canSuspend()) return false;
@@ -321,10 +321,18 @@ window.ROOK = window.ROOK || {};
         storyActive: !!Wd.storyActive,
         storyNodeIdx: Wd.storyNodeIdx || 0,
         dailyDate: R.Daily && R.Daily.dateKey,
+        dailyMod: Wd.dailyMod || null,
         weekly: !!Wd.weeklyActive,
         customRunActive: !!Wd.customRunActive,
         customQueue: Wd.customQueue || null,
+        customBossesOnly: !!Wd.customBossesOnly,
+        customBosses: Wd.customBosses || null,
         tower: Wd.tower || null,
+        endlessWave: Wd.endlessWave || 1,
+        diffIdx: Wd.diffIdx,
+        seed: R.Randomizer ? R.Randomizer.seed : null,
+        playerX: p.x,
+        playerZ: p.z,
         ts: Date.now()
       };
       R.store.set(this.key, JSON.stringify(snap));
@@ -339,29 +347,81 @@ window.ROOK = window.ROOK || {};
     resume() {
       const snap = this.load();
       if (!snap || !R.Engine) return false;
+      const mode = R.MODES[snap.modeIdx] && R.MODES[snap.modeIdx].id;
+      if (mode === 'ironman') return false;
       const Wd = R.World;
       Wd.modeIdx = snap.modeIdx || 0;
       Wd.heroIdx = snap.heroIdx || 0;
+      Wd.diffIdx = snap.diffIdx == null ? 1 : snap.diffIdx;
       Wd.ngPlus = !!snap.ngPlus;
       Wd.turbo15x = !!snap.turbo;
       Wd.hyperTurbo = !!snap.turbo;
       Wd.stageRemixIdx = snap.remix || 0;
-      R.Engine.startNewGame(Wd.heroIdx, snap.stageIdx || 0);
+      if (snap.seed && R.Randomizer && R.Randomizer.setSeed) R.Randomizer.setSeed(snap.seed);
+      Wd.resumingRun = true;
+      if (snap.storyActive) {
+        Wd.storyActive = true;
+        Wd.storyNodeIdx = snap.storyNodeIdx || 0;
+        const node = R.STORY_NODES && R.STORY_NODES[Wd.storyNodeIdx];
+        if (R.Engine.startNewGame) R.Engine.startNewGame(Wd.heroIdx, node ? node.stageIdx : snap.stageIdx || 0);
+        Wd.storyActive = true;
+        Wd.storyNodeIdx = snap.storyNodeIdx || 0;
+        if (node && R.Engine.loadStage) R.Engine.loadStage(node.stageIdx);
+      } else if (mode === 'tower') {
+        if (R.Engine.startNewGame) R.Engine.startNewGame(Wd.heroIdx, 0);
+        if (snap.tower) {
+          Wd.tower = snap.tower;
+          Wd.state = snap.tower.currentRoom ? 'playing' : 'towerMap';
+          if (snap.tower.currentRoom && R.Engine.enterTowerRoom) {
+            const idx = Math.max(0, (snap.tower.choices || []).findIndex((c) => c && snap.tower.currentRoom && c.type === snap.tower.currentRoom.type));
+            R.Engine.enterTowerRoom(idx < 0 ? 0 : idx);
+          }
+        }
+      } else {
+        if (R.Engine.startNewGame) R.Engine.startNewGame(Wd.heroIdx, snap.stageIdx || 0);
+        if (mode === 'daily' || mode === 'endless') {
+          Wd.state = 'playing';
+          if (R.Engine.spawnEndlessWave) R.Engine.spawnEndlessWave(snap.endlessWave || 1);
+        } else if (R.Engine.loadStage) {
+          R.Engine.loadStage(snap.stageIdx || 0);
+        }
+      }
+      Wd.resumingRun = false;
       Wd.score = snap.score || 0;
       Wd.gold = snap.gold || 0;
       Wd.lives = snap.lives || 1;
       Wd.continues = snap.continues || 0;
+      Wd.diffIdx = snap.diffIdx == null ? Wd.diffIdx : snap.diffIdx;
       Wd.storyActive = !!snap.storyActive;
       Wd.storyNodeIdx = snap.storyNodeIdx || 0;
       Wd.customRunActive = !!snap.customRunActive;
       Wd.customQueue = snap.customQueue || null;
-      if (snap.tower) Wd.tower = snap.tower;
+      Wd.customBossesOnly = !!snap.customBossesOnly;
+      Wd.customBosses = snap.customBosses || null;
+      Wd.weeklyActive = !!snap.weekly;
+      if (snap.dailyMod) Wd.dailyMod = snap.dailyMod;
+      if (snap.dailyDate && R.Daily) Wd.resumedDailyDate = snap.dailyDate;
+      if (snap.tower && mode === 'tower') Wd.tower = snap.tower;
       if (Wd.player) {
         Wd.player.hp = Math.max(1, snap.hp || Wd.player.maxHp);
         Wd.player.rage = snap.rage || 0;
         Wd.player.weapon = snap.weapon || null;
-        if (snap.checkpointX) Wd.player.x = Math.max(Wd.player.x, snap.checkpointX);
+        const resumeX = snap.checkpointX || snap.playerX || Wd.player.x;
+        Wd.player.x = resumeX;
+        if (snap.playerZ) Wd.player.z = snap.playerZ;
+        Wd.checkpointX = snap.checkpointX || 0;
+        Wd.camX = Math.max(0, resumeX - 180);
+        (Wd.stageZones || []).forEach((z) => {
+          if (z.triggerX <= resumeX) {
+            z.triggered = true;
+            z.cleared = true;
+          }
+        });
+        Wd.activeZone = null;
+        Wd.zoneQueue = [];
+        Wd.enemies = (Wd.enemies || []).filter((e) => e.x > resumeX + 40);
       }
+      Wd.state = mode === 'tower' && !(snap.tower && snap.tower.currentRoom) ? 'towerMap' : 'playing';
       this.clear();
       return true;
     }

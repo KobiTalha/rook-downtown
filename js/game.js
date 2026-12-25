@@ -1346,8 +1346,12 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       clearInputs();
+      if (R.SuspendRun) R.SuspendRun.save();
       if (R.World.state === 'playing' && !R.World.photoMode) togglePause();
     }
+  });
+  window.addEventListener('pagehide', () => {
+    if (R.SuspendRun) R.SuspendRun.save();
   });
 
   // Canvas pointer click/tap: handles ALL v7.0.0 screens!

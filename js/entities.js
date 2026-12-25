@@ -2031,6 +2031,7 @@ window.ROOK = window.ROOK || {};
 
   function startNewGame(heroIdx, startStageIdx) {
     const Wd = R.World;
+    if (!Wd.resumingRun && R.SuspendRun) R.SuspendRun.clear();
     const diff = getDiff();
     const mode = getMode();
     Wd.storyActive = mode.id === 'story';
@@ -2084,7 +2085,7 @@ window.ROOK = window.ROOK || {};
       Wd.tutorial = null;
     }
 
-    if (mode.id === 'story') {
+    if (mode.id === 'story' && !Wd.resumingRun) {
       const heroId = Wd.player.hero.id;
       const intro = R.HERO_STORY_INTROS && R.HERO_STORY_INTROS[heroId];
       if (intro && R.StoryProgress && !R.StoryProgress.hasSeenIntro(heroId)) {
@@ -2103,14 +2104,14 @@ window.ROOK = window.ROOK || {};
       return;
     }
 
-    if (mode.id === 'tower') {
+    if (mode.id === 'tower' && !Wd.resumingRun) {
       startDinoTower();
       return;
     }
 
     if (mode.id === 'bossrush' || mode.id === 'bossrushex') {
       spawnBossRushRound(0);
-    } else if (mode.id === 'endless' || mode.id === 'daily') {
+    } else if ((mode.id === 'endless' || mode.id === 'daily') && !Wd.resumingRun) {
       resetArenaEntities();
       Wd.player.x = 240;
       Wd.player.z = 420;
@@ -2900,6 +2901,7 @@ window.ROOK = window.ROOK || {};
 
   function enterEndFlow(outcome) {
     const Wd = R.World;
+    if (R.SuspendRun) R.SuspendRun.clear();
     Wd.pendingOutcome = outcome;
     if (R.Audio.setTempoMult) R.Audio.setTempoMult(1.0);
     if (R.Audio.setAdaptiveState) R.Audio.setAdaptiveState({ combo: 0, lowHp: false, bossPhase2: false });
@@ -3511,6 +3513,7 @@ window.ROOK = window.ROOK || {};
         p.stateT = 0.28;
         p.comboStep = 4;
         p.hitDealt = true;
+        if (R.Audio.panAt) R.Audio.panAt(p.x);
         R.Audio.spit ? R.Audio.spit() : R.Audio.roar();
         Wd.projectiles.push({
           from: 'player',
@@ -5288,6 +5291,7 @@ window.ROOK = window.ROOK || {};
         e.specialCd -= dt;
         if (e.specialCd <= 0 && Math.abs(p.x - e.x) < 340) {
           e.specialCd = rand(3.6, 5.2);
+          if (R.Audio.panAt) R.Audio.panAt(e.x);
           R.Audio.spit();
           if (Wd.acidPools.length > 6) Wd.acidPools.shift();
           Wd.acidPools.push({ x: clamp(p.x + rand(-24, 24), Wd.camX + 40, Wd.camX + W - 40), z: clamp(p.z, Z_MIN + 10, Z_MAX - 10), r: 44, t: 0, life: 6.5, hitCd: 0 });
@@ -7835,6 +7839,7 @@ window.ROOK = window.ROOK || {};
   R.Engine = {
     startNewGame,
     loadStage,
+    spawnEndlessWave,
     updateWorld,
     buyShopItem,
     buyVanItem,
