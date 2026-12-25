@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v9.0.0)
+# Controls & Move List — ROOK: DINO STREETS (v9.1.0)
 
 ## Keyboard Controls (Remappable in `SETTINGS` with Conflict Detection)
 
@@ -23,20 +23,21 @@
 | Skip First-Run Tutorial | `Backspace` |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
 | Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
-| Garage Shop Controls (`#3` Fixed!) | `←`/`→` Select Item or `NEXT STAGE >` · `Enter` Buys Selected Item (or leaves only when `NEXT STAGE >` is focused) · `Esc` Exit |
+| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
 | Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `S`/`Enter` (Save PNG) · `Esc` (Exit) |
-| Title Screen Shortcuts | `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) |
+| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
 
 ### Character Select Screen
 
 - `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, unlockable **CYBER-ROOK**, and unlockable 5th hero **KAI** (live **Hero Mastery Rank `RK1–RK10`** shown per card)
-- **`STRIKER` Pill (or `T`):** Choose any inactive hero as your **Single-Player AI Striker Assist** (`B` / mobile `STRK`)
-- **`TURBO` Pill (or `Y`):** Toggle **Hyper Turbo `1.5×`** speed mutator
-- `M` or click **`ALL MODES`** pill: Open the **4×3 Mode Overview Grid** showing all **12 Modes** (**STORY MODE**, **DINO TOWER**, **ARCADE**, **TIME ATTACK**, **BOSS RUSH**, **BOSS RUSH EX**, **ENDLESS**, **DAILY RUN**, **WEEKLY SEED**, **IRONMAN**, **RANDOMIZER**, **DOJO MODE**)
-- `E` / `V` / `N` / `X`: Cycle **Difficulty**, **Skin Palette**, **New Game+ Hard Remix**, and **Stage Remix** (**STANDARD**, **NIGHT**, **MIRRORED**)
+- **`SHOP` Pill (or `G`):** Open the **Downtown Garage Shop** directly before launching a run (returns cleanly to Fighter Select)
+- **`STRIKER` Pill (or `S`):** Choose any inactive hero as your **Single-Player AI Striker Assist** (`B` / mobile `STRK`)
+- **`TURBO` Pill (or `T`):** Toggle **Hyper Turbo `1.5×`** speed mutator
+- `M` or click **`MODES`** pill: Open the **4×3 Mode Overview Grid** showing all **12 Modes** (**STORY MODE**, **DINO TOWER**, **ARCADE**, **TIME ATTACK**, **BOSS RUSH**, **BOSS RUSH EX**, **ENDLESS**, **DAILY RUN**, **WEEKLY SEED**, **IRONMAN**, **RANDOMIZER**, **DOJO MODE**)
+- `E` / `V` / `N` / `X`: Cycle **Difficulty**, **Skin Palette**, **New Game+ Hard Remix**, and **Stage Remix** (**STANDARD**, **NIGHT**, **MIRRORED**) · `Esc` returns to Title
 - **Stage Select Preview Strip**: Shows Best Grade, Best Time, `R-O-O-K` letters (`0/4`), and Secret status across all **14 Stages** (`↑`/`↓`)
 
 ---

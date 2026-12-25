@@ -299,6 +299,15 @@ window.ROOK = window.ROOK || {};
      16-BIT FULL-BODY PIXEL-ART FIGHTER SPRITE
      ------------------------------------------------------------------------ */
   function drawFighter(ctx, pal, opts) {
+    pal = pal || {
+      skin: '#eab38f',
+      jacket: '#334155',
+      shirt: '#e2e8f0',
+      pants: '#1e293b',
+      boots: '#0f172a',
+      hair: '#111827',
+      accent: '#fde047'
+    };
     const {
       anim,
       state,
@@ -929,11 +938,11 @@ window.ROOK = window.ROOK || {};
     if (!e.mutated) {
       // Phase 1: Mecha-Labcoat Dr. Fessenden with shoulder plasma cannons!
       ctx.save();
-      drawFighter(ctx, e.def.palette, {
+      drawFighter(ctx, (e.def && (e.def.colors || e.def.palette)) || null, {
         anim: e.anim,
         state: e.state,
         comboStep: 1,
-        scale: e.def.scale || 1.24,
+        scale: (e.def && e.def.scale) || 1.24,
         flash: e.flash,
         isBoss: true,
         isLabcoat: true,
@@ -1055,7 +1064,7 @@ window.ROOK = window.ROOK || {};
 
   // Friendly Saddled Dino Mounts (Raptor, Armored Stegosaurus, Acid Dilophosaurus)
   function drawMountedHero(ctx, p, opts) {
-    const kind = p.mountKind || 'raptor';
+    const kind = (p.mountedRaptor && p.mountedRaptor.kind) || p.mountKind || 'raptor';
     // #2 Vivid 360-degree Tail-Attack Hitbox Flash so mounted hits are ultra-readable!
     if (p.mountTailFlashT > 0) {
       const prog = 1 - p.mountTailFlashT / 0.42;

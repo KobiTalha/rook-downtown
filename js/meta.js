@@ -1348,7 +1348,7 @@ window.ROOK = window.ROOK || {};
       if (heroId) d.heroId = heroId;
       if (nodeIdx >= R.STORY_NODES.length - 1) {
         d.storyCleared = true;
-        if (R.Progress) R.Progress.markGameCleared();
+        if (R.Progress && R.Progress.markCleared) R.Progress.markCleared();
         if (R.EndingGallery && heroId) R.EndingGallery.unlock(heroId);
         if (R.Achievements) R.Achievements.unlock('story_clear');
       }

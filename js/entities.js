@@ -961,15 +961,15 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     // #24 Dynamic Camera Micro-Zoom on Boss Intro!
     if (Wd.bossRef) triggerCamZoom(1.14, Wd.bossRef.x, Wd.bossRef.z - 65, 1.1);
-    // Story Mode: Play comic-panel pre-boss cutscene if available!
-    if (Wd.storyActive && R.STORY_BOSS_CUTSCENES && R.STORY_BOSS_CUTSCENES[Wd.stageIdx] && R.STORY_BOSS_CUTSCENES[Wd.stageIdx].pre) {
+    // Story Mode: Play comic-panel pre-boss cutscene if available (not for Secret Vault Boss)!
+    if (Wd.storyActive && type !== 'boss_secret' && R.STORY_BOSS_CUTSCENES && R.STORY_BOSS_CUTSCENES[Wd.stageIdx] && R.STORY_BOSS_CUTSCENES[Wd.stageIdx].pre) {
       const heroName = Wd.player ? Wd.player.hero.name : 'ROOK';
       const panels = R.STORY_BOSS_CUTSCENES[Wd.stageIdx].pre.map((pl) => ({
         speaker: pl.speaker === 'HERO' ? heroName : pl.speaker,
         color: pl.color,
         text: pl.text
       }));
-      Wd.storyDialog = { panels, idx: 0, mode: 'pre', stageIdx: Wd.stageIdx, nodeIdx: Wd.storyNodeIdx };
+      Wd.storyDialog = { panels, idx: 0, mode: 'pre', stageIdx: Wd.stageIdx, nodeIdx: Wd.storyNodeIdx, bossType: type };
       Wd.state = 'storyDialogue';
       R.Audio.playMusic(type === 'boss_titan' ? 'orbital' : 'boss');
       if (type === 'boss_rex' || type === 'boss_fessenden' || type === 'boss_apex' || type === 'boss_secret' || type === 'boss_titan') R.Audio.roar();
@@ -1223,12 +1223,14 @@ window.ROOK = window.ROOK || {};
     // #38 Random Mid-Stage NPC Shop Van Trigger
     if (st.mode === 'brawler' && (st.length || 0) >= 2400 && Math.random() < 0.72) {
       Wd.shopVan = {
+        active: true,
         x: Math.round((st.length || 3200) * 0.56),
         z: 342,
         arrived: false,
         leaving: false,
         leaveX: 0,
-        honked: false
+        honked: false,
+        items: VAN_ITEMS.map((it) => Object.assign({ bought: false }, it))
       };
     }
 
@@ -2914,6 +2916,7 @@ window.ROOK = window.ROOK || {};
         const mHp = mk === 'stego' ? 5 : 3;
         Wd.mounts.splice(i, 1);
         p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp };
+        p.mountKind = mk;
         p.weapon = null;
         p.grabTarget = null;
         p.invuln = Math.max(p.invuln, 0.7);
@@ -3068,8 +3071,11 @@ window.ROOK = window.ROOK || {};
 
   function tryOpenShopVan(p) {
     const Wd = R.World;
-    if (!Wd.shopVan || Wd.shopVan.leaving) return false;
+    if (!Wd.shopVan || !Wd.shopVan.active || Wd.shopVan.leaving) return false;
     if (Math.abs(Wd.shopVan.x - p.x) < 92 && Math.abs(Wd.shopVan.z - p.z) < 62) {
+      if (!Array.isArray(Wd.shopVan.items)) {
+        Wd.shopVan.items = VAN_ITEMS.map((it) => Object.assign({ bought: false }, it));
+      }
       Wd.shopVanOpen = true;
       Wd.shopVanSel = 0;
       R.Audio.confirm();
@@ -3083,6 +3089,7 @@ window.ROOK = window.ROOK || {};
     const item = VAN_ITEMS[idx];
     const p = Wd.player;
     if (!item || !p) return false;
+    if (Wd.shopVan && Wd.shopVan.items && Wd.shopVan.items[idx] && Wd.shopVan.items[idx].bought) return false;
     if (Wd.gold < item.cost) {
       R.Audio.hurt();
       popup(p.x, p.z - 110, 'NEED ' + item.cost + 'G!', '#f87171', 1.8, 'status', 2);
@@ -3090,6 +3097,9 @@ window.ROOK = window.ROOK || {};
     }
     Wd.gold -= item.cost;
     R.Audio.buy();
+    if (Wd.shopVan && Wd.shopVan.items && Wd.shopVan.items[idx]) {
+      Wd.shopVan.items[idx].bought = true;
+    }
     if (item.id === 'elixir') {
       p.hp = p.maxHp;
       p.rage = 100;
@@ -6769,7 +6779,13 @@ window.ROOK = window.ROOK || {};
       addGold(250);
       if (Wd.player) Wd.player.hp = Wd.player.maxHp;
       if (R.SkillTree) R.SkillTree.addPoints(2);
-      enterWorldMap(Wd.secretReturnStage + 1);
+      if (Wd.storyActive) {
+        const heroId = Wd.player ? Wd.player.hero.id : 'rook';
+        if (R.StoryProgress) R.StoryProgress.completeNode(Wd.storyNodeIdx, heroId);
+        openStoryMap(Math.min(R.STORY_NODES.length - 1, (Wd.storyNodeIdx || 0) + 1));
+      } else {
+        enterWorldMap(Wd.secretReturnStage + 1);
+      }
       return;
     }
 
@@ -6915,12 +6931,12 @@ window.ROOK = window.ROOK || {};
       if (Wd.enrageCutIn.t <= 0) Wd.enrageCutIn = null;
     }
 
-    // #40 KO Instant Replay Playback!
+    // #40 KO Instant Replay Playback (unscaled so slow-mo never stalls it!)
     if (Wd.replayPlay) {
-      Wd.replayPlay.t += dt;
-      const frac = clamp(Wd.replayPlay.t / Wd.replayPlay.dur, 0, 1);
+      Wd.replayPlay.t += Math.max(dt, 0.016);
+      const frac = clamp(Wd.replayPlay.t / Math.max(0.2, Wd.replayPlay.dur || 1.8), 0, 1);
       Wd.replayPlay.idx = Math.min(Wd.replayPlay.frames.length - 1, Math.floor(frac * Wd.replayPlay.frames.length));
-      if (Wd.replayPlay.t >= Wd.replayPlay.dur) {
+      if (Wd.replayPlay.t >= (Wd.replayPlay.dur || 1.8)) {
         Wd.replayPlay = null;
       }
       return;
@@ -7618,10 +7634,30 @@ window.ROOK = window.ROOK || {};
       Wd.titleIdle = 0;
       Wd.titleSlamT = 1.0;
     },
+    openGarageShop(returnState) {
+      const Wd = R.World;
+      if (!Wd.player) Wd.player = createPlayer(Wd.heroIdx || 0);
+      if (returnState && (returnState === 'title' || returnState === 'select')) {
+        if ((Wd.gold || 0) < 120) Wd.gold = 120;
+      }
+      Wd.shopReturnState = returnState || null;
+      Wd.shopSel = 0;
+      Wd.shopMsg = '';
+      Wd.shopMsgT = 0;
+      Wd.state = 'shop';
+      R.Audio.confirm();
+    },
     leaveShop() {
-      if (R.World.state === 'shop') {
+      const Wd = R.World;
+      if (Wd.state === 'shop') {
         R.Audio.confirm();
-        enterWorldMap(R.World.stageIdx + 1);
+        if (Wd.shopReturnState) {
+          const ret = Wd.shopReturnState;
+          Wd.shopReturnState = null;
+          Wd.state = ret;
+        } else {
+          enterWorldMap(Wd.stageIdx + 1);
+        }
       }
     },
     dismissBossDialogue() {

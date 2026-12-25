@@ -828,8 +828,8 @@ window.ROOK = window.ROOK || {};
       const len = st.length || 3400;
       st.rookLetters = letters.map((ch, i) => ({
         letter: ch,
-        x: Math.round(len * (0.16 + i * 0.22)),
-        z: i % 2 === 0 ? 370 : 458
+        x: Math.round(len * (0.19 + i * 0.215)),
+        z: i % 2 === 0 ? 378 : 458
       }));
     }
     if (!st.switches) {
@@ -838,7 +838,7 @@ window.ROOK = window.ROOK || {};
       st.switches = [{ type: t0, x: Math.round((st.length || 3200) * 0.36), z: 348, label: t0.toUpperCase() + ' SWITCH' }];
     }
     if (st.props && !st.props.some((p) => p.type === 'pullSign' || p.type === 'pullPipe')) {
-      st.props.push({ type: idx % 2 === 0 ? 'pullSign' : 'pullPipe', x: 520, z: 360, drop: null });
+      st.props.push({ type: idx % 2 === 0 ? 'pullSign' : 'pullPipe', x: 310, z: 382, drop: null });
     }
   });
 })(window.ROOK);

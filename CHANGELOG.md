@@ -1,5 +1,26 @@
 # Changelog
 
+## v9.1.0 — 2026-12-25 (Stability, Soft-Lock, UI Overlap & Story Hotfix)
+
+### Critical Soft-Lock & Crash Fixes
+- **Fixed Stage 1 & Title Attract Soft-Lock / Duplicate Skyline Freeze**:
+  - **Root Cause 1 (`js/sprites.js`)**: `drawFessenden` passed `e.def.palette` (undefined — `boss_fessenden` defines `colors`) into `drawFighter`, throwing `TypeError` mid-frame inside an open `ctx.save()`/`translate()`/`scale()` stack in Title Attract (`t >= 13s`), Stage 5 Boss, Boss Dialogue, and KO Replay. Accumulated un-restored transforms pushed the HUD offscreen and slid a duplicate skyline over the playfield. Fixed via `e.def.colors || e.def.palette` + defensive default palette in `drawFighter`.
+  - **Root Cause 2 (`js/entities.js`)**: Mid-stage `Wd.shopVan` spawned in Stage 1 without `active: true` or an `items` array; pressing `E` near x=1960 froze movement (`shopVanOpen = true`) while `drawShopVanOverlay()` crashed every frame on `sv.items.forEach(...)`. Fixed initialization (`active: true` + cloned `VAN_ITEMS`) and guarded `tryOpenShopVan`, `buyVanItem`, and `drawShopVanOverlay`.
+  - **Root Cause 3 (`js/meta.js`)**: `R.StoryProgress.completeNode(13, heroId)` called nonexistent `R.Progress.markGameCleared()` instead of `R.Progress.markCleared()`, which would crash upon finishing Mission 14 before the Hero Ending. Fixed!
+  - **Render & Loop Safety (`js/renderer.js`, `js/game.js`)**: Added DPR-aware `ctx.setTransform` + `ctx.globalAlpha = 1` reset at the top of `render()`, safe `try/catch` loop guards (still logging errors), fixed `drawWorldEvents(Wd.time)` argument mismatch, fixed KO instant replay timer advancing under slow-mo, fixed Story Mode Secret Vault exit/dialogue routing, and fixed Stegosaurus/Dilophosaurus mount rendering (`p.mountKind`).
+  - **Cache-Busting (`index.html`)**: Appended `?v=9.1.0` to CSS and JS assets so browsers immediately pick up hotfix scripts without stale v9.0 cache.
+
+### UI Overlap, Truncation, Attract Mode & Garage Shop Fixes
+- **Zero UI / Popup / HUD Overlap**:
+  - Added dark translucent Top-Left HUD backing plate, separated `RAGE`/`GUARD` bars with `66px` clearance before `B:JACK`/`SPD`, and moved target enemy HP bar to `y = 102`.
+  - Moved combat/gold/KO popups (`laneYs = [102, 136, 170]` / `[110, 144, 178]` with boss bar) into the open sky corridor strictly below HUD/Boss HP and above storefront signs & branch signposts.
+  - Moved `STAGE 1` entry banner to `y = 256..374` (below storefront neon signs) and lowered the mid-stage branch signpost onto the curb below `"MOTEL"`.
+  - Repositioned `MEDAL UNLOCKED` toast to top-center during Story cutscenes so it never covers `NEXT PANEL >` / `SKIP [ESC]`, and rendered speaker-accurate villain sprites in Story Dialogue cutscenes.
+- **Zero Label Truncation**: Auto-fitted Title Logo (`ptextFit`, gentler slam scale `1 + slam * 0.14`) and edge-guarded Downtown storefront neon signs (`DINO BAR`, `ARCADE`, `GARAGE`, `DINER`, `24H MART`, `MOTEL`) + lowered streetlamps below signs so zero text clips at viewport edges.
+- **Unified Stage Count (`14 STAGES`)**: Aligned Title Screen, HTML metadata, Arcade mode, Story World Map, README, and Controls to **`14 STAGES` / `14 MISSIONS`**.
+- **Garage Shop Menu Access**: Added **`GARAGE SHOP`** directly to the Title 3-button CTA row (`←`/`→` + `Enter`, or `W`), **`SHOP`** pill on Fighter Select (`G`), and **`SHOP`** button on Story World Map (`G`), with clean `BACK TO MENU >` / `Esc` return.
+- **Title Attract Mode Polish**: Extended idle trigger to `14s` (`14–22s` Top Fighters, `22–30s` Wanted Bosses with all 4 bosses rendering cleanly), kept the panel cleanly above CTA buttons (`y = 38..342`) with a clear return prompt, and ensured the **first click or key press** cleanly resets `titleIdle = 0` and returns to the Title Screen.
+
 ## v9.0.0 — 2026-12-24 (Story & Titan Edition — Full Story Mode + 30 Curated Improvements)
 
 ### Headline Feature — STORY MODE
