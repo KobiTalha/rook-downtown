@@ -1,0 +1,15 @@
+name: ROOK v12 contracts
+on:
+  push:
+    branches: [feature/v12-story-graphics-50]
+  pull_request:
+    branches: [main]
+jobs:
+  v12-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/v12-contract-test.mjs
