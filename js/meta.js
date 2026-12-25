@@ -645,6 +645,27 @@ window.ROOK = window.ROOK || {};
       const b64 = btoa(unescape(encodeURIComponent(payload)));
       return 'ROOK10-' + calcChecksum(b64) + '-' + b64;
     },
+    exportBackup() {
+      const code = this.exportCode();
+      if (!code) return '';
+      return JSON.stringify({
+        format: 'ROOK_LOCAL_BACKUP',
+        backupVersion: 1,
+        schemaVersion: SAVE_SCHEMA_VER,
+        slot: this.getActiveSlot(),
+        exportedAt: new Date().toISOString(),
+        saveCode: code
+      }, null, 2);
+    },
+    importBackup(raw) {
+      if (typeof raw !== 'string' || !raw.trim()) return { ok: false, err: 'EMPTY BACKUP' };
+      let backup;
+      try { backup = JSON.parse(raw); } catch (_) { return { ok: false, err: 'INVALID BACKUP JSON' }; }
+      if (!backup || backup.format !== 'ROOK_LOCAL_BACKUP' || backup.backupVersion !== 1 || typeof backup.saveCode !== 'string') {
+        return { ok: false, err: 'UNRECOGNIZED BACKUP FORMAT' };
+      }
+      return this.importCode(backup.saveCode);
+    },
     importCode(rawStr) {
       if (!rawStr || typeof rawStr !== 'string') return { ok: false, err: 'EMPTY CODE' };
       const trimmed = rawStr.trim();
