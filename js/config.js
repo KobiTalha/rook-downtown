@@ -7,7 +7,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '10.0.0';
+  R.VERSION = '11.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -15,12 +15,6 @@ window.ROOK = window.ROOK || {};
   R.Z_MAX = 508;
   R.Z_HIT_DEPTH = 30;
   R.GRAVITY = 2100;
-
-  R.CLOUD_CONFIG = {
-    projectId: '',
-    databaseId: '',
-    apiKey: ''
-  };
 
   // #44 3 Save Slots (Slot 1 preserves legacy keys seamlessly; Slots 2 & 3 use rook_s2_ / rook_s3_)
   const GLOBAL_STORE_KEYS = {
@@ -505,7 +499,7 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // Top-10 Hall of Fame Leaderboard (Local + Global Firestore REST sync when configured)
+  // Top-10 local-only Hall of Fame. No network leaderboard integration.
   const DEFAULT_BOARD = [
     { name: 'ROK', score: 24000, hero: 'ROOK', mode: 'ARCADE' },
     { name: 'JCK', score: 18500, hero: 'JACK', mode: 'ARCADE' },
@@ -515,16 +509,15 @@ window.ROOK = window.ROOK || {};
   ];
 
   R.Leaderboard = {
-    isCloudActive() {
-      return !!(R.CLOUD_CONFIG.projectId && R.CLOUD_CONFIG.databaseId);
-    },
     load() {
       try {
         const raw = R.store.get('rook_dino_board', null);
         if (!raw) return DEFAULT_BOARD.map((e) => Object.assign({}, e));
         const arr = JSON.parse(raw);
         if (!Array.isArray(arr) || arr.length === 0) return DEFAULT_BOARD.map((e) => Object.assign({}, e));
-        return arr.slice(0, 10);
+        return arr.filter((e) => e && Number.isFinite(Number(e.score)) && Number(e.score) >= 0)
+          .map((e) => ({ name: String(e.name || 'AAA').slice(0, 3), score: Math.floor(Number(e.score)), hero: String(e.hero || 'ROOK'), mode: String(e.mode || 'ARCADE') }))
+          .sort((a, b) => b.score - a.score).slice(0, 10);
       } catch (_) {
         return DEFAULT_BOARD.map((e) => Object.assign({}, e));
       }
@@ -537,85 +530,11 @@ window.ROOK = window.ROOK || {};
     add(initials, score, heroName, modeName) {
       const list = this.load();
       const clean = String(initials || 'AAA').toUpperCase().replace(/[^A-Z0-9]/g, 'A').slice(0, 3).padEnd(3, 'A');
-      const entry = {
-        name: clean,
-        score: Math.floor(score),
-        hero: heroName || 'ROOK',
-        mode: modeName || 'ARCADE'
-      };
-      list.push(entry);
+      list.push({ name: clean, score: Math.max(0, Math.floor(Number(score) || 0)), hero: heroName || 'ROOK', mode: modeName || 'ARCADE' });
       list.sort((a, b) => b.score - a.score);
       const top = list.slice(0, 10);
       R.store.set('rook_dino_board', JSON.stringify(top));
-      if (this.isCloudActive()) this.pushCloud(entry);
       return top;
-    },
-    async fetchCloud() {
-      if (!this.isCloudActive()) return null;
-      try {
-        const c = R.CLOUD_CONFIG;
-        const url =
-          'https://firestore.googleapis.com/v1/projects/' +
-          encodeURIComponent(c.projectId) +
-          '/databases/' +
-          encodeURIComponent(c.databaseId) +
-          '/documents/scores?pageSize=25' +
-          (c.apiKey ? '&key=' + encodeURIComponent(c.apiKey) : '');
-        const res = await fetch(url);
-        if (!res.ok) return null;
-        const data = await res.json();
-        const docs = Array.isArray(data.documents) ? data.documents : [];
-        const rows = docs
-          .map((d) => {
-            const f = d.fields || {};
-            return {
-              name: (f.name && f.name.stringValue) || 'AAA',
-              score: Number((f.score && (f.score.integerValue || f.score.doubleValue)) || 0),
-              hero: (f.hero && f.hero.stringValue) || 'ROOK',
-              mode: (f.mode && f.mode.stringValue) || 'ARCADE'
-            };
-          })
-          .filter((r) => r.score > 0);
-        rows.sort((a, b) => b.score - a.score);
-        if (rows.length > 0 && R.World) {
-          R.World.leaderboard = rows.slice(0, 10);
-          R.World.cloudSynced = true;
-        }
-        return rows.slice(0, 10);
-      } catch (_) {
-        return null;
-      }
-    },
-    async pushCloud(entry) {
-      if (!this.isCloudActive()) return false;
-      try {
-        const c = R.CLOUD_CONFIG;
-        const url =
-          'https://firestore.googleapis.com/v1/projects/' +
-          encodeURIComponent(c.projectId) +
-          '/databases/' +
-          encodeURIComponent(c.databaseId) +
-          '/documents/scores' +
-          (c.apiKey ? '?key=' + encodeURIComponent(c.apiKey) : '');
-        const body = {
-          fields: {
-            name: { stringValue: entry.name },
-            score: { integerValue: String(entry.score) },
-            hero: { stringValue: entry.hero },
-            mode: { stringValue: entry.mode },
-            createdAt: { integerValue: String(Date.now()) }
-          }
-        };
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        });
-        if (res.ok) this.fetchCloud();
-        return res.ok;
-      } catch (_) {
-        return false;
-      }
     }
   };
 
