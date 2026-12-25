@@ -3,6 +3,7 @@ on:
   push:
     branches: [feature/v12-story-graphics-50]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 jobs:
   v12-contracts:
