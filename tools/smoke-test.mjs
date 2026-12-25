@@ -223,7 +223,7 @@ try {
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '12.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v11 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
+  console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
