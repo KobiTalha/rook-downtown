@@ -3827,7 +3827,7 @@ window.ROOK = window.ROOK || {};
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
+      ptextFit('ROOK: DINO STREETS', 0, -58, 800, 5.8, '#fde047', 'center');
       ptextFit('v' + R.VERSION + ' UNCOLLARED · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · TITAN BOSS · AI STRIKER · DINO TOWER · 3 MOUNTS', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
