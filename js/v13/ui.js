@@ -51,6 +51,8 @@
   }
  }
  el('v13-close').onclick=()=>root.classList.remove('open');
+ const openHub=()=>{root.classList.add('open');render();};
+ const cityBtn=document.getElementById('btnCity'),touchCity=document.getElementById('tCity');if(cityBtn)cityBtn.addEventListener('click',openHub);if(touchCity)touchCity.addEventListener('click',openHub);
  window.addEventListener('keydown',e=>{if(e.code==='F6'){e.preventDefault();root.classList.toggle('open');if(root.classList.contains('open'))render();}});
  window.addEventListener('gamepadconnected',()=>{hud.textContent='V13 · GAMEPAD CALIBRATED';});
  V.ui={open(){root.classList.add('open');render();},close(){root.classList.remove('open');},render};
