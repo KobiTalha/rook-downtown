@@ -3151,8 +3151,12 @@
       if (gp) {
         const ax = gp.axes[0] || 0;
         const ay = gp.axes[1] || 0;
-        if (Math.abs(ax) > 0.25) dx = ax;
-        if (Math.abs(ay) > 0.25) dz = ay;
+        const deadzone = R.V13 && R.V13.settings ? R.V13.settings.get().deadzone : (cfg && cfg.gamepadDeadzone) || 0.22;
+        const sensitivity = R.V13 && R.V13.settings ? R.V13.settings.get().sensitivity : (cfg && cfg.gamepadSensitivity) || 1;
+        const shapeAxis = (v) => { const a = Math.abs(v); if (a <= deadzone) return 0; return Math.sign(v) * Math.pow((a - deadzone) / (1 - deadzone), 1 / sensitivity); };
+        const sx = shapeAxis(ax), sy = shapeAxis(ay);
+        if (sx !== 0) dx = sx;
+        if (sy !== 0) dz = sy;
         const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
         const just = (i) => btn(i) && !prevPadButtons[i];
         const gm = (cfg && cfg.gamepadButtons) || {};
