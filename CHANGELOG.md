@@ -1,3 +1,24 @@
+## v13.0.0 — 2026-12-26 (City & Sanctuary Edition)
+
+### Tactical combat and boss arenas
+- Added enemy flanking lanes, cover-seeking around stage props and player barricades, critical-health retreats, feint delays, and ranged repositioning.
+- Added boss-arena machinery switches, arena stun traps, summoner-telegraph interrupts, and local per-boss rematch records.
+
+### City, sanctuary and missions
+- Added a local dinosaur sanctuary with species rescue, trust-building interactions, habitat presets and rescue requests.
+- Added a downtown safehouse with deterministic NPC routines, conversations, a local dialogue journal, district restoration levels and request board.
+- Added escort and civilian-protection objectives, temporary barricades, and reusable ordered objective chains.
+
+### Controls, audio and progression
+- Added a mobile-friendly City Hub, draggable supplemental HUD, gamepad deadzone/sensitivity controls and dialogue auto-advance pacing.
+- Added objective/combat-reactive music tempo, throttled directional threat panning and dialogue music ducking.
+- Added four rolling local save snapshots, three-slot comparison, per-hero stats charts and weapon XP integration with real weapon-class damage mastery.
+
+### Compatibility
+- Preserved 14 stages, 28 story missions, existing v12 content and save schema 10. All new records are local and slot-scoped. No PWA, cloud, online leaderboard, external assets, build step or native packages.
+
+---
+
 ## v12.0.0 — 2026-12-25 (Story & Graphics Upgrade — in progress)
 
 - Added modular zero-build v12 systems for momentum telemetry, adaptive enemy pressure, squad morale, boss phase memory, local challenge contracts, weapon XP/evolution records, local highlight bookmarks, mobile haptic profiles, and runtime diagnostics.
