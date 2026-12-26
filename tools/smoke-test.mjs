@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dev-only ROOK v11 regression smoke test.
+ * Dev-only ROOK v13 desktop/mobile regression smoke test.
  * Requires a local Chrome/Chromium and puppeteer-core (dev-only).
  * Usage: npm install --no-save puppeteer-core && node tools/smoke-test.mjs
  */
