@@ -2480,10 +2480,12 @@ window.ROOK = window.ROOK || {};
     const dangerCrit = Wd.dangerZone ? 0.15 : 0;
     const critChance = (o.critChance != null ? o.critChance : 0.1) + (p ? p.critAdd || 0 : 0) + dangerCrit;
     const isCrit = !!o.forceCrit || wasAirborne || Math.random() < critChance;
+    const v13WeaponMult = !o.fromEnemy && p && p.weapon && R.V13 && R.V13.weaponMastery ? R.V13.weaponMastery.multiplier(p.weapon.id) : 1;
     const finalDmg = Math.max(
       1,
-      Math.round(dmg * (isCrit ? 1.5 : 1.0) * counterMult * freezeMult * openMult * weakMult * turretMult * titanMult)
+      Math.round(dmg * v13WeaponMult * (isCrit ? 1.5 : 1.0) * counterMult * freezeMult * openMult * weakMult * turretMult * titanMult)
     );
+    if (!o.fromEnemy && p && R.V13 && R.V13.stats) R.V13.stats.record(p.hero && p.hero.id || 'rook', 'damage', finalDmg);
 
     e.hp -= finalDmg;
     e.flash = 0.14;
@@ -5785,6 +5787,13 @@ window.ROOK = window.ROOK || {};
 
       if (e.state === 'telegraph') {
         e.stateT -= dt;
+        if (e.v13FakeTelegraph) {
+          e.v13FakeTelegraph = false;
+          e.state = 'approach';
+          e.postAttackT = 0.42;
+          e.aiT = rand(0.55, 0.9);
+          continue;
+        }
         const tgt = e.factionTarget || p;
         e.facing = tgt.x >= e.x ? 1 : -1;
         if (e.stateT <= 0) {
@@ -5932,9 +5941,9 @@ window.ROOK = window.ROOK || {};
 
       e.aiT -= dt;
       const tgt = e.factionTarget || p;
-      const desiredDist = e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
-      const targetX = tgt.x + e.flankSide * desiredDist;
-      const targetZ = clamp(tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
+      const desiredDist = e.v13PreferredDist || (e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78);
+      const targetX = e.v13CoverTargetX != null ? e.v13CoverTargetX : tgt.x + e.flankSide * desiredDist;
+      const targetZ = clamp(e.v13CoverTargetZ != null ? e.v13CoverTargetZ : tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
       const dx = targetX - e.x;
       const dz = targetZ - e.z;
       const moveX = Math.abs(dx) > 12 ? Math.sign(dx) * e.def.speed * speedMult : 0;
