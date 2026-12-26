@@ -4977,6 +4977,20 @@ window.ROOK = window.ROOK || {};
   function updateEnemies(dt) {
     const Wd = R.World;
     const p = Wd.player;
+    // visual upgrade: pairwise separation so bodies never stack/clip
+    for (let i = 0; i < Wd.enemies.length; i++) {
+      const a = Wd.enemies[i]; if (a.state === 'dead') continue;
+      for (let j = i + 1; j < Wd.enemies.length; j++) {
+        const b = Wd.enemies[j]; if (b.state === 'dead') continue;
+        const dx = b.x - a.x, dz = b.z - a.z;
+        if (Math.abs(dx) < 44 && Math.abs(dz) < 20) {
+          const push = (44 - Math.abs(dx)) * 0.5 * (dx >= 0 ? 1 : -1);
+          a.x -= push; b.x += push;
+          const pz = (20 - Math.abs(dz)) * 0.3 * (dz >= 0 ? 1 : -1);
+          a.z = clamp(a.z - pz, Z_MIN, Z_MAX); b.z = clamp(b.z + pz, Z_MIN, Z_MAX);
+        }
+      }
+    }
     const locked = !!(Wd.activeZone || getMode().id !== 'arcade');
 
     // #11 AI Director: assign alternating left/right surround slots to prevent clumping!
