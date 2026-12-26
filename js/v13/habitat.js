@@ -1,0 +1,3 @@
+'use strict';
+/* V13 habitat presets and per-species sanctuary enrichment. */
+(function(R){const V=R.V13;if(!V)return;V.habitat={presets:[{id:'wetland',name:'WETLAND',items:['waterfall','reeds','pond']},{id:'woodland',name:'WOODLAND',items:['nest','logs','shade']},{id:'rocky',name:'ROCKY DEN',items:['boulders','warm-rock','shelter']}],apply(id){const p=this.presets.find(x=>x.id===id);if(!p)return false;V.sanctuary.data.habitat=p.items.slice();V.sanctuary.data.preset=id;V.sanctuary.save();return true;},summary(){return {preset:V.sanctuary.data.preset||'custom',decorations:V.sanctuary.data.habitat.slice(),species:V.sanctuary.data.rescued.length};}};})(window.ROOK);

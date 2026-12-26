@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Uncollared Edition (v11.0.0)
+# ROOK: DINO STREETS — City & Sanctuary Edition (v13.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -39,7 +39,13 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v11.0.0 Uncollared Edition)
+## Features (v13.0.0 City & Sanctuary Edition)
+
+**v13.0.0:** Tactical enemy behaviors (flanking, cover, retreats, feints, ranged repositioning), interactive boss-arena machinery/traps/summon interrupts and local rematch records, dinosaur sanctuary with trust and habitat presets, downtown safehouse with NPC routines/conversations and district restoration, escort/protection/barricade/objective-chain missions, a City Hub with HUD and controller calibration, objective-reactive music and directional threat cues, dialogue ducking, rolling local autosaves, save-slot comparison, per-hero stats charts, and weapon XP that now feeds real weapon-class damage mastery. Existing v12 content and save schema 10 are retained. All v13 data stays local.
+
+![V13 City Hub concept preview](assets/v13-city-hub-preview.svg)
+
+The image above is a UI concept preview. **Actual Chromium captures:** [Desktop City Hub + mobile portrait City Hub screenshots (CI artifact)](https://github.com/KobiTalha/rook-downtown/actions/runs/51928561477/artifacts/17903349623).
 
 **v11.0.0:** Local-only Hall of Fame (Firestore removed), schema-10 migration with ROOK10 save codes (ROOK8/ROOK9 imports retained), JSON save backup/restore from Save Slots (Shift+B export; Shift+I restore), adjustable screen-shake intensity, Shift-click gamepad button remapping in Settings, counterfighter guards, commander squad tempo buffs, escalating boss-arena phase visuals, clearer Photo Mode pan/zoom hints, and HUD spacing improvements. Existing wall bounce, counter-hit, enemy weapon pickup, hero/weapon mastery, boss telegraphs/armor break, Time Attack ghost recording, colorblind indicators and Boss Rush survival systems are retained rather than duplicated.
 

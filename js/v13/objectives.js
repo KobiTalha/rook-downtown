@@ -1,0 +1,3 @@
+'use strict';
+/* V13 reusable objective-chain validation and progress helpers. */
+(function(R){const V=R.V13;if(!V)return;V.objectives={templates:{rescue:['LOCATE SURVIVORS','CLEAR THE STREET','ESCORT TO SAFEHOUSE'],repair:['SECURE THE BLOCK','COLLECT MATERIALS','RESTORE THE GENERATOR'],evacuation:['DISABLE THE ALARM','PROTECT CIVILIANS','REACH EXTRACTION']},start(id){const s=this.templates[id];if(!s)return false;return V.missions.beginChain(id,s);},current(){const m=V.missions.active;return m&&m.type==='chain'?m.steps[m.index]||null:null;},completeStep(){return V.missions.advance();}};})(window.ROOK);

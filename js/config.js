@@ -7,7 +7,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '12.0.0';
+  R.VERSION = '13.0.0';
   R.W = 960;
   R.H = 540;
 
