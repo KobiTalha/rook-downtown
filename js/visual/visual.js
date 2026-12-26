@@ -96,4 +96,6 @@ window.ROOK = window.ROOK || {};
   R.Visual.register((ctx,W,H,Wd)=>{ // grade
     ctx.globalCompositeOperation='overlay';ctx.fillStyle='rgba(249,115,22,0.07)';ctx.fillRect(0,0,W,H/2);
     ctx.fillStyle='rgba(8,145,178,0.08)';ctx.fillRect(0,H/2,W,H/2);ctx.globalCompositeOperation='source-over'; });
+  R.Visual.register((ctx,W,H,Wd)=>{ // impact
+    if(!(Wd.shake>2))return;ctx.fillStyle='rgba(255,244,214,'+Math.min(.16,Wd.shake*.012)+')';ctx.fillRect(0,0,W,H); });
 })(window.ROOK);
