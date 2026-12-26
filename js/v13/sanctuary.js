@@ -12,5 +12,4 @@
   completeRequest(id){const q=this.data.requests.find(x=>x.id===id);if(!q||q.done)return false;q.done=true;this.data.supplies+=q.reward;this.save();return q.reward;},
   requestList(){return this.data.requests.slice();}
  };
- ['raptor','stego','dilo'].forEach(id=>V.sanctuary.rescue(id,id.toUpperCase()));
 })(window.ROOK);
