@@ -6,7 +6,9 @@
 
 ![Stage 1 desktop gameplay](../assets/screenshot-stage1.svg)
 
-![Mobile portrait touch layout](../assets/screenshot-mobile.svg)\n\n![V13 hub UI mockup — not a live gameplay capture](../assets/v13-hub-preview.svg)
+![Mobile portrait touch layout](../assets/screenshot-mobile.svg)
+
+![V13 hub UI mockup — not a live gameplay capture](../assets/v13-hub-preview.svg)
 
 ## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
 
@@ -113,7 +115,7 @@
 ## v13 Downtown Systems
 
 - **Open the hub:** Press `H` on the Title screen or tap/click **V13 HUB / HUB**. The hub contains Dinosaur Sanctuary, Downtown Safehouse, Request Board, Hero Performance, Save Slots & Recovery, HUD Layout Editor, and Input & Dialogue.
-- **Barricade:** Press `M) during gameplay or tap **BLD** on mobile to deploy a temporary barricade (maximum two active).
+- **Barricade:** Press `M` during gameplay or tap **BLD** on mobile to deploy a temporary barricade (maximum two active).
 - **Boss arena device / summon interrupt:** Press `N` near a usable arena object or nearby summoner, or tap **ARENA** on mobile. Devices damage/stagger nearby enemies; summoner interrupts delay reinforcements.
 - **HUD placement:** Open Hub → HUD Layout Editor. Drag the preview on touch/mouse or use directional controls to move the combat HUD; position is saved locally.
 - **Gamepad calibration:** Hub → Input & Dialogue. Adjust analog deadzone and sensitivity; settings are local and preserve existing controller mappings.
