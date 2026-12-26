@@ -26,7 +26,7 @@
     if(Math.abs(dx)<preferred-28||Math.abs(dx)>preferred+85){
      e.vx=Math.sign(-dx)*Math.min(135,Math.max(58,Math.abs(dx-preferred)*.8));e.v13Tactic='REPOSITION';V.enemy.counts.reposition++;
     }
-    const props=[...(W.props||[]),...(W.obstacles||[]),...(W.breakables||[])];
+    const props=[...(W.props||[]),...(W.obstacles||[]),...(W.breakables||[]),...(W.v13Barricades||[])];
     const cover=props.find(o=>o&&!o.dead&&Math.abs(o.x-e.x)<150&&Math.abs(o.z-e.z)<44);
     if(cover&&hp<.7){e.v13Cover={x:cover.x,z:cover.z};e.vx=Math.sign(cover.x-e.x)*Math.min(110,Math.abs(cover.x-e.x));e.vz=Math.sign(cover.z-e.z)*Math.min(75,Math.abs(cover.z-e.z));e.v13Tactic='COVER';V.enemy.counts.cover++;}
    }
