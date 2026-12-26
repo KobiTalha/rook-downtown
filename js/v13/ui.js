@@ -154,6 +154,9 @@
    const m=Wd.v13Mission;
    if(m){ctx.save();ctx.fillStyle='rgba(3,8,20,.82)';ctx.fillRect(330,8,300,36);text('V13 '+(m.done?'OBJECTIVES CLEAR':m.failed?'ESCORT LOST':TYPESafe(m.type)+' · '+['CLEAR 4 ENEMIES','HOLD THE LINE','REACH THE EXIT'][m.step]||''),480,31,11,'#fde047','center');ctx.restore();}
    if(Wd.v13BossMessageT>0){Wd.v13BossMessageT-=1/60;ctx.save();text(Wd.v13BossMessage,480,124,15,'#fb923c','center');ctx.restore();}
+   if(Wd.v13ArenaFlash>0){const a=Wd.v13ArenaFlash/.7;Wd.v13ArenaFlash=Math.max(0,Wd.v13ArenaFlash-1/60);const x=(Wd.v13ArenaX||0)-(Wd.camX||0),y=Wd.v13ArenaZ||420;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#fde047';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,42+(1-a)*115,13+(1-a)*28,0,0,Math.PI*2);ctx.stroke();ctx.restore();}
+   (Wd.v13Barricades||[]).forEach(b=>{const x=b.x-(Wd.camX||0);ctx.save();ctx.fillStyle='rgba(180,83,9,.86)';ctx.fillRect(x-22,b.z-16,44,24);ctx.strokeStyle='#fde68a';ctx.strokeRect(x-22,b.z-16,44,24);ctx.restore();});
+   if(Wd.v13Escort){const x=Wd.v13Escort.x-(Wd.camX||0),y=Wd.v13Escort.z;ctx.save();ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(x,y-8,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e0f2fe';ctx.stroke();text('ESCORT '+Math.ceil(Wd.v13Escort.hp),x,y-24,9,'#bae6fd','center');ctx.restore();}
    const o=R.V13.hud.offset();if(o.x||o.y){/* drawHUD is translated by the renderer integration patch. */}
   }
   return result;
