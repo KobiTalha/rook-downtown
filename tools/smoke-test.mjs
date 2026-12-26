@@ -7,11 +7,12 @@
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import http from 'http';
+import fs from 'fs';
 
 const require = createRequire(import.meta.url);
 const PORT = Number(process.env.SMOKE_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}/`;
-const ROOT_MARKER = 'ROOK: DINO STREETS v12.0';
+const ROOT_MARKER = 'ROOK: DINO STREETS v13.0';
 
 function getText(url) {
   return new Promise((resolve, reject) => {
@@ -30,7 +31,7 @@ async function waitForServer(url, tries = 40) {
     try {
       const response = await getText(url);
       if (response.status === 200 && response.body.includes(ROOT_MARKER)) return response;
-      throw new Error('Server responded, but root page identity did not match ROOK v11.');
+      throw new Error('Server responded, but root page identity did not match ROOK v13.');
     } catch (err) {
       lastError = err;
       await new Promise((resolve) => setTimeout(resolve, 150));
@@ -60,6 +61,7 @@ try {
     args: ['--no-sandbox', '--disable-gpu']
   });
   const page = await browser.newPage();
+  fs.mkdirSync('artifacts', { recursive: true });
   const errors = [];
   const externalRequests = [];
   page.on('request', (request) => { if (/firestore\.googleapis\.com|firebaseio\.com|firebase\.google\.com/i.test(request.url())) externalRequests.push(request.url()); });
@@ -85,18 +87,34 @@ try {
     commander: !!window.ROOK.ENEMY_TYPES.commander?.commander,
     hasStoryProgress: !!window.ROOK.StoryProgress,
     hasV12: !!window.ROOK.V12 && !!window.ROOK.V12.diagnostics,
+    hasV13: !!window.ROOK.V13 && !!window.ROOK.V13.ai && !!window.ROOK.V13.sanctuary && !!window.ROOK.V13.safehouse && !!window.ROOK.V13.missions && !!window.ROOK.V13.saves,
+    weaponMasteryApi: !!(window.ROOK.V13 && window.ROOK.V13.weaponMastery && window.ROOK.V13.weaponMastery.award),
+    saveSlotCompare: !!(window.ROOK.V13 && window.ROOK.V13.saves && window.ROOK.V13.saves.compare().length === 3),
     titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
-  if (identityCheck.version !== '12.0.0') throw new Error('Expected runtime v12.0.0, found ' + identityCheck.version);
+  if (identityCheck.version !== '13.0.0') throw new Error('Expected runtime v12.0.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
   if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
   if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
   if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
   if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
-  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress || !identityCheck.hasV12) throw new Error('Document/story identity check failed.');
+  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress || !identityCheck.hasV12 || !identityCheck.hasV13 || !identityCheck.weaponMasteryApi || !identityCheck.saveSlotCompare) throw new Error('Document/story identity check failed.');
   if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2 || identityCheck.gamepadDefaults.action !== 12 || identityCheck.gamepadDefaults.striker !== 13) throw new Error('Default gamepad mapping missing.');
   if (!identityCheck.counterfighter || !identityCheck.commander) throw new Error('Specialist enemy definitions missing.');
   console.log('OK identity/runtime:', JSON.stringify(identityCheck));
+  await page.screenshot({ path: 'artifacts/v13-desktop-title.png', fullPage: true });
+  const v13Check = await page.evaluate(() => {
+    const R = window.ROOK;
+    R.V13.weaponMastery.award('pipe', 5);
+    const upgraded = R.V13.weaponMastery.multiplier('pipe') > 1;
+    R.V13.ui.open('v13Hub');
+    const hub = R.World.state === 'v13Hub';
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
+    const returned = R.World.state === 'title';
+    return { upgraded, hub, returned, deadzone: R.V13.settings.get().deadzone };
+  });
+  if (!v13Check.upgraded || !v13Check.hub || !v13Check.returned) throw new Error('V13 mastery or hub interaction failed: ' + JSON.stringify(v13Check));
+  console.log('OK v13 mastery/hub:', JSON.stringify(v13Check));
 
   // Exercise every mode's startup path without running a full campaign.
   for (let i = 0; i < identityCheck.modes; i++) {
@@ -216,14 +234,15 @@ try {
         !interaction.stickActive || !interaction.stickReset || !interaction.attackEngaged || !interaction.attackReleased) {
       throw new Error('Mobile ' + viewport.name + ' input interaction failed: ' + JSON.stringify(interaction));
     }
+    await page.screenshot({ path: 'artifacts/v13-mobile-' + viewport.name + '.png', fullPage: true });
     console.log('OK mobile', viewport.name, JSON.stringify(mobile), JSON.stringify(interaction));
   }
 
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
   await page.reload({ waitUntil: 'networkidle0' });
-  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '12.0.0');
+  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '13.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
+  console.log('PASS: ROOK v13 identity, local-only policy, all 12 mode startups, 28 story nodes, v13 systems/mastery/hub, schema-10 save migration, mobile layouts and all 14 stage runtime checks. Screenshots are in artifacts/.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
