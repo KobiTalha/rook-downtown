@@ -7,7 +7,7 @@
  document.head.appendChild(style);
  const root=document.createElement('section');root.id='v13-hub';root.setAttribute('aria-label','ROOK City Hub');root.innerHTML='<h2>ROOK · CITY HUB <span style="float:right"><button id="v13-close">CLOSE ✕</button></span></h2><div class="muted">LOCAL PROFILE · SINGLE PLAYER · F6 TO OPEN/CLOSE</div><nav class="tabs" id="v13-tabs"></nav><div id="v13-content"></div>';document.body.appendChild(root);
  const hud=document.createElement('div');hud.id='v13-hud';hud.textContent='V13 · CITY HUB';document.body.appendChild(hud);
- const tabs=['SANCTUARY','SAFEHOUSE','MISSIONS','BOSSES','HERO STATS','CONTROLS'];let current='SANCTUARY';
+ const tabs=['SANCTUARY','SAFEHOUSE','MISSIONS','BOSSES','HERO STATS','SAVE SLOTS','CONTROLS'];let current='SANCTUARY';
  const el=id=>document.getElementById(id);
  function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=fn;return b;}
  function row(label,value,action){const d=document.createElement('div');d.className='row';const s=document.createElement('span');s.textContent=label;d.appendChild(s);if(action)d.appendChild(button(value,action));else{const v=document.createElement('b');v.textContent=value;d.appendChild(v);}return d;}
@@ -40,6 +40,10 @@
   }else if(current==='HERO STATS'){
    V.statsBoard.get().forEach(d=>c.appendChild(row(d.hero.toUpperCase(),'KOs '+d.kos+' · Clears '+d.clears)));
    const canvas=document.createElement('canvas');canvas.width=660;canvas.height=160;canvas.style.width='100%';canvas.style.maxHeight='160px';const x=canvas.getContext('2d');const data=V.statsBoard.get();data.forEach((d,i)=>{const h=Math.min(120,d.kos);x.fillStyle=['#38bdf8','#f59e0b','#4ade80','#c084fc','#f43f5e'][i%5];x.fillRect(30+i*120,140-h,48,h);x.fillStyle='#e2e8f0';x.font='11px monospace';x.fillText(d.hero,24+i*120,154);});c.appendChild(canvas);
+  }else if(current==='SAVE SLOTS'){
+   V.saveSlots.compare().forEach(d=>c.appendChild(row('SLOT '+d.slot+(d.active?' · ACTIVE':''),'HI '+d.score+' · ACH '+d.achievements+' · SP '+d.skillPoints)));
+   c.appendChild(row('Create rolling snapshot','SAVE NOW',()=>{V.saveSlots.saveNow('manual');render();}));
+   V.saveSlots.snapshots().forEach(d=>c.appendChild(row('Snapshot '+(d.index+1)+' · '+d.reason+' · '+new Date(d.at).toLocaleString(),'RESTORE',()=>{const result=V.saveSlots.restore(d.index);alert(result&&result.ok?'Snapshot restored. Reloading recommended.':(result&&result.err)||'Restore failed');} )));
   }else{
    [['Deadzone',.05,.45,.01,'deadzone'],['Sensitivity',.65,1.65,.05,'sensitivity'],['Dialogue speed',.65,1.8,.05,'dialogueSpeed']].forEach(([name,min,max,step,key])=>{const d=document.createElement('label');d.className='row';d.textContent=name+' ';const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=V.controls.data[key];i.oninput=()=>{if(key==='deadzone')V.controls.setDeadzone(i.value);else if(key==='sensitivity')V.controls.setSensitivity(i.value);else V.controls.setDialogueSpeed(i.value);};d.appendChild(i);c.appendChild(d);});
    c.appendChild(row('HUD position','EDIT / DRAG',()=>{V.hud.edit(true);}));
