@@ -57,4 +57,7 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle='rgba(2,6,16,0.72)';ctx.beginPath();ctx.arc(88,300,20,0,7);ctx.fill();
     ctx.fillRect(70,318,36,74);ctx.fillRect(70,390,15,62);ctx.fillRect(94,390,15,62);
     ctx.save();ctx.translate(104,336);ctx.rotate(-.5);ctx.fillRect(0,-8,66,16);ctx.restore(); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // title strip
+    if(Wd.state!=='title')return;const cols=['#f472b6','#38bdf8','#facc15','#4ade80'];
+    cols.forEach((c,i)=>{ctx.fillStyle=c;ctx.globalAlpha=.75;ctx.fillRect(180+i*160,344,120,4);});ctx.globalAlpha=1; });
 })(window.ROOK);
