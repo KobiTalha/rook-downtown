@@ -72,4 +72,9 @@ window.ROOK = window.ROOK || {};
     for(const e of Wd.enemies){const x=e.x-(Wd.camX||0);if(x<-60||x>W+60)continue;
       ctx.strokeStyle=e.flash>0?'rgba(253,224,71,0.95)':'rgba(248,113,113,0.55)';ctx.lineWidth=2;
       ctx.beginPath();ctx.ellipse(x,e.z+8,30,9,0,0,7);ctx.stroke();} });
+  R.Visual.register((ctx,W,H,Wd)=>{ // player ring
+    if(Wd.state!=='playing'||!Wd.player)return;const p=Wd.player;const x=p.x-(Wd.camX||0);
+    ctx.fillStyle='rgba(0,0,0,0.4)';ctx.beginPath();ctx.ellipse(x,p.z+9,34,10,0,0,7);ctx.fill();
+    const pulse=1+Math.sin((Wd.time||0)*6)*.08;ctx.strokeStyle='rgba(74,222,128,0.85)';ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(x,p.z+8,34*pulse,10*pulse,0,0,7);ctx.stroke(); });
 })(window.ROOK);
