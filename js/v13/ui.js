@@ -4,11 +4,11 @@
  const V=R.V13;if(!V||!R.Renderer)return;
  const canvas=document.getElementById('game'),ctx=canvas&&canvas.getContext('2d');
  const W=960,H=540,menus={
-  v13Hub:['DINOSAUR SANCTUARY','DOWNTOWN SAFEHOUSE','REQUEST BOARD','HERO PERFORMANCE','HUD LAYOUT EDITOR','INPUT & DIALOGUE','RETURN TO GAME'],
+  v13Hub:['DINOSAUR SANCTUARY','DOWNTOWN SAFEHOUSE','REQUEST BOARD','HERO PERFORMANCE','SAVE SLOTS & RECOVERY','HUD LAYOUT EDITOR','INPUT & DIALOGUE','RETURN TO GAME'],
   v13Sanctuary:['CARE FOR SELECTED DINO','CHANGE HABITAT','ADD HABITAT DECOR','NEXT SPECIES','BACK'],
   v13Safehouse:['TALK TO RESIDENT','RESTORE SELECTED DISTRICT','NEXT RESIDENT / DISTRICT','REQUEST BOARD','BACK'],
   v13Requests:['FOOD FOR THE HATCHLINGS','FIND A LOST RAPTOR','REPAIR THE HABITAT','BACK'],
-  v13Stats:['BACK'],
+  v13Stats:['BACK'],\n  v13SaveCompare:['RESTORE LATEST SNAPSHOT','BACK'],
   v13HudEditor:['MOVE HUD LEFT','MOVE HUD RIGHT','MOVE HUD UP','MOVE HUD DOWN','RESET POSITION','SAVE & RETURN'],
   v13Settings:['GAMEPAD DEADZONE','GAMEPAD SENSITIVITY','DIALOGUE SPEED','BACK']
  };
@@ -22,8 +22,8 @@
  function drawMenu(items,sub){header(state.screen.replace('v13','').toUpperCase().replace(/([A-Z])/g,' $1').trim(),sub||'ARROWS / GAMEPAD TO MOVE · ENTER TO SELECT · ESC TO BACK');items.forEach((item,i)=>{const y=158+i*43;panel(170,y,620,34,i===state.sel);text((i===state.sel?'› ':'  ')+item,192,y+23,15,i===state.sel?'#fde047':'#e2e8f0');});text('LOCAL PROFILE ONLY · NO NETWORK SERVICES',W/2,493,11,'#64748b','center');}
  function selectedAction(){
   const s=state.screen,i=state.sel;
-  if(s==='v13Hub'){const dest=['v13Sanctuary','v13Safehouse','v13Requests','v13Stats','v13HudEditor','v13Settings','title'][i];if(dest==='title'){back();return;}open(dest);return;}
-  if(s==='v13Sanctuary'){
+  if(s==='v13Hub'){const dest=['v13Sanctuary','v13Safehouse','v13Requests','v13Stats','v13SaveCompare','v13HudEditor','v13Settings','title'][i];if(dest==='title'){back();return;}open(dest);return;}
+  if(s==='v13SaveCompare'){\n   header('SAVE SLOT COMPARISON','READ-ONLY PROFILE COMPARISON · SNAPSHOTS STAY LOCAL');\n   const rows=R.V13.saves.compare();rows.forEach((r,i)=>{const y=170+i*62;panel(120,y,720,48,false);text('SLOT '+r.slot,142,y+20,14,'#fde047');text('SCORE '+r.score+' · STAGES '+r.stages+' · ACH '+r.achievements+' · SP '+r.skillPoints+' · CHOICES '+r.storyChoices,260,y+20,11,'#e2e8f0');});\n   const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,400,12,'#38bdf8','center');\n   drawMenu(items,'SELECT RESTORE LATEST SNAPSHOT TO RECOVER THE PREVIOUS LOCAL VALUE');return;\n  }\n  if(s==='v13Sanctuary'){
    const ids=['raptor','stego','dilo'],id=ids[state.species%ids.length],d=R.V13.sanctuary.load();
    if(i===0)R.V13.sanctuary.care(id);
    else if(i===1){const themes=['JUNGLE','DOWNTOWN','VOLCANIC','NEON'];R.V13.sanctuary.setHabitat(themes[(themes.indexOf(d.habitat)+1)%themes.length]);}
@@ -41,7 +41,7 @@
   if(s==='v13Requests'){const id=['food-run','pack-rescue','habitat-care'][i];if(i===3)back();else {if(id==='pack-rescue')R.V13.sanctuary.rescue('stego');R.V13.sanctuary.completeRequest(id);}return;}
   if(s==='v13HudEditor'){const o=R.V13.hud.offset();if(i===0)o.x-=8;else if(i===1)o.x+=8;else if(i===2)o.y-=8;else if(i===3)o.y+=8;else if(i===4){o.x=0;o.y=0;}else {R.V13.hud.save(o);back();return;}R.V13.hud.save(o);return;}
   if(s==='v13Settings'){const keys=['gamepadDeadzone','gamepadSensitivity','dialogueSpeed'];if(i===3){back();return;}const delta=keys[i]==='gamepadDeadzone'?.02:.1;R.V13.settings.adjust(keys[i],delta);return;}
-  if(s==='v13Stats'){back();}
+  if(s==='v13Stats'){back();}\n  if(s==='v13SaveCompare'){if(i===0){const a=R.V13.saves.snapshots();if(a.length)R.V13.saves.restore(a.length-1);}else back();}
  }
  function draw(){
   if(!ctx||!R.World)return;const s=R.World.state;if(!String(s).startsWith('v13'))return;
@@ -102,11 +102,11 @@
  }
  document.addEventListener('keydown',key,true);
  function coords(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
- if(canvas)canvas.addEventListener('pointerdown',e=>{
+ let hudDrag=null;\n if(canvas)canvas.addEventListener('pointermove',e=>{if(!hudDrag||e.pointerId!==hudDrag.pid)return;const p=coords(e),o=R.V13.hud.offset();o.x=V.clamp(hudDrag.baseX+(p.x-hudDrag.startX),-90,90);o.y=V.clamp(hudDrag.baseY+(p.y-hudDrag.startY),-70,70);R.V13.hud.save(o);},true);\n if(canvas)canvas.addEventListener('pointerup',e=>{if(hudDrag&&e.pointerId===hudDrag.pid)hudDrag=null;},true);\n if(canvas)canvas.addEventListener('pointercancel',()=>{hudDrag=null;},true);\n if(canvas)canvas.addEventListener('pointerdown',e=>{
   const s=R.World&&R.World.state;
   if(String(s).startsWith('v13')){
    e.preventDefault();e.stopImmediatePropagation();const p=coords(e);
-   if(s==='v13HudEditor'&&p.y>390){const o=R.V13.hud.offset();o.x=V.clamp(o.x+(p.x-W/2)*.06,-90,90);o.y=V.clamp(o.y+(p.y-420)*.06,-70,70);R.V13.hud.save(o);return;}
+   if(s==='v13HudEditor'&&p.y>390){const o=R.V13.hud.offset();hudDrag={pid:e.pointerId,startX:p.x,startY:p.y,baseX:o.x,baseY:o.y};try{canvas.setPointerCapture(e.pointerId);}catch(_){}return;}
    const items=menus[s]||menus.v13Hub;const idx=Math.floor((p.y-158)/43);if(idx>=0&&idx<items.length){state.sel=idx;selectedAction();}
    return;
   }
