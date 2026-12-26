@@ -42,13 +42,29 @@
       }
     }
     if(world.state==='playing'&&world.player&&V.combat&&!world.photoMode){
-      const m=V.combat.momentum||0,x=W/2-118,y=H-22;
-      ctx.fillStyle='rgba(3,7,18,.78)';ctx.fillRect(x-8,y-14,252,22);
+      const C=V.combat,m=C.momentum||0;
+      const hasMedal=!!(world.medalToasts&&world.medalToasts.length);
+      const hasTut=!hasMedal&&!!(world.tutorial&&!world.tutorial.finished);
+      const hasTip=!hasMedal&&!hasTut&&!!(world.activeTip&&world.activeTipT>0);
+      const hasCap=!!(world.soundCaptionT>0&&world.soundCaption);
+      let baseY=H-18;
+      if(hasMedal) baseY=H-72;
+      else if(hasTut) baseY=H-64;
+      else if(hasTip) baseY=H-52;
+      if(hasCap) baseY=Math.min(baseY,H-94);
+      const x=W/2-118,y=baseY;
+      const ov=C.overdriveT>0;
+      ctx.fillStyle='rgba(3,7,18,.84)';ctx.fillRect(x-10,y-15,256,23);
+      ctx.strokeStyle=ov?'#facc15':'rgba(56,189,248,.45)';ctx.lineWidth=ov?1.6:1;ctx.strokeRect(x-10,y-15,256,23);
       ctx.fillStyle='rgba(148,163,184,.28)';ctx.fillRect(x,y,220,5);
-      const grad=ctx.createLinearGradient(x,y,x+220,y);grad.addColorStop(0,'#38bdf8');grad.addColorStop(1,'#facc15');
-      ctx.fillStyle=grad;ctx.fillRect(x,y,220*m/100,5);
-      ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle='#e2e8f0';ctx.fillText('MOMENTUM '+Math.round(m)+'%',x,y-3);
-      if(V.combat.executionReady){ctx.textAlign='center';ctx.font='bold 13px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,82);}
+      const pct=ov?clamp(C.overdriveT/(C.overdriveDur||8),0,1):clamp(m/100,0,1);
+      const grad=ctx.createLinearGradient(x,y,x+220,y);
+      grad.addColorStop(0,ov?'#f97316':'#38bdf8');grad.addColorStop(1,ov?'#fde047':'#facc15');
+      ctx.fillStyle=grad;ctx.fillRect(x,y,220*pct,5);
+      ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle=ov?'#fde047':'#e2e8f0';
+      const lbl=ov?'OVERDRIVE +20% SPD · GUARD BREAK'+(C.freeExReady?' · FREE EX [L]!':''):'MOMENTUM '+Math.round(m)+'%'+(C.freeExReady?' · FREE EX [L]!':'');
+      ctx.fillText(lbl,x,y-4);
+      if(C.executionReady){ctx.textAlign='center';ctx.font='bold 12px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,104);}
     }
     if(world.state==='victory'||world.state==='gameover'){
       const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
