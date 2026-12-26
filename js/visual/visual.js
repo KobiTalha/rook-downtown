@@ -98,4 +98,13 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle='rgba(8,145,178,0.08)';ctx.fillRect(0,H/2,W,H/2);ctx.globalCompositeOperation='source-over'; });
   R.Visual.register((ctx,W,H,Wd)=>{ // impact
     if(!(Wd.shake>2))return;ctx.fillStyle='rgba(255,244,214,'+Math.min(.16,Wd.shake*.012)+')';ctx.fillRect(0,0,W,H); });
+  // Generated original assets (title / street / hero sprite sheet)
+  const IMG={};['title-art','street-bg','hero-sprites'].forEach(n=>{const i=new Image();i.src='assets/'+n+'.svg';IMG[n]=i;});
+  R.Visual.register((ctx,W,H,Wd)=>{
+    if(Wd.state==='title'&&IMG['title-art'].complete&&IMG['title-art'].naturalWidth){
+      ctx.globalAlpha=.38;ctx.drawImage(IMG['title-art'],0,0,W,H);ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(2,6,16,0.25)';ctx.fillRect(0,0,W,H);} });
+  R.Visual.register((ctx,W,H,Wd)=>{
+    if(Wd.state==='playing'&&IMG['street-bg'].complete&&IMG['street-bg'].naturalWidth){
+      ctx.globalAlpha=.28;const off=-((Wd.camX||0)*.3%W);ctx.drawImage(IMG['street-bg'],off,0,W,H);ctx.drawImage(IMG['street-bg'],off+W,0,W,H);ctx.globalAlpha=1;} });
 })(window.ROOK);
