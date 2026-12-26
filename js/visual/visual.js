@@ -67,4 +67,9 @@ window.ROOK = window.ROOK || {};
   R.Visual.register((ctx,W,H,Wd)=>{ // lanes
     if(Wd.state!=='playing')return;ctx.fillStyle='rgba(148,163,184,0.10)';
     [330,390,450,510].forEach(y=>ctx.fillRect(0,y,W,2)); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // enemy rings
+    if(Wd.state!=='playing'||!Wd.enemies)return;
+    for(const e of Wd.enemies){const x=e.x-(Wd.camX||0);if(x<-60||x>W+60)continue;
+      ctx.strokeStyle=e.flash>0?'rgba(253,224,71,0.95)':'rgba(248,113,113,0.55)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.ellipse(x,e.z+8,30,9,0,0,7);ctx.stroke();} });
 })(window.ROOK);
