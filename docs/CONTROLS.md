@@ -99,3 +99,12 @@
 - **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.
 - **Settings extras:** adjustable Screen Shake intensity (OFF / 35% / 65% / 100%), Haptics, Wake Lock, 75% Game Speed, UI Text Scale, Toggle Block, and Sound Cue Captions. 75% speed multiplies with Turbo 1.5x. Time Attack records and splits only count at 100% speed with turbo off.
 - **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.
+
+
+## v12 Story & Presentation
+
+- Story Mode retains **8 chapters / 28 missions** and adds four persistent choice moments. Choices are made on the existing story-choice screen using left/right, keyboard, gamepad or touch.
+- Three route outcomes are computed from those choices: **SANCTUARY**, **IRON DAWN**, or **SCARRED PEACE**. The ending record is stored locally without changing save schema 10.
+- Animated panels, boss reveals, weather, lighting and transitions are procedural Canvas effects. No new controls are required.
+- Graphics quality automatically scales optional effects when measured frame rate drops. Gameplay simulation speed is not changed by this effect scaling.
+- New local highlights can be inspected in the browser console through `ROOK.V12.replay.list()`; no replay data is uploaded.

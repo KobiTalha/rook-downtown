@@ -94,3 +94,16 @@ It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all
 ## License
 
 [MIT](LICENSE) — play it, fork it, remix it.
+
+
+## v12.0.0 — Story & Graphics Edition (in progress)
+
+- **Story expansion:** preserves the original 8 chapters and 28 mission nodes while adding four persistent high-impact choices, chapter-end reveals, deeper character beats, and three choice-weighted route endings (**SANCTUARY**, **IRON DAWN**, **SCARRED PEACE**).
+- **Animated comic presentation:** procedural Canvas panel drift, portrait motion cues, boss reveal lighting, victory/defeat particles, and short screen transitions.
+- **Graphics upgrade:** quality-scaled neon bloom, ambient lighting, rain streaks, foreground parallax cues, and stronger victory/defeat presentation. Existing sprite art, parallax worlds, stage hazards and shader options remain intact.
+- **Combat and systems:** momentum telemetry, adaptive pressure/squad morale signals, boss phase/vulnerability memory, weapon mastery XP/evolution records, local challenge contracts, and local replay bookmarks.
+- **Performance:** high/balanced/low optional-effect tiers sampled from runtime frame rate; core simulation timing is unchanged.
+- **Compatibility:** save schema stays at 10. v12 story ending data, weapon XP and highlights use separate local keys; no destructive save rewrite.
+- **Policy:** single-player, no Heaven/Hell, no PWA, no cloud services/leaderboards, no external assets, no build step, mobile-first.
+
+Run the v12 static contract suite with `node tools/v12-contract-test.mjs`. Run the existing browser smoke suite with a local Chrome and dev-only Puppeteer as described above. Desktop/mobile runtime and 60 FPS remain release-gate checks until measured on real browsers/devices.

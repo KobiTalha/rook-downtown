@@ -11,7 +11,7 @@ import http from 'http';
 const require = createRequire(import.meta.url);
 const PORT = Number(process.env.SMOKE_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}/`;
-const ROOT_MARKER = 'ROOK: DINO STREETS v11.0';
+const ROOT_MARKER = 'ROOK: DINO STREETS v12.0';
 
 function getText(url) {
   return new Promise((resolve, reject) => {
@@ -84,15 +84,16 @@ try {
     counterfighter: !!window.ROOK.ENEMY_TYPES.counterfighter?.counterfighter,
     commander: !!window.ROOK.ENEMY_TYPES.commander?.commander,
     hasStoryProgress: !!window.ROOK.StoryProgress,
+    hasV12: !!window.ROOK.V12 && !!window.ROOK.V12.diagnostics,
     titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
-  if (identityCheck.version !== '11.0.0') throw new Error('Expected runtime v11.0.0, found ' + identityCheck.version);
+  if (identityCheck.version !== '12.0.0') throw new Error('Expected runtime v12.0.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
   if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
   if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
   if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
   if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
-  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress) throw new Error('Document/story identity check failed.');
+  if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress || !identityCheck.hasV12) throw new Error('Document/story identity check failed.');
   if (!identityCheck.gamepadDefaults || identityCheck.gamepadDefaults.attack !== 2 || identityCheck.gamepadDefaults.action !== 12 || identityCheck.gamepadDefaults.striker !== 13) throw new Error('Default gamepad mapping missing.');
   if (!identityCheck.counterfighter || !identityCheck.commander) throw new Error('Specialist enemy definitions missing.');
   console.log('OK identity/runtime:', JSON.stringify(identityCheck));
@@ -220,9 +221,9 @@ try {
 
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
   await page.reload({ waitUntil: 'networkidle0' });
-  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '11.0.0');
+  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '12.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v11 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
+  console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
