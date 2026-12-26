@@ -77,4 +77,9 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle='rgba(0,0,0,0.4)';ctx.beginPath();ctx.ellipse(x,p.z+9,34,10,0,0,7);ctx.fill();
     const pulse=1+Math.sin((Wd.time||0)*6)*.08;ctx.strokeStyle='rgba(74,222,128,0.85)';ctx.lineWidth=3;
     ctx.beginPath();ctx.ellipse(x,p.z+8,34*pulse,10*pulse,0,0,7);ctx.stroke(); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // sparks
+    if(Wd.state!=='playing'||!(Wd.combo>0)||!Wd.player)return;const p=Wd.player;const x=p.x-(Wd.camX||0)+34;const y=p.z-70;
+    ctx.strokeStyle='rgba(253,224,71,0.9)';ctx.lineWidth=3;ctx.lineCap='round';
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2+(Wd.time||0)*9;const r=16+((Wd.combo*3)%22);
+      ctx.beginPath();ctx.moveTo(x+Math.cos(a)*8,y+Math.sin(a)*8);ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);ctx.stroke();} });
 })(window.ROOK);
