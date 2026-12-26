@@ -30,6 +30,12 @@
    const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,400,12,'#38bdf8','center');
    drawMenu(items,'SELECT RESTORE LATEST SNAPSHOT TO RECOVER THE PREVIOUS LOCAL VALUE');return;
   }
+  if(s==='v13SaveCompare'){
+   header('SAVE SLOT COMPARISON','READ-ONLY PROFILE COMPARISON · SNAPSHOTS STAY LOCAL');
+   const rows=R.V13.saves.compare();rows.forEach((r,i)=>{const y=150+i*58;panel(120,y,720,44,false);text('SLOT '+r.slot,142,y+19,13,'#fde047');text('SCORE '+r.score+' · STAGES '+r.stages+' · ACH '+r.achievements+' · SP '+r.skillPoints+' · CHOICES '+r.storyChoices,260,y+19,10,'#e2e8f0');});
+   const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,370,11,'#38bdf8','center');
+   drawMenu(items,'ENTER RESTORES THE LATEST SNAPSHOT · ESC RETURNS');return;
+  }
   if(s==='v13Sanctuary'){
    const ids=['raptor','stego','dilo'],id=ids[state.species%ids.length],d=R.V13.sanctuary.load();
    if(i===0)R.V13.sanctuary.care(id);
@@ -56,7 +62,11 @@
   const items=menus[s]||menus.v13Hub;
   if(s==='v13Stats'){
    header('HERO PERFORMANCE','LOCAL CAREER TOTALS · BAR LENGTH = RECORDED KOs');
-   R.V13.stats.chart(ctx,90,155,780,260);text('RUNS · KOs · DAMAGE · CLEARS',W/2,452,13,'#94a3b8','center');text('ENTER / ESC BACK',W/2,490,12,'#fde047','center');return;
+   R.V13.stats.chart(ctx,90,145,780,250);
+   const weapons=R.V13.weaponMastery.list().filter(x=>x.xp>0).sort((a,b)=>b.level-a.level).slice(0,3);
+   const bossCount=Object.keys(R.V13.boss.records()).length;
+   text('TOP WEAPONS: '+(weapons.map(x=>x.id.toUpperCase()+' L'+x.level+' '+Math.round(x.multiplier*100)+'%').join(' · ')||'NO WEAPON XP YET'),W/2,430,10,'#4ade80','center');
+   text('BOSS REMATCH RECORDS '+bossCount+' · ENTER / ESC BACK',W/2,490,11,'#fde047','center');return;
   }
   if(s==='v13Sanctuary'){
    const d=R.V13.sanctuary.load(),id=['raptor','stego','dilo'][state.species%3],sp=d.species[id];
