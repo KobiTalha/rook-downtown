@@ -14,7 +14,7 @@
   const now=Date.now(),threat=(W.enemies||[]).find(e=>e&&e.hp>0&&e.state==='telegraph'&&Math.abs(e.x-p.x)<220);
   if(threat&&now-lastThreatAt>950){lastThreatAt=now;if(R.Audio.panAt)R.Audio.panAt(threat.x);if(R.Audio.laserLock)R.Audio.laserLock();if(R.Audio.caption)R.Audio.caption('THREAT FROM '+(threat.x<p.x?'LEFT':'RIGHT'));}
  }};
- R.Engine.updateWorld=function(dt,input){const W=R.World;if(W&&W.state==='playing')V.audio.update(W);return old.call(this,dt,input);};
+ R.Engine.updateWorld=function(dt,input){const result=old.call(this,dt,input);const W=R.World;if(W&&W.state==='playing')V.audio.update(W);return result;};
  if(R.Renderer&&R.Audio&&R.Audio.setDialogueDuck){
   const render=R.Renderer.render;
   R.Renderer.render=function(){const s=R.World&&R.World.state;R.Audio.setDialogueDuck(s==='storyDialogue'||s==='chapterIntro'||s==='storyChoice'?.38:1);return render.apply(this,arguments);};
