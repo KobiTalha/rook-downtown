@@ -1,0 +1,32 @@
+name: ROOK v13 contracts and browser smoke
+on:
+  push:
+    branches: [feature/v13.0.0-systems]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+jobs:
+  v13-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Static contracts and syntax
+        run: node tools/v13-contract-test.mjs
+      - name: Install temporary browser test tools
+        run: |
+          npm install --no-save puppeteer-core playwright
+          npx playwright install --with-deps chromium
+      - name: Desktop, all-stage and mobile runtime smoke
+        run: |
+          export CHROME_PATH="$(node -e "const { chromium } = require('playwright'); process.stdout.write(chromium.executablePath())")"
+          node tools/smoke-test.mjs
+      - name: Upload runtime screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rook-v13-runtime-screenshots
+          path: artifacts/v13-*.png
+          if-no-files-found: warn
