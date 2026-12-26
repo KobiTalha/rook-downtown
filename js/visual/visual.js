@@ -89,4 +89,8 @@ window.ROOK = window.ROOK || {};
   R.Visual.register((ctx,W,H,Wd)=>{ // boss glow
     if(!Wd.bossActive)return;const p=.4+.3*Math.sin((Wd.time||0)*5);
     ctx.strokeStyle='rgba(239,68,68,'+p+')';ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // streaks
+    if(!['title','playing'].includes(Wd.state))return;ctx.strokeStyle='rgba(125,211,252,0.20)';ctx.lineWidth=2;
+    const t=Wd.time||0;for(let i=0;i<26;i++){const x=(i*149+t*260)%(W+80)-40;const y=(i*83+t*420)%H;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+22);ctx.stroke();} });
 })(window.ROOK);
