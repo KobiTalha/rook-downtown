@@ -28,4 +28,8 @@ window.ROOK = window.ROOK || {};
     const g=ctx.createLinearGradient(0,0,0,300);
     g.addColorStop(0,'rgba(76,29,149,0.10)');g.addColorStop(.6,'rgba(219,39,119,0.08)');g.addColorStop(1,'rgba(249,115,22,0.12)');
     ctx.fillStyle=g;ctx.fillRect(0,0,W,300); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // neon frame
+    const p=.55+.45*Math.sin((Wd.time||0)*2.4);
+    ctx.strokeStyle='rgba(56,189,248,'+(.35*p)+')';ctx.lineWidth=3;ctx.strokeRect(1.5,1.5,W-3,H-3);
+    ctx.strokeStyle='rgba(244,114,182,'+(.25*p)+')';ctx.lineWidth=1;ctx.strokeRect(6.5,6.5,W-13,H-13); });
 })(window.ROOK);
