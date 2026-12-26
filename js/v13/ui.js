@@ -23,7 +23,7 @@
    V.sanctuary.requestList().forEach(q=>c.appendChild(row(q.name,q.done?'COMPLETED':'CLAIM',()=>{V.sanctuary.completeRequest(q.id);render();})));
   }else if(current==='SAFEHOUSE'){
    V.safehouse.npcs.forEach(n=>c.appendChild(row(n.name+' · '+V.safehouse.location(n.id),'TALK',()=>{const d=V.safehouse.talk(n.id);alert(d.name+': '+d.line);render();})));
-   Object.keys(V.safehouse.data.repairs).forEach(id=>c.appendChild(row(id.toUpperCase(),'RESTORE',()=>{V.safehouse.restore(id);render();})));
+   Object.keys(V.safehouse.data.repairs).forEach(id=>c.appendChild(row(id.toUpperCase()+' · LV '+V.safehouse.data.repairs[id],'RESTORE',()=>{V.safehouse.restore(id);render();})));
    V.safehouse.board().forEach(q=>c.appendChild(row(q.title,q.done?'DONE':'COMPLETE',()=>{V.safehouse.complete(q.id);render();})));
   }else if(current==='MISSIONS'){
    c.appendChild(row('Escort civilian','START',()=>{V.missions.startEscort('MARA');render();}));
