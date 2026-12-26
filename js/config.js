@@ -7,7 +7,7 @@
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '12.0.0';
+  R.VERSION = '13.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -291,6 +291,9 @@ window.ROOK = window.ROOK || {};
     screenShake: true,
     shakeIntensity: 1,
     gamepadButtons: { attack: 2, heavy: 1, jump: 0, special: 3, block: 4, dash: 5, lift: 6, rage: 7, taunt: 8, pause: 9, stance: 10, lockSwitch: 11, action: 12, striker: 13, confirm: 0, cancel: 1 },
+    gamepadDeadzone: 0.22,
+    gamepadSensitivity: 1.0,
+    dialogueSpeed: 1.0,
     reducedFlash: false,
     autoCombo: false,
     showFps: false,
