@@ -52,7 +52,7 @@
     }else{e.v13PreferredDist=null;e.v13CoverTargetX=null;e.v13CoverTargetZ=null;}
     // A small number of enemies fake a wind-up; the patched telegraph handler cancels it safely.
     if(e.state==='approach'&&dist<Math.max(80,e.def.reach+30)&&e.aiT<=.12&&e.v13FeintCd<=0&&!e.def.boss&&Math.random()<.12){
-      e.v13FakeTelegraph=true;e.v13FeintCd=5.5;this.feints++;
+      e.v13FakeTelegraph=true;e.v13FakeTimer=.24;e.v13FeintCd=5.5;this.feints++;
     }
    });
   }
