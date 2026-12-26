@@ -39,4 +39,7 @@ window.ROOK = window.ROOK || {};
     for(let x=-off;x<W+120;x+=520){ctx.beginPath();ctx.moveTo(x,H);ctx.quadraticCurveTo(x+14,H-150,x+34,H-238);ctx.lineTo(x+46,H-238);ctx.quadraticCurveTo(x+30,H-140,x+30,H);ctx.fill();
       ctx.strokeStyle='rgba(2,6,16,0.55)';ctx.lineWidth=7;ctx.lineCap='round';
       for(let i=0;i<6;i++){const a=-.4-i*.42;ctx.beginPath();ctx.moveTo(x+40,H-238);ctx.quadraticCurveTo(x+40+Math.cos(a)*70,H-238+Math.sin(a)*44-18,x+40+Math.cos(a)*118,H-238+Math.sin(a)*70+16);ctx.stroke();}} });
+  R.Visual.register((ctx,W,H,Wd)=>{ // dust
+    const t=Wd.time||0;for(let i=0;i<42;i++){const x=(i*173+t*(9+i%5)*3)%W;const y=(i*97+Math.sin(t+i)*14)%H;
+      ctx.fillStyle=i%3?'rgba(125,211,252,0.35)':'rgba(253,224,71,0.4)';ctx.fillRect(x,y,2,2);} });
 })(window.ROOK);
