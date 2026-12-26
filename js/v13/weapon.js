@@ -15,11 +15,8 @@
  };
  R.Engine.updateWorld=function(dt,input){
   const W=R.World,p=W&&W.player,before=W&&W.kos||0,weapon=p&&p.weapon&&p.weapon.id;
-  const basePower=p&&p.power;
   R.V13.weaponMastery.load();
-  if(p&&basePower!=null&&weapon&&R.WEAPONS&&R.WEAPONS[weapon])p.power=basePower*R.V13.weaponMastery.multiplier(weapon);
   const result=old.call(this,dt,input);
-  if(p&&basePower!=null)p.power=basePower;
   const kos=Math.max(0,(W&&W.kos||0)-before);
   if(kos&&weapon){R.V13.weaponMastery.award(weapon,kos);R.V13.stats.record(p.hero&&p.hero.id||'rook','kos',kos);}
   return result;
