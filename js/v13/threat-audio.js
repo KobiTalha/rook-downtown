@@ -1,0 +1,3 @@
+'use strict';
+/* V13 throttled directional threat feedback to avoid audio spam. */
+(function(R){const V=R.V13;if(!V)return;V.threatAudio={last:0,lastSide:'',cue(x){const now=Date.now(),p=R.World&&R.World.player,side=x<(p&&p.x||480)?'LEFT':'RIGHT';if(now-this.last<950||side===this.lastSide)return;this.last=now;this.lastSide=side;V.audio.threat(x);}};const old=R.Engine&&R.Engine.updateWorld;if(typeof old==='function')R.Engine.updateWorld=function(dt,input){const r=old.call(this,dt,input),W=R.World;if(W&&W.state==='playing'&&W.player)(W.enemies||[]).forEach(e=>{if(e&&e.hp>0&&e.state==='telegraph'&&Math.abs(e.x-W.player.x)<250&&Math.abs(e.z-W.player.z)<55)V.threatAudio.cue(e.x);});return r;};})(window.ROOK);
