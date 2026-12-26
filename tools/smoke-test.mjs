@@ -153,6 +153,7 @@ try {
     if (result.frames < 20) throw new Error('Stage ' + i + ' froze (' + result.frames + ' frames)');
     console.log('OK stage', result.stage, result.frames, 'frames');
   }
+  await page.screenshot({ path: 'artifacts/v13-desktop-stage.png', fullPage: true });
 
   // Mode definitions, save migration, backup validation and round-trip.
   const saveCheck = await page.evaluate(() => {
@@ -201,6 +202,21 @@ try {
     if (!mobile.canvas || !mobile.touchPad || !mobile.canvasVisible || !mobile.touchLayer) {
       throw new Error('Mobile ' + viewport.name + ' layout failed: ' + JSON.stringify(mobile));
     }
+    const mobileStages = await page.evaluate(async () => {
+      const R = window.ROOK, seen = [];
+      for (let i = 0; i < R.STAGES.length; i++) {
+        R.World.modeIdx = 0;
+        R.Engine.startNewGame(0, i);
+        if (R.Engine.loadStage) R.Engine.loadStage(i);
+        R.World.state = 'playing';
+        let frames = 0;
+        await new Promise(resolve => { const tick = () => { frames++; if (frames >= 8) resolve(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+        seen.push({ stage: R.STAGES[i] && R.STAGES[i].code, frames });
+      }
+      return seen;
+    });
+    if (mobileStages.length !== 14 || mobileStages.some(x => x.frames < 8 || !x.stage)) throw new Error('Mobile ' + viewport.name + ' stage startup failed: ' + JSON.stringify(mobileStages));
+    console.log('OK mobile stage loaders', viewport.name, mobileStages.length);
     const interaction = await page.evaluate(() => {
       const pad = document.getElementById('tPad');
       const knob = document.getElementById('tKnob');
@@ -242,7 +258,7 @@ try {
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '13.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v13 identity, local-only policy, all 12 mode startups, 28 story nodes, v13 systems/mastery/hub, schema-10 save migration, mobile layouts and all 14 stage runtime checks. Screenshots are in artifacts/.');
+  console.log('PASS: ROOK v13 identity, local-only policy, all 12 mode startups, 28 story nodes, v13 systems/mastery/hub, schema-10 save migration, mobile layouts and all 14 stage runtime checks on desktop and mobile portrait/landscape. Screenshots are in artifacts/.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
