@@ -92,7 +92,7 @@ try {
     saveSlotCompare: !!(window.ROOK.V13 && window.ROOK.V13.saves && window.ROOK.V13.saves.compare().length === 3),
     titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
-  if (identityCheck.version !== '13.0.0') throw new Error('Expected runtime v12.0.0, found ' + identityCheck.version);
+  if (identityCheck.version !== '13.0.0') throw new Error('Expected runtime v13.0.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
   if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
   if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
