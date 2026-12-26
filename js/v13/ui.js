@@ -1,0 +1,144 @@
+'use strict';
+/* V13 in-game hub, sanctuary/safehouse panels, stats charts and draggable HUD offset. */
+(function(R){
+ const V=R.V13;if(!V||!R.Renderer)return;
+ const canvas=document.getElementById('game'),ctx=canvas&&canvas.getContext('2d');
+ const W=960,H=540,menus={
+  v13Hub:['DINOSAUR SANCTUARY','DOWNTOWN SAFEHOUSE','REQUEST BOARD','HERO PERFORMANCE','HUD LAYOUT EDITOR','INPUT & DIALOGUE','RETURN TO GAME'],
+  v13Sanctuary:['CARE FOR SELECTED DINO','CHANGE HABITAT','ADD HABITAT DECOR','NEXT SPECIES','BACK'],
+  v13Safehouse:['TALK TO RESIDENT','RESTORE SELECTED DISTRICT','NEXT RESIDENT / DISTRICT','REQUEST BOARD','BACK'],
+  v13Requests:['FOOD FOR THE HATCHLINGS','FIND A LOST RAPTOR','REPAIR THE HABITAT','BACK'],
+  v13Stats:['BACK'],
+  v13HudEditor:['MOVE HUD LEFT','MOVE HUD RIGHT','MOVE HUD UP','MOVE HUD DOWN','RESET POSITION','SAVE & RETURN'],
+  v13Settings:['GAMEPAD DEADZONE','GAMEPAD SENSITIVITY','DIALOGUE SPEED','BACK']
+ };
+ const state={sel:0,screen:'v13Hub',species:0,npc:0,district:0,request:0};
+ const labels={raptor:'RAPTOR',stego:'ARMORED STEGO',dilo:'ACID DILO'};
+ function open(screen){state.screen=screen;state.sel=0;R.World.v13ReturnState=R.World.state;R.World.state=screen;R.Audio&&R.Audio.select&&R.Audio.select();}
+ function back(){const s=state.screen;if(s==='v13Hub'){R.World.state='title';}else open('v13Hub');}
+ function text(s,x,y,size,color,align){ctx.fillStyle=color||'#e2e8f0';ctx.font='bold '+(size||16)+'px monospace';ctx.textAlign=align||'left';ctx.fillText(String(s),x,y);}
+ function panel(x,y,w,h,active){ctx.fillStyle=active?'rgba(71,85,105,.96)':'rgba(15,23,42,.92)';ctx.fillRect(x,y,w,h);ctx.strokeStyle=active?'#fde047':'#475569';ctx.lineWidth=active?2.5:1;ctx.strokeRect(x,y,w,h);}
+ function header(title,sub){const g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#071426');g.addColorStop(1,'#251044');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.fillStyle='rgba(5,10,24,.88)';ctx.fillRect(26,20,W-52,H-40);ctx.strokeStyle='#22d3ee';ctx.lineWidth=2;ctx.strokeRect(26,20,W-52,H-40);text('ROOK · DINO STREETS / V13',54,54,14,'#38bdf8');text(title,W/2,96,27,'#fde047','center');text(sub,W/2,122,12,'#94a3b8','center');}
+ function drawMenu(items,sub){header(state.screen.replace('v13','').toUpperCase().replace(/([A-Z])/g,' $1').trim(),sub||'ARROWS / GAMEPAD TO MOVE · ENTER TO SELECT · ESC TO BACK');items.forEach((item,i)=>{const y=158+i*43;panel(170,y,620,34,i===state.sel);text((i===state.sel?'› ':'  ')+item,192,y+23,15,i===state.sel?'#fde047':'#e2e8f0');});text('LOCAL PROFILE ONLY · NO NETWORK SERVICES',W/2,493,11,'#64748b','center');}
+ function selectedAction(){
+  const s=state.screen,i=state.sel;
+  if(s==='v13Hub'){const dest=['v13Sanctuary','v13Safehouse','v13Requests','v13Stats','v13HudEditor','v13Settings','title'][i];if(dest==='title'){R.World.state='title';return;}open(dest);return;}
+  if(s==='v13Sanctuary'){
+   const ids=['raptor','stego','dilo'],id=ids[state.species%ids.length],d=R.V13.sanctuary.load();
+   if(i===0)R.V13.sanctuary.care(id);
+   else if(i===1){const themes=['JUNGLE','DOWNTOWN','VOLCANIC','NEON'];R.V13.sanctuary.setHabitat(themes[(themes.indexOf(d.habitat)+1)%themes.length]);}
+   else if(i===2)R.V13.sanctuary.decorate();
+   else if(i===3)state.species=(state.species+1)%ids.length;
+   else back();return;
+  }
+  if(s==='v13Safehouse'){
+   const npcs=R.V13.safehouse.npcs,districts=R.V13.safehouse.districts;
+   if(i===0){const n=npcs[state.npc%npcs.length];R.World.v13Dialogue=R.V13.safehouse.talk(n.id);}
+   else if(i===1)R.V13.safehouse.restore(districts[state.district%districts.length].id);
+   else if(i===2){state.npc=(state.npc+1)%npcs.length;state.district=(state.district+1)%districts.length;}
+   else if(i===3)open('v13Requests');else back();return;
+  }
+  if(s==='v13Requests'){const id=['food-run','pack-rescue','habitat-care'][i];if(i===3)back();else {R.V13.sanctuary.completeRequest(id);}return;}
+  if(s==='v13HudEditor'){const o=R.V13.hud.offset();if(i===0)o.x-=8;else if(i===1)o.x+=8;else if(i===2)o.y-=8;else if(i===3)o.y+=8;else if(i===4){o.x=0;o.y=0;}else {R.V13.hud.save(o);back();return;}R.V13.hud.save(o);return;}
+  if(s==='v13Settings'){const keys=['gamepadDeadzone','gamepadSensitivity','dialogueSpeed'];if(i===3){back();return;}const delta=keys[i]==='gamepadDeadzone'?.02:.1;R.V13.settings.adjust(keys[i],delta);return;}
+  if(s==='v13Stats'){back();}
+ }
+ function draw(){
+  if(!ctx||!R.World)return;const s=R.World.state;if(!String(s).startsWith('v13'))return;
+  const items=menus[s]||menus.v13Hub;
+  if(s==='v13Stats'){
+   header('HERO PERFORMANCE','LOCAL CAREER TOTALS · BAR LENGTH = RECORDED KOs');
+   R.V13.stats.chart(ctx,90,155,780,260);text('RUNS · KOs · DAMAGE · CLEARS',W/2,452,13,'#94a3b8','center');text('ENTER / ESC BACK',W/2,490,12,'#fde047','center');return;
+  }
+  if(s==='v13Sanctuary'){
+   const d=R.V13.sanctuary.load(),id=['raptor','stego','dilo'][state.species%3],sp=d.species[id];
+   drawMenu(items,'RESCUE, CARE AND CUSTOMIZE YOUR DINOSAUR HABITAT');
+   text(labels[id]+' · TRUST '+(sp.trust||0)+' · CARE '+(sp.care||0),W/2,440,14,'#4ade80','center');
+   text('HABITAT: '+d.habitat+' · DECOR '+d.decor+' · SCRAP '+d.scrap,W/2,464,12,'#c4b5fd','center');return;
+  }
+  if(s==='v13Safehouse'){
+   const d=R.V13.safehouse.load(),npc=R.V13.safehouse.schedule()[state.npc%5],district=R.V13.safehouse.districts[state.district%4];
+   drawMenu(items,'RESTORE THE CITY · MEET RESIDENTS · CHECK THEIR DAILY ROUTINES');
+   text('RESIDENT: '+npc.name+' · LOCATION: '+npc.place,W/2,438,12,'#38bdf8','center');
+   text('DISTRICT: '+district.name+' · REPAIR '+(d.districts[district.id]||0)+'/3 · SCRAP '+d.scrap,W/2,462,12,'#4ade80','center');
+   if(R.World.v13Dialogue)text(R.World.v13Dialogue.slice(0,86),W/2,484,11,'#fde047','center');return;
+  }
+  if(s==='v13Requests'){
+   drawMenu(items,'OPTIONAL LOCAL REQUESTS · REWARDS ARE SANCTUARY SCRAP');
+   R.V13.sanctuary.requests.forEach((r,i)=>text(r.need+' · +'+r.reward+' SCRAP',210,420+i*18,10,'#94a3b8'));return;
+  }
+  if(s==='v13HudEditor'){
+   const o=R.V13.hud.offset();drawMenu(items,'MOVE THE ENTIRE COMBAT HUD · DRAG THE PREVIEW OR USE ARROWS');
+   panel(340+o.x,420+o.y,280,50,true);text('HUD PREVIEW',480+o.x,450+o.y,14,'#fde047','center');return;
+  }
+  if(s==='v13Settings'){
+   const c=R.V13.settings.get();drawMenu(items,'LEFT/RIGHT ADJUSTS · GAMEPAD CALIBRATION AND STORY PACING');
+   text('DEADZONE '+c.deadzone.toFixed(2)+' · SENSITIVITY '+c.sensitivity.toFixed(2)+' · DIALOGUE '+c.dialogueSpeed.toFixed(1)+'×',W/2,438,13,'#38bdf8','center');return;
+  }
+  drawMenu(items,'A LOCAL SINGLE-PLAYER HUB · SANCTUARY, SAFEHOUSE, STATS AND CONTROLS');
+ }
+ function key(e){
+  const W=R.World;if(!W)return;
+  if(W.state==='title'&&e.code==='KeyH'){e.preventDefault();e.stopImmediatePropagation();open('v13Hub');return;}
+  if(!String(W.state).startsWith('v13'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const items=menus[W.state]||menus.v13Hub;
+  if(e.code==='Escape'||e.code==='Backspace'){back();return;}
+  if(e.code==='ArrowUp'||e.code==='KeyW'){state.sel=(state.sel+items.length-1)%items.length;return;}
+  if(e.code==='ArrowDown'||e.code==='KeyS'){state.sel=(state.sel+1)%items.length;return;}
+  if(e.code==='ArrowLeft'||e.code==='KeyA'){
+   if(W.state==='v13Settings'){const k=['gamepadDeadzone','gamepadSensitivity','dialogueSpeed'][state.sel];if(k)R.V13.settings.adjust(k,-(k==='gamepadDeadzone'?.02:.1));}
+   else if(W.state==='v13HudEditor')selectedAction();else state.sel=(state.sel+items.length-1)%items.length;return;
+  }
+  if(e.code==='ArrowRight'||e.code==='KeyD'){
+   if(W.state==='v13Settings'){const k=['gamepadDeadzone','gamepadSensitivity','dialogueSpeed'][state.sel];if(k)R.V13.settings.adjust(k,k==='gamepadDeadzone'?.02:.1);}
+   else if(W.state==='v13HudEditor')selectedAction();else state.sel=(state.sel+1)%items.length;return;
+  }
+  if(e.code==='Enter'||e.code==='Space'){selectedAction();return;}
+  if(W.state==='storyDialogue'&&(e.code==='BracketRight'||e.code==='BracketLeft'))R.V13.settings.adjust('dialogueSpeed',e.code==='BracketRight'?.1:-.1);
+ }
+ document.addEventListener('keydown',key,true);
+ function coords(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
+ if(canvas)canvas.addEventListener('pointerdown',e=>{
+  const s=R.World&&R.World.state;
+  if(String(s).startsWith('v13')){
+   e.preventDefault();e.stopImmediatePropagation();const p=coords(e);
+   if(s==='v13HudEditor'&&p.y>390){const o=R.V13.hud.offset();o.x=V.clamp(o.x+(p.x-W/2)*.06,-90,90);o.y=V.clamp(o.y+(p.y-420)*.06,-70,70);R.V13.hud.save(o);return;}
+   const items=menus[s]||menus.v13Hub;const idx=Math.floor((p.y-158)/43);if(idx>=0&&idx<items.length){state.sel=idx;selectedAction();}
+   return;
+  }
+  if(s==='title'&&coords(e).y>455&&coords(e).x>700){e.preventDefault();open('v13Hub');}
+  if(s==='playing'){
+   const p=coords(e);
+   if(p.x>850&&p.y>470){R.V13.boss.activate();}
+   else if(p.x<110&&p.y>470){R.V13.missions.barricade();}
+  }
+ },true);
+ const btn=document.getElementById('btnHub'),tHub=document.getElementById('tHub'),tBuild=document.getElementById('tBuild'),tArena=document.getElementById('tArena');
+ [btn,tHub].forEach(el=>{if(el)el.addEventListener('click',()=>open('v13Hub'));});
+ if(tBuild)tBuild.addEventListener('click',()=>R.V13.missions.barricade());
+ if(tArena)tArena.addEventListener('click',()=>R.V13.boss.activate());
+ R.V13.hud={
+  offset(){return V.read('rook_v13_hud_offset',{x:0,y:0});},
+  save(o){V.write('rook_v13_hud_offset',{x:V.clamp(o.x,-90,90),y:V.clamp(o.y,-70,70)});}
+ };
+ const original=R.Renderer.render;
+ R.Renderer.render=function(){
+  const Wd=R.World;
+  if(Wd&&Wd.state==='storyDialogue'){
+   const idx=Wd.storyDialog&&Wd.storyDialog.idx||0;
+   if(Wd.v13DialogIdx!==idx){Wd.v13DialogIdx=idx;Wd.v13DialogStartedAt=Wd.time||0;}
+  }
+  const result=original.apply(this,arguments);
+  if(ctx&&Wd&&String(Wd.state).startsWith('v13'))draw();
+  if(ctx&&Wd&&Wd.state==='playing'){
+   const m=Wd.v13Mission;
+   if(m){ctx.save();ctx.fillStyle='rgba(3,8,20,.82)';ctx.fillRect(330,8,300,36);text('V13 '+(m.done?'OBJECTIVES CLEAR':m.failed?'ESCORT LOST':TYPESafe(m.type)+' · '+['CLEAR 4 ENEMIES','HOLD THE LINE','REACH THE EXIT'][m.step]||''),480,31,11,'#fde047','center');ctx.restore();}
+   if(Wd.v13BossMessageT>0){Wd.v13BossMessageT-=1/60;ctx.save();text(Wd.v13BossMessage,480,124,15,'#fb923c','center');ctx.restore();}
+   const o=R.V13.hud.offset();if(o.x||o.y){/* drawHUD is translated by the renderer integration patch. */}
+  }
+  return result;
+ };
+ function TYPESafe(i){return ['ESCORT','PROTECT','SUPPLY'][i]||'OBJECTIVE';}
+ R.V13.ui={open,draw,state};
+})(window.ROOK);
