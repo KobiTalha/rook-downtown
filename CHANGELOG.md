@@ -1,3 +1,28 @@
+## v13.0.0 — 2026-12-26 (Downtown Systems Edition)
+
+### Screenshots and preview
+![Title screen](assets/screenshot-title.svg)
+![Desktop gameplay](assets/screenshot-stage1.svg)
+![Mobile portrait](assets/screenshot-mobile.svg)
+![V13 hub UI mockup — static preview, not a live gameplay capture](assets/v13-hub-preview.svg)
+
+### Added
+- Tactical enemy AI upgrades: cover seeking, deliberate flanking, low-health retreats, fake attack telegraphs and ranged repositioning.
+- Boss arena machinery and environmental traps, summon interrupts, and local rematch records.
+- Dinosaur sanctuary with companion trust/care, habitat customization, decoration and rescue requests.
+- Downtown safehouse with resident schedules/conversations, district restoration and request board.
+- Escort/protection mission objective chains and deployable barricades.
+- HUD layout editor, gamepad deadzone/sensitivity calibration, dialogue reveal-speed control.
+- Objective-reactive music tempo, directional threat panning and story-dialogue music ducking.
+- Rolling local save snapshots, save-slot comparison/recovery, and local hero performance charts.
+- Migrated v12 weapon XP into real combat damage upgrades: levels add up to 25% weapon damage.
+
+### Compatibility and policy
+- Kept the existing save schema at 10; new v13 data uses independent local storage keys and v12 weapon XP is migrated forward.
+- Single-player only; no Heaven/Hell, PWA, online leaderboard, Google Cloud/Firebase, external assets, build step, APK or EXE.
+- Added v13 source contracts and Chromium desktop/mobile smoke coverage; CI uploads runtime screenshots as an artifact.
+- Runtime/device QA results are reported from the actual workflow, not assumed from source checks.
+
 ## v12.0.0 — 2026-12-25 (Story & Graphics Upgrade — in progress)
 
 - Added modular zero-build v12 systems for momentum telemetry, adaptive enemy pressure, squad morale, boss phase memory, local challenge contracts, weapon XP/evolution records, local highlight bookmarks, mobile haptic profiles, and runtime diagnostics.
