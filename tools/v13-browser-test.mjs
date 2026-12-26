@@ -20,7 +20,7 @@ try{
  page.on('pageerror',e=>errors.push('pageerror: '+String(e)));
  page.on('console',m=>{if(m.type()==='error')errors.push('console: '+m.text());});
  page.on('response',r=>{if(r.status()>=400)errors.push('HTTP '+r.status()+' '+r.url());});
- page.on('request',r=>{if(!/^https?:\/\/(127\.0\.0\.1|localhost)/.test(r.url()))external.push(r.url());});
+ page.on('request',r=>{if(/^https?:/.test(r.url())&&!/^https?:\/\/(127\.0\.0\.1|localhost)/.test(r.url()))external.push(r.url());});
  async function load(width,height){await page.setViewport({width,height,deviceScaleFactor:1,isMobile:width<600||height<500,hasTouch:width<600||height<500});await page.goto(BASE,{waitUntil:'networkidle0',timeout:30000});await page.waitForFunction(()=>window.ROOK&&window.ROOK.V13&&window.ROOK.V13.diagnostics.assert(),{timeout:15000});}
  await load(1280,720);
  const identity=await page.evaluate(()=>({version:ROOK.VERSION,stages:ROOK.STAGES.length,modes:ROOK.MODES.length,missions:ROOK.STORY_NODES.length,schema:ROOK.SaveManager.SCHEMA_VER,diagnostics:ROOK.V13.diagnostics.snapshot()}));
