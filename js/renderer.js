@@ -4486,9 +4486,13 @@ window.ROOK = window.ROOK || {};
     if (pan.comp === 'close') ptextFit('CLOSE', 296, 148, 200, 1.05, '#94a3b8');
 
     const words = String(pan.text || '').split(' ');
+    const dialogueSpeed = R.V13 && R.V13.settings ? R.V13.settings.get().dialogueSpeed : 1;
+    const dialogStart = Wd.v13DialogStartedAt == null ? (Wd.time || 0) : Wd.v13DialogStartedAt;
+    const visibleWords = Math.min(words.length, Math.max(1, Math.floor(Math.max(0, (Wd.time || 0) - dialogStart) * dialogueSpeed * 7) + 1));
     let line = '';
     let ly = pan.comp && pan.comp !== 'panel' ? 176 : 168;
-    words.forEach((w) => {
+    words.forEach((w, wordIndex) => {
+      if (wordIndex >= visibleWords) return;
       if ((line + ' ' + w).length > 34) {
         ptextFit(line.trim(), 296, ly, 566, 1.5, '#ffffff');
         line = w;
@@ -5599,7 +5603,11 @@ window.ROOK = window.ROOK || {};
         drawDangerZoneVignette();
         drawEnrageCutIn();
         drawKOAndParryOverlays();
+        const v13HudOffset = R.V13 && R.V13.hud ? R.V13.hud.offset() : { x: 0, y: 0 };
+        ctx.save();
+        ctx.translate(v13HudOffset.x || 0, v13HudOffset.y || 0);
         drawHUD();
+        ctx.restore();
       }
 
       if (Wd.shopVanOpen) {
