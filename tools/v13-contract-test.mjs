@@ -30,6 +30,7 @@ must(!/serviceWorker|manifest\.webmanifest|mobile-web-app-capable|apple-mobile-w
 must(!/firebase|firestore|googleapis\.com|firebaseio\.com/i.test(modulesText),'V13 modules must remain cloud-free.');
 must(!/\.(apk|exe)\b/i.test(modulesText),'V13 must not add native application packaging.');
 must(!/\bimport\s+.*\s+from\s+['"]|\bexport\s+(?:default|const|function|class)/.test(modulesText),'Runtime modules must remain plain browser scripts.');
-must(meta.includes('SAVE_SCHEMA_VER = 10')&&meta.includes('rook_v13_weapon_mastery')&&meta.includes('rook_v13_sanctuary'),'Schema-10 save exports must include v13 progression keys.');\nmust(read('README.md').includes('v13.0.0'),'README must describe v13.');
+must(meta.includes('SAVE_SCHEMA_VER = 10')&&meta.includes('rook_v13_weapon_mastery')&&meta.includes('rook_v13_sanctuary'),'Schema-10 save exports must include v13 progression keys.');
+must(read('README.md').includes('v13.0.0'),'README must describe v13.');
 must(read('docs/CONTROLS.md').includes('v13.0.0'),'Controls guide must describe v13.');
 console.log('PASS: v13 module syntax, load order, tactical AI, boss systems, hub progression, mission chain, input/audio integration, weapon damage upgrades, local saves, mobile-only policy and docs.');
