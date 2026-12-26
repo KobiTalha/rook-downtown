@@ -34,10 +34,10 @@ window.ROOK = window.ROOK || {};
     ctx.strokeStyle='rgba(244,114,182,'+(.25*p)+')';ctx.lineWidth=1;ctx.strokeRect(6.5,6.5,W-13,H-13); });
   R.Visual.register((ctx,W,H,Wd)=>{ // palms
     if(!['title','playing','stageIntro'].includes(Wd.state))return;
-    ctx.fillStyle='rgba(2,6,16,0.55)';
+    ctx.fillStyle='rgba(2,6,16,0.26)';
     const off=((Wd.camX||0)*1.25+(Wd.time||0)*8)%520;
     for(let x=-off;x<W+120;x+=520){ctx.beginPath();ctx.moveTo(x,H);ctx.quadraticCurveTo(x+14,H-150,x+34,H-238);ctx.lineTo(x+46,H-238);ctx.quadraticCurveTo(x+30,H-140,x+30,H);ctx.fill();
-      ctx.strokeStyle='rgba(2,6,16,0.55)';ctx.lineWidth=7;ctx.lineCap='round';
+      ctx.strokeStyle='rgba(2,6,16,0.26)';ctx.lineWidth=7;ctx.lineCap='round';
       for(let i=0;i<6;i++){const a=-.4-i*.42;ctx.beginPath();ctx.moveTo(x+40,H-238);ctx.quadraticCurveTo(x+40+Math.cos(a)*70,H-238+Math.sin(a)*44-18,x+40+Math.cos(a)*118,H-238+Math.sin(a)*70+16);ctx.stroke();}} });
   R.Visual.register((ctx,W,H,Wd)=>{ // dust
     const t=Wd.time||0;for(let i=0;i<42;i++){const x=(i*173+t*(9+i%5)*3)%W;const y=(i*97+Math.sin(t+i)*14)%H;
@@ -48,13 +48,13 @@ window.ROOK = window.ROOK || {};
     ctx.fillStyle=g;ctx.fillRect(0,H-170,W,170);
     ctx.fillStyle='rgba(244,114,182,0.07)';for(let x=0;x<W;x+=86)ctx.fillRect(x+((Wd.time*30)%86),H-58,44,3); });
   R.Visual.register((ctx,W,H,Wd)=>{ // title silhouettes
-    if(Wd.state!=='title')return;ctx.fillStyle='rgba(2,6,16,0.72)';
+    if(Wd.state!=='title')return;ctx.fillStyle='rgba(2,6,16,0.34)';
     // raptor silhouette right
     ctx.beginPath();ctx.moveTo(W-210,352);ctx.quadraticCurveTo(W-120,300,W-58,318);ctx.lineTo(W-16,292);ctx.lineTo(W-30,330);
     ctx.quadraticCurveTo(W-90,352,W-110,392);ctx.lineTo(W-96,452);ctx.lineTo(W-124,452);ctx.lineTo(W-140,398);ctx.lineTo(W-178,448);ctx.lineTo(W-204,448);ctx.lineTo(W-188,388);ctx.closePath();ctx.fill();
     ctx.fillStyle='#fde047';ctx.fillRect(W-44,306,5,5);
     // hero silhouette left
-    ctx.fillStyle='rgba(2,6,16,0.72)';ctx.beginPath();ctx.arc(88,300,20,0,7);ctx.fill();
+    ctx.fillStyle='rgba(2,6,16,0.34)';ctx.beginPath();ctx.arc(88,300,20,0,7);ctx.fill();
     ctx.fillRect(70,318,36,74);ctx.fillRect(70,390,15,62);ctx.fillRect(94,390,15,62);
     ctx.save();ctx.translate(104,336);ctx.rotate(-.5);ctx.fillRect(0,-8,66,16);ctx.restore(); });
   R.Visual.register((ctx,W,H,Wd)=>{ // title strip
