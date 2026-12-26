@@ -20,7 +20,7 @@ const modules = [
   'cinematics','graphics','audio','mobile','replay','qa'
 ].map((name) => 'js/v12/' + name + '.js');
 
-const runtimeVersion = (config.match(/R\\.VERSION = '([^']+)'/) || [])[1];
+const runtimeVersion = (config.match(/R[.]VERSION = '([^']+)'/) || [])[1];
 must(runtimeVersion === '12.0.0' || runtimeVersion === '13.0.0', 'Runtime must retain the v12/v13 compatible release line.');
 must(index.includes('ROOK: DINO STREETS v' + runtimeVersion.slice(0, 4)), 'HTML title must identify the active release.');
 must(index.includes('js/game.js?v=' + runtimeVersion), 'Existing game bootstrap must remain loaded.');
