@@ -28,7 +28,7 @@
     }
     const props=[...(W.props||[]),...(W.obstacles||[]),...(W.breakables||[])];
     const cover=props.find(o=>o&&!o.dead&&Math.abs(o.x-e.x)<150&&Math.abs(o.z-e.z)<44);
-    if(cover&&hp<.7){e.v13Cover={x:cover.x,z:cover.z};e.v13Tactic='COVER';V.enemy.counts.cover++;}
+    if(cover&&hp<.7){e.v13Cover={x:cover.x,z:cover.z};e.vx=Math.sign(cover.x-e.x)*Math.min(110,Math.abs(cover.x-e.x));e.vz=Math.sign(cover.z-e.z)*Math.min(75,Math.abs(cover.z-e.z));e.v13Tactic='COVER';V.enemy.counts.cover++;}
    }
    if(!isBoss&&e.v13FeintCd<=0&&Math.abs(dx)<220&&Math.abs(dz)<48){
     e.v13FeintCd=6.5+(i%3);e.v13Feint=.42;e.v13Tactic='FEINT';e.aiT=Math.max(e.aiT||0,.48);V.enemy.counts.feint++;
