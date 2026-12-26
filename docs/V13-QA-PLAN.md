@@ -13,4 +13,14 @@
 - Mobile portrait and landscape: touch controls, hub layout, scrolling, HUD drag, safe-area and performance.
 - Full gameplay checks: escort completion, civilian protection failure/success, barricade interaction, enemy cover/retreat/feint behavior, boss machinery/traps and autosave restore.
 
-A static contract pass is not a substitute for these runtime checks.
+## Completed automated browser run
+
+GitHub Actions run [51928561477](https://github.com/KobiTalha/rook-downtown/actions/runs/51928561477) passed on the v13 branch head:
+- Desktop Chromium viewport: 1280×720.
+- Mobile Chromium emulation: 390×844 portrait and 844×390 landscape.
+- All 14 stage loaders started with a player and ran through the smoke window.
+- City Hub tabs and local system interactions exercised, including sanctuary trust, NPC conversation, escort setup, barricade placement, autosave snapshot and weapon XP damage progression (melee multiplier rose from 1.00× to 1.24× in the isolated test profile).
+- Browser console/page errors: 0; external HTTP(S) requests: 0.
+- Screenshots: [CI artifact](https://github.com/KobiTalha/rook-downtown/actions/runs/51928561477/artifacts/17903349623).
+
+Physical Android/iOS hardware, long-session playthroughs, all individual boss patterns, and the full set of 28 story paths remain unverified. A passing stage-loader smoke test does not prove every encounter balance or path is bug-free.
