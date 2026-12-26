@@ -16,12 +16,12 @@
    near._broken=true;near.hp=0;
    const radius=150,hit=(W.enemies||[]).filter(e=>e&&e.hp>0&&Math.abs(e.x-near.x)<radius&&Math.abs(e.z-near.z)<76);
    hit.forEach(e=>{if(e!==boss)e.hp=Math.max(0,e.hp-42);else e.stunT=Math.max(e.stunT||0,.9);});
-   W.v13ArenaFlash=0.7;W.v13BossMessage='ARENA DEVICE TRIGGERED';W.v13BossMessageT=2.2;
+   W.v13ArenaFlash=0.7;W.v13ArenaX=near.x;W.v13ArenaZ=near.z;W.v13BossMessage='ARENA DEVICE TRIGGERED';W.v13BossMessageT=2.2;
    if(R.Audio&&R.Audio.panAt)R.Audio.panAt(near.x);
    return true;
   },
-  record(result){
-   const W=R.World,b=W&&W.bossRef;if(!b)return;
+  record(result,target){
+   const W=R.World,b=target||(W&&W.bossRef);if(!b)return;
    const all=this.records(),id=String(b.type||b.def&&b.def.name||'boss');
    const item={result,at:Date.now(),time:Math.round((W.time||0)*10)/10,hero:W.player&&W.player.hero&&W.player.hero.id||'rook',stage:W.stageIdx||0,hp:W.player&&W.player.hp||0};
    all[id]=Array.isArray(all[id])?all[id]:[];all[id].unshift(item);all[id]=all[id].slice(0,8);V.write(KEY,all);
@@ -33,7 +33,7 @@
   if(W&&W.state==='playing'&&W.v13ArenaRequested){W.v13ArenaRequested=false;V.boss.activate();}
   const before=b&&b.hp>0?b:null;
   const result=old.call(this,dt,input);
-  if(before&&before.hp<=0&&lastBoss!==before){V.boss.record('CLEAR');lastBoss=before;}
+  if(before&&before.hp<=0&&lastBoss!==before){V.boss.record('CLEAR',before);lastBoss=before;}
   if(W&&W.state==='gameover'&&lastState!=='gameover'&&W.bossRef&&W.bossRef.hp>0)V.boss.record('DEFEAT');
   lastState=W&&W.state;
   return result;
