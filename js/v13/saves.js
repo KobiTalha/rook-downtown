@@ -2,7 +2,7 @@
 /* V13 rolling local snapshots and read-only save-slot comparison. No schema rewrite. */
 (function(R){
  const V=R.V13;if(!V||!R.store)return;
- const SNAP='rook_v13_rolling_saves',keys=['rook_dino_hi','rook_dino_board','rook_dino_medals','rook_dino_stats','rook_v7_cleared','rook_v7_skills','rook_v7_charms','rook_v7_palettes','rook_v7_achievements','rook_v7_lore','rook_v7_seen','rook_v7_timeattack','rook_v8_stage_records','rook_v8_hero_mastery','rook_v8_weapon_mastery','rook_v8_profile','rook_v8_endings','rook_v9_story','rook_v9_runs','rook_v9_custom_runs','rook_v9_ta_splits','rook_v9_tower_best','rook_v9_suspend','rook_v12_mastery','rook_v12_highlights'];
+ const SNAP='rook_v13_rolling_saves',keys=['rook_dino_hi','rook_dino_board','rook_dino_medals','rook_dino_stats','rook_v7_cleared','rook_v7_skills','rook_v7_charms','rook_v7_palettes','rook_v7_achievements','rook_v7_lore','rook_v7_seen','rook_v7_timeattack','rook_v8_stage_records','rook_v8_hero_mastery','rook_v8_weapon_mastery','rook_v8_profile','rook_v8_endings','rook_v9_story','rook_v9_runs','rook_v9_custom_runs','rook_v9_ta_splits','rook_v9_tower_best','rook_v9_suspend','rook_v12_mastery','rook_v12_highlights','rook_v13_state','rook_v13_sanctuary','rook_v13_safehouse','rook_v13_mission_stats','rook_v13_weapon_mastery','rook_v13_boss_records','rook_v13_hero_stats','rook_v13_hud_offset'];
  const get=R.store.get.bind(R.store),set=R.store.set.bind(R.store);
  let busy=false;
  function list(){const a=V.read(SNAP,[]),slot=R.store.getSlot?R.store.getSlot():1;return Array.isArray(a)?a.filter(x=>x&&x.slot===slot):[];}
