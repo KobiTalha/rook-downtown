@@ -35,7 +35,9 @@ python3 -m http.server 8000
 
 ![Stage 1 gameplay on desktop](assets/screenshot-stage1.svg)
 
-![Stage 1 gameplay on mobile portrait with touch deck](assets/screenshot-mobile.svg)\n\n![V13 hub UI mockup — static design preview, not a live gameplay capture](assets/v13-hub-preview.svg)
+![Stage 1 gameplay on mobile portrait with touch deck](assets/screenshot-mobile.svg)
+
+![V13 hub UI mockup — static design preview, not a live gameplay capture](assets/v13-hub-preview.svg)
 
 ---
 
