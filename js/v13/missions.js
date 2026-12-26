@@ -46,7 +46,7 @@
  };
  R.Engine.updateWorld=function(dt,input){
   const W=R.World;if(W&&W.state==='playing'&&input&&input.tauntPressed){} // preserve the existing taunt action.
-  if(W&&W.state==='playing'&&input&&input.lockSwitchPressed)R.V13.missions.barricade();
+  if(W&&W.state==='playing'&&W.v13BuildRequested){W.v13BuildRequested=false;R.V13.missions.barricade();}
   if(W&&W.state==='playing')R.V13.missions.update(W,dt||0);
   return old.call(this,dt,input);
  };
