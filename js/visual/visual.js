@@ -93,4 +93,7 @@ window.ROOK = window.ROOK || {};
     if(!['title','playing'].includes(Wd.state))return;ctx.strokeStyle='rgba(125,211,252,0.20)';ctx.lineWidth=2;
     const t=Wd.time||0;for(let i=0;i<26;i++){const x=(i*149+t*260)%(W+80)-40;const y=(i*83+t*420)%H;
       ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+22);ctx.stroke();} });
+  R.Visual.register((ctx,W,H,Wd)=>{ // grade
+    ctx.globalCompositeOperation='overlay';ctx.fillStyle='rgba(249,115,22,0.07)';ctx.fillRect(0,0,W,H/2);
+    ctx.fillStyle='rgba(8,145,178,0.08)';ctx.fillRect(0,H/2,W,H/2);ctx.globalCompositeOperation='source-over'; });
 })(window.ROOK);
