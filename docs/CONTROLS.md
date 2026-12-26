@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
+# Controls & Move List — ROOK: DINO STREETS (v13.0.0 Downtown Systems)
 
 ## Visual Reference
 
@@ -6,7 +6,7 @@
 
 ![Stage 1 desktop gameplay](../assets/screenshot-stage1.svg)
 
-![Mobile portrait touch layout](../assets/screenshot-mobile.svg)
+![Mobile portrait touch layout](../assets/screenshot-mobile.svg)\n\n![V13 hub UI mockup — not a live gameplay capture](../assets/v13-hub-preview.svg)
 
 ## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
 
@@ -108,3 +108,18 @@
 - Animated panels, boss reveals, weather, lighting and transitions are procedural Canvas effects. No new controls are required.
 - Graphics quality automatically scales optional effects when measured frame rate drops. Gameplay simulation speed is not changed by this effect scaling.
 - New local highlights can be inspected in the browser console through `ROOK.V12.replay.list()`; no replay data is uploaded.
+
+
+## v13 Downtown Systems
+
+- **Open the hub:** Press `H` on the Title screen or tap/click **V13 HUB / HUB**. The hub contains Dinosaur Sanctuary, Downtown Safehouse, Request Board, Hero Performance, Save Slots & Recovery, HUD Layout Editor, and Input & Dialogue.
+- **Barricade:** Press `M) during gameplay or tap **BLD** on mobile to deploy a temporary barricade (maximum two active).
+- **Boss arena device / summon interrupt:** Press `N` near a usable arena object or nearby summoner, or tap **ARENA** on mobile. Devices damage/stagger nearby enemies; summoner interrupts delay reinforcements.
+- **HUD placement:** Open Hub → HUD Layout Editor. Drag the preview on touch/mouse or use directional controls to move the combat HUD; position is saved locally.
+- **Gamepad calibration:** Hub → Input & Dialogue. Adjust analog deadzone and sensitivity; settings are local and preserve existing controller mappings.
+- **Dialogue pacing:** Hub → Input & Dialogue, or use `[` / `]` while a story dialogue panel is open.
+- **Sanctuary:** care for available dinosaurs to build trust, change habitat themes, decorate with local scrap, and complete rescue requests.
+- **Safehouse:** speak with residents, see their local routines, restore downtown districts, and check optional requests.
+- **Save recovery:** Hub → Save Slots & Recovery compares three local profiles and can restore the latest rolling snapshot. Snapshots are local browser data, not cloud backups.
+- **Weapon mastery:** weapon XP is migrated from v12 records; mastery level now increases damage with that weapon up to 25%. Progress remains local.
+- **Mission support:** escort/protection objectives update during stage play; use `M` / **BLD** to place cover for the route.
