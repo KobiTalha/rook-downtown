@@ -30,7 +30,7 @@
  let lastBoss=null,lastState=null;
  R.Engine.updateWorld=function(dt,input){
   const W=R.World,b=W&&W.bossRef;
-  if(W&&W.state==='playing'&&input&&input.liftPressed)V.boss.activate();
+  if(W&&W.state==='playing'&&W.v13ArenaRequested){W.v13ArenaRequested=false;V.boss.activate();}
   const before=b&&b.hp>0?b:null;
   const result=old.call(this,dt,input);
   if(before&&before.hp<=0&&lastBoss!==before){V.boss.record('CLEAR');lastBoss=before;}
