@@ -24,4 +24,8 @@ window.ROOK = window.ROOK || {};
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   setTimeout(boot, 0);
+  R.Visual.register((ctx,W,H,Wd)=>{ // sunset glow
+    const g=ctx.createLinearGradient(0,0,0,300);
+    g.addColorStop(0,'rgba(76,29,149,0.10)');g.addColorStop(.6,'rgba(219,39,119,0.08)');g.addColorStop(1,'rgba(249,115,22,0.12)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,300); });
 })(window.ROOK);
