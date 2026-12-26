@@ -245,7 +245,8 @@
       st === 'profile' ||
       st === 'saveSlots' ||
       st === 'endings' ||
-      st === 'runHistory'
+      st === 'runHistory' ||
+      String(st).startsWith('v13')
     );
   }
 
