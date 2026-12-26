@@ -14,7 +14,7 @@
    if(summoner){summoner.summonCd=Math.max(summoner.summonCd||0,8);summoner.stunT=Math.max(summoner.stunT||0,1.25);summoner.state='hurt';summoner.stateT=1.25;W.v13BossMessage='SUMMON INTERRUPTED';return true;}
    if(!boss||!near){W.v13BossMessage='NO ARENA DEVICE IN RANGE';return false;}
    near._broken=true;near.hp=0;
-   const radius=150,hit=(W.enemies||[]).filter(e=>e&&e.hp>0&&Math.abs(e.x-near.x)<radius&&Math.abs(e.z-near.z)<76);
+   const radius=150,hit=(W.enemies||[]).filter(e=>e&&e.hp>0&&Math.abs(e.x-near.x)<radius&&Math.abs(e.z-near.z)<76);if(boss&&Math.abs(boss.x-near.x)<radius&&Math.abs(boss.z-near.z)<76&&!hit.includes(boss))hit.push(boss);
    hit.forEach(e=>{if(e===boss){e.hp=Math.max(0,e.hp-22);e.stunT=Math.max(e.stunT||0,.9);}else e.hp=Math.max(0,e.hp-42);});
    W.v13ArenaFlash=0.7;W.v13ArenaX=near.x;W.v13ArenaZ=near.z;W.v13BossMessage='ARENA DEVICE TRIGGERED';W.v13BossMessageT=2.2;
    if(R.Audio&&R.Audio.panAt)R.Audio.panAt(near.x);
