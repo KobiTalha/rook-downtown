@@ -108,7 +108,7 @@ It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all
 - **Compatibility:** save schema stays at 10. v12 story ending data, weapon XP and highlights use separate local keys; no destructive save rewrite.
 - **Policy:** single-player, no Heaven/Hell, no PWA, no cloud services/leaderboards, no external assets, no build step, mobile-first.
 
-Run `node tools/v13-contract-test.mjs` for dependency-free source contracts. Run `node tools/smoke-test.mjs` with dev-only Puppeteer and Chromium for desktop, 14-stage, and mobile browser checks. GitHub Actions uploads actual browser screenshots as a workflow artifact; the committed V13 hub image above is explicitly a static UI mockup.
+Run `node tools/v13-contract-test.mjs` for dependency-free source contracts. Run `node tools/smoke-test.mjs` with dev-only Puppeteer and Chromium for desktop plus all 14 stages in mobile portrait and landscape. GitHub Actions uploads actual browser screenshots as a workflow artifact; the committed V13 hub image above is explicitly a static UI mockup.
 
 
 ## v13.0.0 Downtown Systems
