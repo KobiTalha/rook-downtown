@@ -64,4 +64,7 @@ window.ROOK = window.ROOK || {};
     if(Wd.state!=='playing')return;const g=ctx.createLinearGradient(0,0,0,64);
     g.addColorStop(0,'rgba(2,6,16,0.42)');g.addColorStop(1,'rgba(2,6,16,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,64);
     ctx.fillStyle='rgba(56,189,248,0.5)';ctx.fillRect(0,62,W,2); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // lanes
+    if(Wd.state!=='playing')return;ctx.fillStyle='rgba(148,163,184,0.10)';
+    [330,390,450,510].forEach(y=>ctx.fillRect(0,y,W,2)); });
 })(window.ROOK);
