@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Uncollared Edition (v11.0.0)
+# ROOK: DINO STREETS — Downtown Systems Edition (v13.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -35,11 +35,11 @@ python3 -m http.server 8000
 
 ![Stage 1 gameplay on desktop](assets/screenshot-stage1.svg)
 
-![Stage 1 gameplay on mobile portrait with touch deck](assets/screenshot-mobile.svg)
+![Stage 1 gameplay on mobile portrait with touch deck](assets/screenshot-mobile.svg)\n\n![V13 hub UI mockup — static design preview, not a live gameplay capture](assets/v13-hub-preview.svg)
 
 ---
 
-## Features (v11.0.0 Uncollared Edition)
+## Features (v13.0.0 Downtown Systems Edition)
 
 **v11.0.0:** Local-only Hall of Fame (Firestore removed), schema-10 migration with ROOK10 save codes (ROOK8/ROOK9 imports retained), JSON save backup/restore from Save Slots (Shift+B export; Shift+I restore), adjustable screen-shake intensity, Shift-click gamepad button remapping in Settings, counterfighter guards, commander squad tempo buffs, escalating boss-arena phase visuals, clearer Photo Mode pan/zoom hints, and HUD spacing improvements. Existing wall bounce, counter-hit, enemy weapon pickup, hero/weapon mastery, boss telegraphs/armor break, Time Attack ghost recording, colorblind indicators and Boss Rush survival systems are retained rather than duplicated.
 
@@ -106,4 +106,18 @@ It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all
 - **Compatibility:** save schema stays at 10. v12 story ending data, weapon XP and highlights use separate local keys; no destructive save rewrite.
 - **Policy:** single-player, no Heaven/Hell, no PWA, no cloud services/leaderboards, no external assets, no build step, mobile-first.
 
-Run the v12 static contract suite with `node tools/v12-contract-test.mjs`. Run the existing browser smoke suite with a local Chrome and dev-only Puppeteer as described above. Desktop/mobile runtime and 60 FPS remain release-gate checks until measured on real browsers/devices.
+Run `node tools/v13-contract-test.mjs` for dependency-free source contracts. Run `node tools/smoke-test.mjs` with dev-only Puppeteer and Chromium for desktop, 14-stage, and mobile browser checks. GitHub Actions uploads actual browser screenshots as a workflow artifact; the committed V13 hub image above is explicitly a static UI mockup.
+
+
+## v13.0.0 Downtown Systems
+
+- **Tactical enemy behavior:** improved flank-lane assignments, destructible-cover positioning, low-health disengagement, readable fake attack wind-ups, and ranged spacing.
+- **Boss arenas:** activate nearby arena machinery and environmental traps, interrupt nearby summoners, and retain local boss rematch records.
+- **Dinosaur sanctuary:** care for rescued dinosaurs, grow companion trust, change habitat themes, add decorations, and complete local rescue requests.
+- **Downtown safehouse:** resident routines and conversations, district restoration, garage/neighborhood progression, and a local request board.
+- **Mission objectives:** escort/protection objective chains, deployable barricades, and stage rewards.
+- **Controls and interface:** draggable HUD placement, configurable gamepad deadzone/sensitivity, dialogue reveal speed, and dedicated mobile HUB / BLD / ARENA controls.
+- **Audio:** objective-reactive tempo, left/right directional threat cues, and music ducking during story dialogue.
+- **Progression and saves:** rolling local snapshots, three-slot comparison/recovery, hero performance charts, and v12 weapon-XP migration into real weapon damage upgrades (up to +25% at mastery level 5).
+- **Compatibility:** existing save schema remains 10; v13 data is stored under independent local keys. No save reset or cloud migration.
+- **Policy:** single-player only; no Heaven/Hell, PWA, online leaderboard, Google Cloud/Firebase, external assets, build step, APK or EXE.
