@@ -86,4 +86,7 @@ window.ROOK = window.ROOK || {};
     if(Wd.state!=='playing'||!Wd.player||Wd.player.hp>30)return;
     const a=.12+.1*Math.sin((Wd.time||0)*7);const g=ctx.createRadialGradient(W/2,H/2,H*.32,W/2,H/2,H*.75);
     g.addColorStop(0,'rgba(220,38,38,0)');g.addColorStop(1,'rgba(220,38,38,'+a+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // boss glow
+    if(!Wd.bossActive)return;const p=.4+.3*Math.sin((Wd.time||0)*5);
+    ctx.strokeStyle='rgba(239,68,68,'+p+')';ctx.lineWidth=5;ctx.strokeRect(3,3,W-6,H-6); });
 })(window.ROOK);
