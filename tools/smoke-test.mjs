@@ -221,7 +221,7 @@ try {
       const moved = knob.style.transform;
       const stickActive = pad.classList.contains('active');
       pointer('pointerup', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
-      const stickReset = knob.style.transform.replace(/\\s+/g, '') === 'translate(0px,0px)' && !pad.classList.contains('active');
+      const stickReset = knob.style.transform.replace(/\s+/g, '') === 'translate(0px,0px)' && !pad.classList.contains('active');
 
       // Verify the attack control's real pointer handler engages and releases.
       pointer('pointerdown', attack, 702, 0, 0);
