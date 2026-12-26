@@ -17,7 +17,7 @@
   const W=R.World,p=W&&W.player,before=W&&W.kos||0,weapon=p&&p.weapon&&p.weapon.id;
   const basePower=p&&p.power;
   R.V13.weaponMastery.load();
-  if(p&&weapon&&R.WEAPONS&&R.WEAPONS[weapon])p.power=basePower*R.V13.weaponMastery.multiplier(weapon);
+  if(p&&basePower!=null&&weapon&&R.WEAPONS&&R.WEAPONS[weapon])p.power=basePower*R.V13.weaponMastery.multiplier(weapon);
   const result=old.call(this,dt,input);
   if(p&&basePower!=null)p.power=basePower;
   const kos=Math.max(0,(W&&W.kos||0)-before);
