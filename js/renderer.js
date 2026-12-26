@@ -4913,6 +4913,8 @@ window.ROOK = window.ROOK || {};
       drawSettings();
     } else if (Wd.state === 'customRun') {
       drawCustomRun();
+    } else if (String(Wd.state).startsWith('v13')) {
+      rect(0, 0, W, H, '#050a18');
     } else {
       const st = R.STAGES[Wd.stageIdx] || R.STAGES[0];
       const camX = st.mode === 'cadillac' || st.mode === 'raptorChase' ? 0 : Wd.camX;
