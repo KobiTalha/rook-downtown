@@ -47,4 +47,14 @@ window.ROOK = window.ROOK || {};
     g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(1,'rgba(56,189,248,0.10)');
     ctx.fillStyle=g;ctx.fillRect(0,H-170,W,170);
     ctx.fillStyle='rgba(244,114,182,0.07)';for(let x=0;x<W;x+=86)ctx.fillRect(x+((Wd.time*30)%86),H-58,44,3); });
+  R.Visual.register((ctx,W,H,Wd)=>{ // title silhouettes
+    if(Wd.state!=='title')return;ctx.fillStyle='rgba(2,6,16,0.72)';
+    // raptor silhouette right
+    ctx.beginPath();ctx.moveTo(W-210,352);ctx.quadraticCurveTo(W-120,300,W-58,318);ctx.lineTo(W-16,292);ctx.lineTo(W-30,330);
+    ctx.quadraticCurveTo(W-90,352,W-110,392);ctx.lineTo(W-96,452);ctx.lineTo(W-124,452);ctx.lineTo(W-140,398);ctx.lineTo(W-178,448);ctx.lineTo(W-204,448);ctx.lineTo(W-188,388);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#fde047';ctx.fillRect(W-44,306,5,5);
+    // hero silhouette left
+    ctx.fillStyle='rgba(2,6,16,0.72)';ctx.beginPath();ctx.arc(88,300,20,0,7);ctx.fill();
+    ctx.fillRect(70,318,36,74);ctx.fillRect(70,390,15,62);ctx.fillRect(94,390,15,62);
+    ctx.save();ctx.translate(104,336);ctx.rotate(-.5);ctx.fillRect(0,-8,66,16);ctx.restore(); });
 })(window.ROOK);
