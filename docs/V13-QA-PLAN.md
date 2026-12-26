@@ -11,7 +11,7 @@
 - Desktop: 1280×720, keyboard and gamepad.
 - Mobile portrait: 390×844, touch deck, safe areas and menu navigation.
 - Mobile landscape: 844×390, touch deck, arena/build controls and input stability.
-- All 14 stage loaders and each mode startup.
+- All 14 stage loaders on desktop, mobile portrait, and mobile landscape; all 12 mode startup paths.
 - Verify old ROOK8/ROOK9/ROOK10 imports and schema-10 saves remain readable.
 
 ## Evidence status
