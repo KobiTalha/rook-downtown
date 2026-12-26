@@ -1,3 +1,6 @@
+## Visual Upgrade (unreleased, PR)
+- Neon overlay layer, title silhouettes, readability rings/lanes, enemy separation.
+
 ## v13.0.0 — 2026-12-26 (City & Sanctuary Edition)
 
 ### Tactical combat and boss arenas
