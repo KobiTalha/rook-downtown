@@ -566,7 +566,10 @@ window.ROOK = window.ROOK || {};
     'rook_v8_weekly_claimed', 'rook_v8_endings', 'rook_v8_tutorial_done',
     'rook_v8_voice_pack', 'rook_v8_schema',
     'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout',
-    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend'
+    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend',
+    'rook_v12_mastery', 'rook_v12_highlights', 'rook_v13_state', 'rook_v13_sanctuary',
+    'rook_v13_safehouse', 'rook_v13_mission_stats', 'rook_v13_weapon_mastery',
+    'rook_v13_boss_records', 'rook_v13_hero_stats', 'rook_v13_hud_offset'
   ];
 
   function calcChecksum(str) {
