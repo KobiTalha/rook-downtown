@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v11.0.0 Uncollared Edition)
+# Controls & Move List — ROOK: DINO STREETS (v13.0.0 City & Sanctuary Edition)
 
 ## Visual Reference
 
@@ -108,3 +108,15 @@
 - Animated panels, boss reveals, weather, lighting and transitions are procedural Canvas effects. No new controls are required.
 - Graphics quality automatically scales optional effects when measured frame rate drops. Gameplay simulation speed is not changed by this effect scaling.
 - New local highlights can be inspected in the browser console through `ROOK.V12.replay.list()`; no replay data is uploaded.
+
+
+## V13 City Hub & Calibration
+
+- Press **F6** to open or close the local **CITY HUB** from gameplay or menus.
+- **SANCTUARY:** rescue available species, feed rescued dinosaurs to build trust, and apply Wetland, Woodland, or Rocky Den habitat presets.
+- **SAFEHOUSE:** talk to Jack, Hanna, Kai and Mara; their displayed locations follow a deterministic local routine. Restore the garage, market, clinic and plaza, and complete the request board.
+- **MISSIONS:** start escort and civilian-protection objectives, place temporary barricades, or run an ordered objective chain. Escort progress follows player movement; barricades provide temporary tactical cover.
+- **BOSSES:** activate arena machinery, trigger a boss stun trap, interrupt summoner telegraphs and inspect local rematch records.
+- **HERO STATS:** view local per-hero KOs and clears.
+- **CONTROLS:** adjust gamepad deadzone, analog sensitivity and dialogue auto-advance pacing. The supplemental V13 HUD can be dragged after selecting **EDIT / DRAG**.
+- Rolling local autosaves keep up to four snapshots. Existing save slots can be compared from the City Hub data API; the legacy schema remains **10**.
