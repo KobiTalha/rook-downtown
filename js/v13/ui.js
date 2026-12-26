@@ -26,12 +26,6 @@
   if(s==='v13Hub'){const dest=['v13Sanctuary','v13Safehouse','v13Requests','v13Stats','v13SaveCompare','v13HudEditor','v13Settings','title'][i];if(dest==='title'){back();return;}open(dest);return;}
   if(s==='v13SaveCompare'){
    header('SAVE SLOT COMPARISON','READ-ONLY PROFILE COMPARISON · SNAPSHOTS STAY LOCAL');
-   const rows=R.V13.saves.compare();rows.forEach((r,i)=>{const y=170+i*62;panel(120,y,720,48,false);text('SLOT '+r.slot,142,y+20,14,'#fde047');text('SCORE '+r.score+' · STAGES '+r.stages+' · ACH '+r.achievements+' · SP '+r.skillPoints+' · CHOICES '+r.storyChoices,260,y+20,11,'#e2e8f0');});
-   const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,400,12,'#38bdf8','center');
-   drawMenu(items,'SELECT RESTORE LATEST SNAPSHOT TO RECOVER THE PREVIOUS LOCAL VALUE');return;
-  }
-  if(s==='v13SaveCompare'){
-   header('SAVE SLOT COMPARISON','READ-ONLY PROFILE COMPARISON · SNAPSHOTS STAY LOCAL');
    const rows=R.V13.saves.compare();rows.forEach((r,i)=>{const y=150+i*58;panel(120,y,720,44,false);text('SLOT '+r.slot,142,y+19,13,'#fde047');text('SCORE '+r.score+' · STAGES '+r.stages+' · ACH '+r.achievements+' · SP '+r.skillPoints+' · CHOICES '+r.storyChoices,260,y+19,10,'#e2e8f0');});
    const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,370,11,'#38bdf8','center');
    panel(290,418,380,40,state.sel===0);text((state.sel===0?'› ':'')+'RESTORE LATEST SNAPSHOT',480,443,13,'#fde047','center');panel(290,464,380,34,state.sel===1);text((state.sel===1?'› ':'')+'BACK',480,486,12,'#e2e8f0','center');return;
@@ -118,7 +112,7 @@
   if(e.code==='Enter'||e.code==='Space'){selectedAction();return;}
 
  }
- document.addEventListener('keydown',key,true);
+ window.addEventListener('keydown',key,true);
  function coords(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};}
  let hudDrag=null;
  if(canvas)canvas.addEventListener('pointermove',e=>{if(!hudDrag||e.pointerId!==hudDrag.pid)return;const p=coords(e),o=R.V13.hud.offset();o.x=V.clamp(hudDrag.baseX+(p.x-hudDrag.startX),-90,90);o.y=V.clamp(hudDrag.baseY+(p.y-hudDrag.startY),-70,70);R.V13.hud.save(o);},true);
