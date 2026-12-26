@@ -15,3 +15,11 @@ jobs:
           node-version: 20
       - run: node tools/v12-contract-test.mjs
       - run: node tools/v13-contract-test.mjs
+      - run: npm install --no-save puppeteer
+      - run: node tools/v13-browser-test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rook-v13-browser-screenshots
+          path: test-results/
+          if-no-files-found: ignore
