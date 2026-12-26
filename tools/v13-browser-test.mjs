@@ -32,7 +32,7 @@ try{
  for(let i=0;i<14;i++){
   const stage=await page.evaluate(idx=>{const R=window.ROOK;R.World.modeIdx=0;R.Engine.startNewGame(0,idx);if(R.Engine.loadStage)R.Engine.loadStage(idx);R.World.state='playing';return {idx:R.World.stageIdx,state:R.World.state,player:!!R.World.player};},i);
   if(!stage.player||stage.idx!==i)throw new Error('Stage startup failed: '+JSON.stringify(stage));
-  await new Promise(r=>setTimeout(r,180));
+  await new Promise(r=>setTimeout(r,1200));
  }
  for(const [w,h] of [[390,844],[844,390]]){
   await load(w,h);
