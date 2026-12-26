@@ -45,7 +45,7 @@ python3 -m http.server 8000
 
 ![V13 City Hub concept preview](assets/v13-city-hub-preview.svg)
 
-> The image above is a UI concept preview, not a captured gameplay screenshot.
+The image above is a UI concept preview. **Actual Chromium captures:** [Desktop City Hub + mobile portrait City Hub screenshots (CI artifact)](https://github.com/KobiTalha/rook-downtown/actions/runs/51928561477/artifacts/17903349623).
 
 **v11.0.0:** Local-only Hall of Fame (Firestore removed), schema-10 migration with ROOK10 save codes (ROOK8/ROOK9 imports retained), JSON save backup/restore from Save Slots (Shift+B export; Shift+I restore), adjustable screen-shake intensity, Shift-click gamepad button remapping in Settings, counterfighter guards, commander squad tempo buffs, escalating boss-arena phase visuals, clearer Photo Mode pan/zoom hints, and HUD spacing improvements. Existing wall bounce, counter-hit, enemy weapon pickup, hero/weapon mastery, boss telegraphs/armor break, Time Attack ghost recording, colorblind indicators and Boss Rush survival systems are retained rather than duplicated.
 
