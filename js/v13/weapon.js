@@ -18,7 +18,7 @@
   R.V13.weaponMastery.load();
   const result=old.call(this,dt,input);
   const kos=Math.max(0,(W&&W.kos||0)-before);
-  if(kos&&weapon){R.V13.weaponMastery.award(weapon,kos);R.V13.stats.record(p.hero&&p.hero.id||'rook','kos',kos);}
+  if(kos){if(weapon)R.V13.weaponMastery.award(weapon,kos);R.V13.stats.record(p&&p.hero&&p.hero.id||'rook','kos',kos);}
   return result;
  };
 })(window.ROOK);
