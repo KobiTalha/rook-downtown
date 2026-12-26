@@ -34,7 +34,7 @@
    header('SAVE SLOT COMPARISON','READ-ONLY PROFILE COMPARISON · SNAPSHOTS STAY LOCAL');
    const rows=R.V13.saves.compare();rows.forEach((r,i)=>{const y=150+i*58;panel(120,y,720,44,false);text('SLOT '+r.slot,142,y+19,13,'#fde047');text('SCORE '+r.score+' · STAGES '+r.stages+' · ACH '+r.achievements+' · SP '+r.skillPoints+' · CHOICES '+r.storyChoices,260,y+19,10,'#e2e8f0');});
    const snaps=R.V13.saves.snapshots();text('ROLLING SNAPSHOTS: '+snaps.length+' / 18 · '+(snaps.length?new Date(snaps[snaps.length-1].at).toLocaleString():'NONE'),W/2,370,11,'#38bdf8','center');
-   drawMenu(items,'ENTER RESTORES THE LATEST SNAPSHOT · ESC RETURNS');return;
+   panel(290,418,380,40,state.sel===0);text((state.sel===0?'› ':'')+'RESTORE LATEST SNAPSHOT',480,443,13,'#fde047','center');panel(290,464,380,34,state.sel===1);text((state.sel===1?'› ':'')+'BACK',480,486,12,'#e2e8f0','center');return;
   }
   if(s==='v13Sanctuary'){
    const ids=['raptor','stego','dilo'],id=ids[state.species%ids.length],d=R.V13.sanctuary.load();
