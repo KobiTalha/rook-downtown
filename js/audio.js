@@ -24,6 +24,7 @@ window.ROOK = window.ROOK || {};
   let timer = null;
   let currentTrack = null;
   let tempoMult = 1.0;
+  let dialogueDuck = 1.0;
   let waveLead = null;
   let waveSynth = null;
   let waveBrass = null;
@@ -411,7 +412,7 @@ window.ROOK = window.ROOK || {};
 
   function applyGains() {
     if (master) master.gain.value = muted ? 0 : 0.9;
-    if (musicGain) musicGain.gain.value = bgmVol * 0.56;
+    if (musicGain) musicGain.gain.value = bgmVol * 0.56 * dialogueDuck;
     if (sfxGain) sfxGain.gain.value = sfxVol * 0.96;
   }
 
@@ -617,6 +618,10 @@ window.ROOK = window.ROOK || {};
       adaptiveCombo = Math.max(0, Number(opts.combo) || 0);
       adaptiveLowHp = !!opts.lowHp;
       adaptiveBossP2 = !!opts.bossPhase2;
+    },
+    setDialogueDuck(value) {
+      dialogueDuck = R.clamp(Number(value) || 0, 0, 1);
+      applyGains();
     },
     get currentTrack() {
       return currentTrack;
