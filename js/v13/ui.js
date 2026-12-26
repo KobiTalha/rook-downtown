@@ -16,12 +16,13 @@
   const c=el('v13-content');c.replaceChildren();
   if(current==='SANCTUARY'){
    c.appendChild(row('RESCUED SPECIES',String(V.sanctuary.data.rescued.length)));
-   V.sanctuary.data.rescued.forEach(d=>c.appendChild(row(d.name,'TRUST '+(V.sanctuary.data.trust[d.id]||0),()=>{V.sanctuary.interact(d.id,'feed');render();})));
-   c.appendChild(row('Habitat decoration','ADD NEST',()=>{V.sanctuary.decorate('nest');render();}));
-   c.appendChild(row('Habitat decoration','ADD WATERFALL',()=>{V.sanctuary.decorate('waterfall');render();}));
+   if(!V.sanctuary.data.rescued.length){['raptor','stego','dilo'].forEach(id=>c.appendChild(row('Rescue '+id.toUpperCase(),'RESCUE',()=>{V.sanctuary.rescue(id,id.toUpperCase());render();})));} V.sanctuary.data.rescued.forEach(d=>c.appendChild(row(d.name,'TRUST '+(V.sanctuary.data.trust[d.id]||0),()=>{V.sanctuary.interact(d.id,'feed');render();})));
+   c.appendChild(row('Habitat preset','WETLAND',()=>{V.habitat.apply('wetland');render();}));
+   c.appendChild(row('Habitat preset','WOODLAND',()=>{V.habitat.apply('woodland');render();}));
+   c.appendChild(row('Habitat preset','ROCKY DEN',()=>{V.habitat.apply('rocky');render();}));
    V.sanctuary.requestList().forEach(q=>c.appendChild(row(q.name,q.done?'COMPLETED':'CLAIM',()=>{V.sanctuary.completeRequest(q.id);render();})));
   }else if(current==='SAFEHOUSE'){
-   V.safehouse.npcs.forEach(n=>c.appendChild(row(n.name,'TALK',()=>{const d=V.safehouse.talk(n.id);alert(d.name+': '+d.line);render();})));
+   V.safehouse.npcs.forEach(n=>c.appendChild(row(n.name+' · '+V.safehouse.location(n.id),'TALK',()=>{const d=V.safehouse.talk(n.id);alert(d.name+': '+d.line);render();})));
    Object.keys(V.safehouse.data.repairs).forEach(id=>c.appendChild(row(id.toUpperCase(),'RESTORE',()=>{V.safehouse.restore(id);render();})));
    V.safehouse.board().forEach(q=>c.appendChild(row(q.title,q.done?'DONE':'COMPLETE',()=>{V.safehouse.complete(q.id);render();})));
   }else if(current==='MISSIONS'){
@@ -41,7 +42,8 @@
    const canvas=document.createElement('canvas');canvas.width=660;canvas.height=160;canvas.style.width='100%';canvas.style.maxHeight='160px';const x=canvas.getContext('2d');const data=V.statsBoard.get();data.forEach((d,i)=>{const h=Math.min(120,d.kos);x.fillStyle=['#38bdf8','#f59e0b','#4ade80','#c084fc','#f43f5e'][i%5];x.fillRect(30+i*120,140-h,48,h);x.fillStyle='#e2e8f0';x.font='11px monospace';x.fillText(d.hero,24+i*120,154);});c.appendChild(canvas);
   }else{
    [['Deadzone',.05,.45,.01,'deadzone'],['Sensitivity',.65,1.65,.05,'sensitivity'],['Dialogue speed',.65,1.8,.05,'dialogueSpeed']].forEach(([name,min,max,step,key])=>{const d=document.createElement('label');d.className='row';d.textContent=name+' ';const i=document.createElement('input');i.type='range';i.min=min;i.max=max;i.step=step;i.value=V.controls.data[key];i.oninput=()=>{if(key==='deadzone')V.controls.setDeadzone(i.value);else if(key==='sensitivity')V.controls.setSensitivity(i.value);else V.controls.setDialogueSpeed(i.value);};d.appendChild(i);c.appendChild(d);});
-   c.appendChild(row('HUD position','DRAG',()=>{const b=el('v13-hud');b.style.pointerEvents='auto';b.style.cursor='move';let ox,oy; b.onpointerdown=e=>{ox=e.clientX-b.offsetLeft;oy=e.clientY-b.offsetTop;b.setPointerCapture(e.pointerId);};b.onpointermove=e=>{if(e.buttons){b.style.left=(e.clientX-ox)+'px';b.style.top=(e.clientY-oy)+'px';V.controls.setHud({x:parseInt(b.style.left)||16,y:parseInt(b.style.top)||16});}};}));
+   c.appendChild(row('HUD position','EDIT / DRAG',()=>{V.hud.edit(true);}));
+   c.appendChild(row('Dialogue auto-advance',V.controls.data.autoDialogue?'ON':'OFF',()=>{V.controls.data.autoDialogue=!V.controls.data.autoDialogue;V.controls.save();render();}));
   }
  }
  el('v13-close').onclick=()=>root.classList.remove('open');
