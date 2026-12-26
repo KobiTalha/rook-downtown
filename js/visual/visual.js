@@ -42,4 +42,9 @@ window.ROOK = window.ROOK || {};
   R.Visual.register((ctx,W,H,Wd)=>{ // dust
     const t=Wd.time||0;for(let i=0;i<42;i++){const x=(i*173+t*(9+i%5)*3)%W;const y=(i*97+Math.sin(t+i)*14)%H;
       ctx.fillStyle=i%3?'rgba(125,211,252,0.35)':'rgba(253,224,71,0.4)';ctx.fillRect(x,y,2,2);} });
+  R.Visual.register((ctx,W,H,Wd)=>{ // sheen
+    if(Wd.state!=='playing')return;const g=ctx.createLinearGradient(0,H-170,0,H);
+    g.addColorStop(0,'rgba(56,189,248,0)');g.addColorStop(1,'rgba(56,189,248,0.10)');
+    ctx.fillStyle=g;ctx.fillRect(0,H-170,W,170);
+    ctx.fillStyle='rgba(244,114,182,0.07)';for(let x=0;x<W;x+=86)ctx.fillRect(x+((Wd.time*30)%86),H-58,44,3); });
 })(window.ROOK);
