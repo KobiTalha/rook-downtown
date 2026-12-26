@@ -60,4 +60,8 @@ window.ROOK = window.ROOK || {};
   R.Visual.register((ctx,W,H,Wd)=>{ // title strip
     if(Wd.state!=='title')return;const cols=['#f472b6','#38bdf8','#facc15','#4ade80'];
     cols.forEach((c,i)=>{ctx.fillStyle=c;ctx.globalAlpha=.75;ctx.fillRect(180+i*160,344,120,4);});ctx.globalAlpha=1; });
+  R.Visual.register((ctx,W,H,Wd)=>{ // hud glow
+    if(Wd.state!=='playing')return;const g=ctx.createLinearGradient(0,0,0,64);
+    g.addColorStop(0,'rgba(2,6,16,0.42)');g.addColorStop(1,'rgba(2,6,16,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,64);
+    ctx.fillStyle='rgba(56,189,248,0.5)';ctx.fillRect(0,62,W,2); });
 })(window.ROOK);
