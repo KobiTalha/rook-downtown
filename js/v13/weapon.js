@@ -15,7 +15,6 @@
  };
  R.Engine.updateWorld=function(dt,input){
   const W=R.World,p=W&&W.player,before=W&&W.kos||0,weapon=p&&p.weapon&&p.weapon.id;
-  R.V13.weaponMastery.load();
   const result=old.call(this,dt,input);
   const kos=Math.max(0,(W&&W.kos||0)-before);
   if(kos){if(weapon)R.V13.weaponMastery.award(weapon,kos);R.V13.stats.record(p&&p.hero&&p.hero.id||'rook','kos',kos);}
