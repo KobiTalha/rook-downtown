@@ -5788,10 +5788,13 @@ window.ROOK = window.ROOK || {};
       if (e.state === 'telegraph') {
         e.stateT -= dt;
         if (e.v13FakeTelegraph) {
-          e.v13FakeTelegraph = false;
-          e.state = 'approach';
-          e.postAttackT = 0.42;
-          e.aiT = rand(0.55, 0.9);
+          e.v13FakeTimer = Math.max(0, (e.v13FakeTimer || 0.24) - dt);
+          if (e.v13FakeTimer <= 0) {
+            e.v13FakeTelegraph = false;
+            e.state = 'approach';
+            e.postAttackT = 0.42;
+            e.aiT = rand(0.55, 0.9);
+          }
           continue;
         }
         const tgt = e.factionTarget || p;
