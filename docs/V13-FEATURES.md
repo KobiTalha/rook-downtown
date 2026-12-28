@@ -1,4 +1,4 @@
-# ROOK v13.0.0 — Implemented Systems
+# ROOK v13.1.0 — Implemented Systems
 
 - Tactical enemies: flanking lanes, cover preference when stage props are available, retreat at critical health, feint cooldowns and ranged spacing.
 - Boss arena interactions: local machinery toggles, boss stun traps, summon interruption and per-boss rematch records.
