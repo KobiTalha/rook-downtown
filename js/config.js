@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v9.0.0 STORY & TITAN EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v13.1.0 CITY & SANCTUARY EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '13.0.0';
+  R.VERSION = '13.1.0';
   R.W = 960;
   R.H = 540;
 

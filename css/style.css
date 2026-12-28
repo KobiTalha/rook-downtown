@@ -815,10 +815,11 @@ body.menu-screen .touch-right {
   body.touch .touch-deck-top {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: center;
     width: 100%;
-    gap: 6px;
+    gap: 6px 8px;
     z-index: 4;
   }
 
@@ -839,7 +840,8 @@ body.menu-screen .touch-right {
 
   body.touch .touch-top-bar {
     width: auto;
-    gap: 5px;
+    justify-content: center;
+    gap: 6px;
   }
 
   body.touch .tsmart,

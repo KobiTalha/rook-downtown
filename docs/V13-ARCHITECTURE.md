@@ -1,4 +1,4 @@
-# ROOK v13.0.0 — Architecture
+# ROOK v13.1.0 — Architecture
 
 v13 extends the existing zero-build Canvas/WebAudio game with local-only modules in `js/v13/`. All persistent data uses the active ROOK save slot through `R.store`, under a `rook_v13_` namespace. The legacy save schema remains 10; no legacy keys are rewritten.
 

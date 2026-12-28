@@ -1771,6 +1771,23 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
       ctx.restore();
     }
+    if (p.v12Overdrive) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 16);
+      ctx.save();
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3 + pulse * 1.5;
+      ctx.globalAlpha = 0.65 + pulse * 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, -44, 34 + pulse * 5, 52 + pulse * 4, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.8;
+      ctx.globalAlpha = 0.45 + pulse * 0.25;
+      ctx.beginPath();
+      ctx.ellipse(0, -44, 41 - pulse * 3, 58 - pulse * 2, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (p.grabbedBy && ptext) {
       ptext('MASH TO ESCAPE! ' + (p.grabEscapeMash || 0) + '/4', 0, -124, 1.65, '#fde047', 'center');
     }
