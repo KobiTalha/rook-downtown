@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — City & Sanctuary Edition (v13.0.0)
+# ROOK: DINO STREETS — City & Sanctuary Edition (v13.1.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -13,6 +13,16 @@ Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + W
 ![Controls](https://img.shields.io/badge/controls-keyboard%20%2B%20mobile%20touch%20%2B%20gamepad-purple)
 
 </div>
+
+---
+
+## What's new in v13.1.0 — Polish & Integration
+
+- No more blocking browser alerts: comic dialogue cards and toasts in the City Hub.
+- Pixel-art escort/protection civilians and breakable crate barricades.
+- Sanctuary trust and Safehouse repairs now change real gameplay (mount HP/damage, shop discount, starting shield, better food).
+- In-arena boss machinery switches + Arena Challenge gold reward.
+- Cleaner HUD: hidden-by-default City badge, no ESCORT/MOMENTUM overlap. See [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
