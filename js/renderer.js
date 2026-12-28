@@ -76,9 +76,15 @@ window.ROOK = window.ROOK || {};
   }
 
   function shadow(x, y, rx, alpha) {
-    ctx.fillStyle = 'rgba(0,0,0,' + (alpha == null ? 0.44 : alpha) + ')';
+    const a = alpha == null ? 0.44 : alpha;
+    const ry = Math.max(5.5, rx * 0.27);
+    ctx.fillStyle = 'rgba(0,0,0,' + (a * 0.48).toFixed(2) + ')';
     ctx.beginPath();
-    ctx.ellipse(x, y, rx, Math.max(5, rx * 0.25), 0, 0, TAU);
+    ctx.ellipse(x, y, rx * 1.18, ry * 1.18, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + a.toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.88, ry * 0.82, 0, 0, TAU);
     ctx.fill();
   }
 
@@ -874,6 +880,10 @@ window.ROOK = window.ROOK || {};
       ctx.restore();
     }
 
+    if (R.V14 && R.V14.lighting && R.V14.lighting.drawForegroundDepth) {
+      R.V14.lighting.drawForegroundDepth(ctx, camX, t, theme, W, H);
+      return;
+    }
     // Foreground fast parallax street silhouettes (lamp bases, girders, ferns)
     ctx.save();
     ctx.fillStyle = 'rgba(4,7,16,0.72)';
@@ -1115,7 +1125,8 @@ window.ROOK = window.ROOK || {};
       return;
     }
     const wob = pr.wobble > 0 ? Math.sin(pr.wobble * 60) * 4 : 0;
-    shadow(pr.x, pr.z + 4, pr.type === 'dinoCage' ? 40 : pr.type === 'hydrant' ? 18 : 26, 0.45);
+    shadow(pr.x, pr.z + 4, pr.type === 'dinoCage' ? 40 : pr.type === 'hydrant' ? 18 : 28, 0.46);
+    if (R.V14 && R.V14.props && R.V14.props.drawDetailedProp && R.V14.props.drawDetailedProp(ctx, pr, t, ptext)) return;
     ctx.save();
     ctx.translate(pr.x + wob, pr.z);
 
@@ -1223,6 +1234,17 @@ window.ROOK = window.ROOK || {};
       ctx.beginPath();
       ctx.ellipse(0, 4, 26, 10, 0, 0, TAU);
       ctx.stroke();
+      if (R.V14 && R.V14.props && R.V14.props.getPickupCanvas) {
+        const bmp = R.V14.props.getPickupCanvas('weapon', pk.id);
+        ctx.drawImage(bmp, -38, -26);
+        ptext((wp && wp.short) || String(pk.id || 'WPN').toUpperCase(), 0, -25, 1.35, (wp && wp.accent) || '#7dd3fc', 'center');
+        const _pl = R.World && R.World.player;
+        if (_pl && _pl.weapon && Math.abs(pk.x - _pl.x) < 70 && Math.abs(pk.z - _pl.z) < 44) {
+          ptext('[E] SWAP', 0, -42, 1.25, '#fde047', 'center');
+        }
+        ctx.restore();
+        return;
+      }
       if (pk.id === 'pipe' || pk.id === 'env_pipe') {
         orect(-24, -4, 48, 7, '#cbd5e1');
         rect(12, -5, 10, 9, pk.id === 'env_pipe' ? '#ef4444' : '#38bdf8');
@@ -1267,6 +1289,12 @@ window.ROOK = window.ROOK || {};
       }
     } else {
       const item = R.ITEMS[pk.id];
+      if (pk.id !== 'lore' && R.V14 && R.V14.props && R.V14.props.getPickupCanvas) {
+        const bmp = R.V14.props.getPickupCanvas('item', pk.id);
+        ctx.drawImage(bmp, -38, -26);
+        ctx.restore();
+        return;
+      }
       if (pk.id === 'lore') {
         orect(-13, -16, 26, 30, '#0ea5e9', '#fde047');
         rect(-9, -10, 18, 4, '#e0f2fe');
@@ -1394,6 +1422,12 @@ window.ROOK = window.ROOK || {};
   }
 
   function drawHeroPortrait(x, y, r, hero) {
+    if (R.V14 && R.V14.portraits && R.V14.portraits.drawCircularHeroPortrait) {
+      const pl = R.World && R.World.player;
+      const mood = pl && pl.flash > 0 ? 'hurt' : pl && pl.rageT > 0 ? 'rage' : 'idle';
+      R.V14.portraits.drawCircularHeroPortrait(ctx, x, y, r, hero, mood);
+      return;
+    }
     const pal = R.getHeroPalette ? R.getHeroPalette(hero, R.World.skinIdx) : hero.palette;
     ctx.save();
     ctx.beginPath();
@@ -1444,7 +1478,7 @@ window.ROOK = window.ROOK || {};
       drawWarRig({ x: 0, z: 0, flash: 0 }, R.World.time);
     } else {
       const def = R.ENEMY_TYPES[d.type] || R.ENEMY_TYPES.boss_vice;
-      drawFighterBody(def.colors || def.palette, { anim: 0, state: 'idle', scale: 0.9, flash: 0, isBoss: true, isFlamer: !!def.flamer, isRival: d.type === 'boss_rival' });
+      drawFighterBody(def.colors || def.palette, { enemyType: d.type, anim: 0, state: 'idle', scale: 0.85, flash: 0, isBoss: true, isFlamer: !!def.flamer, isRival: d.type === 'boss_rival' });
     }
     ctx.restore();
 
@@ -2055,7 +2089,7 @@ window.ROOK = window.ROOK || {};
 
   function drawLeaderboardTable(cx, y, limit) {
     const board = R.World.leaderboard || [];
-    const tag = R.Leaderboard.isCloudActive() && R.World.cloudSynced ? 'GLOBAL HALL OF FAME' : 'HALL OF FAME';
+    const tag = 'HALL OF FAME';
     ptext(tag, cx, y, 2.0, '#fde047', 'center');
     board.slice(0, limit || 5).forEach((row, idx) => {
       const ry = y + 26 + idx * 20;
@@ -2330,7 +2364,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' CITY & SANCTUARY)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
+    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' ARCADE GRAPHICS)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS (#7)', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -2954,7 +2988,7 @@ window.ROOK = window.ROOK || {};
     ctx.save();
     ctx.translate(197, 340);
     shadow(0, 6, 36, 0.5);
-    drawFighterBody(pal, { anim: Wd.time * 8, state: 'walk', scale: 1.85, flash: 0 });
+    drawFighterBody(pal, { heroId: (R.HEROES[Wd.paletteHeroIdx || 0] || R.HEROES[0]).id, isHero: true, anim: Wd.time * 8, state: 'walk', scale: 1.65, flash: 0 });
     ctx.restore();
     ptext('EQUIPS ON CUSTOM SKIN', 197, 392, 1.15, '#c084fc', 'center');
 
@@ -3722,7 +3756,7 @@ window.ROOK = window.ROOK || {};
       ctx.save();
       ctx.translate(at.hero.x, at.hero.z - attractLift);
       ctx.scale(at.hero.facing, 1);
-      drawFighterBody(R.HEROES[0].palette, { anim: at.hero.anim, state: at.hero.state, comboStep: 2, scale: 1.04, flash: 0 });
+      drawFighterBody(R.HEROES[0].palette, { heroId: 'rook', isHero: true, anim: at.hero.anim, state: at.hero.state, comboStep: 2, scale: 1.08, flash: 0 });
       ctx.restore();
       for (const f of at.foes || []) {
         shadow(f.x, f.z + 4 - attractLift, 24, 0.42);
@@ -3730,7 +3764,7 @@ window.ROOK = window.ROOK || {};
         ctx.translate(f.x, f.z - attractLift);
         ctx.scale(f.facing, 1);
         if (f.type === 'raptor') drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: f.anim, state: 'approach', flash: f.flash });
-        else drawFighterBody(R.ENEMY_TYPES.punk.colors, { anim: f.anim, state: 'walk', scale: 1.0, flash: f.flash });
+        else drawFighterBody(R.ENEMY_TYPES.punk.colors, { enemyType: 'punk', anim: f.anim, state: 'walk', scale: 1.04, flash: f.flash });
         ctx.restore();
       }
       for (const sp of at.sparks || []) {
@@ -3830,7 +3864,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v' + R.VERSION + ' CITY & SANCTUARY · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
+      ptextFit('v' + R.VERSION + ' ARCADE GRAPHICS · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · SANCTUARY & SAFEHOUSE · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
     }
@@ -3979,15 +4013,19 @@ window.ROOK = window.ROOK || {};
         }
       }
 
+      if (!locked && R.V14 && R.V14.portraits && R.V14.portraits.drawPortraitBox) {
+        R.V14.portraits.drawPortraitBox(ctx, cx + 10, cy + 32, 54, 54, h, pal, sel ? 'attack' : 'idle', sel ? '#fde047' : pal.accent);
+      }
       ctx.save();
-      ctx.translate(cx + cardW / 2, cy + 138);
-      shadow(0, 4, 22, 0.45);
+      ctx.translate(cx + (locked ? cardW / 2 : cardW * 0.68), cy + 144);
+      shadow(0, 4, 24, 0.48);
       if (locked) ctx.globalAlpha = 0.25;
       drawFighterBody(pal, {
-        anim: Wd.time * (sel && !locked ? 10 : 3),
+        heroId: h.id,
+        anim: Wd.time * (sel && !locked ? 9 : 3),
         state: sel && !locked ? 'walk' : 'idle',
         isHero: true,
-        scale: 1.2,
+        scale: 1.08,
         flash: 0
       });
       ctx.restore();
@@ -4964,6 +5002,9 @@ window.ROOK = window.ROOK || {};
         ctx.restore();
       }
 
+      if (R.V14 && R.V14.lighting && R.V14.lighting.drawStageDepthAndLight) {
+        R.V14.lighting.drawStageDepthAndLight(ctx, camX, Wd.time, st.theme, W, H, Z_MIN, Z_MAX);
+      }
       // #40 Background World Events (Dino Stampede / Police Chase / Fireworks!)
       drawWorldEvents(Wd.time);
 
@@ -5325,7 +5366,7 @@ window.ROOK = window.ROOK || {};
                 ctx.globalAlpha = clamp((1 - ai.t / 0.24) * 0.42, 0, 0.42);
                 ctx.translate(ai.x, ai.z - ai.y);
                 ctx.scale(ai.facing, 1);
-                drawFighterBody(pal, { anim: p.anim, state: 'dash', isHero: true, scale: 1.04, flash: 0 });
+                drawFighterBody(pal, { heroId: p.hero ? p.hero.id : 'rook', anim: p.anim, state: 'dash', isHero: true, scale: 1.04, flash: 0 });
                 ctx.restore();
               }
               const airScale = clamp(1 - p.y / 280, 0.55, 1);
@@ -5335,8 +5376,10 @@ window.ROOK = window.ROOK || {};
               ctx.translate(p.x, p.z - p.y);
               ctx.scale(p.facing, 1);
               const fOpts = {
+                heroId: p.hero ? p.hero.id : 'rook',
                 anim: p.anim,
-                state: p.victoryPoseT > 0 ? 'taunt' : p.state,
+                state: p.victoryPoseT > 0 ? 'victory' : p.state,
+                stateT: p.stateT,
                 comboStep: p.comboStep,
                 weaponId: p.weapon ? p.weapon.id : null,
                 elemColor: p.weapon ? p.weapon.elemColor : null,
@@ -5413,13 +5456,20 @@ window.ROOK = window.ROOK || {};
                   ctx.restore();
                 }
                 drawFighterBody(pal, {
+                  enemyType: e.type,
+                  rivalHeroId: e.rivalHero ? e.rivalHero.id : null,
                   anim: e.anim,
                   state: e.state,
+                  stateT: e.stateT,
                   comboStep: 2,
                   weaponId: e.heldWeapon || (e.def.ranged ? 'revolver' : null),
                   scale: e.def.scale || 1,
                   flash: e.flash,
                   isBoss: !!e.def.boss,
+                  bossPhase: e.phase || (e.enraged ? 2 : 1),
+                  enraged: !!e.enraged,
+                  armorFrac: e.maxArmor ? e.armor / e.maxArmor : 1,
+                  shieldBroken: !!e.shieldBroken,
                   isKnife: !!e.def.hasKnife,
                   isFlamer: !!e.def.flamer,
                   isShield: !!e.def.shield,
@@ -5700,7 +5750,7 @@ window.ROOK = window.ROOK || {};
         ctx.translate(154, 266);
         shadow(0, 6, 30, 0.5);
         const pal = R.getHeroPalette ? R.getHeroPalette(hero, Wd.skinIdx) : hero.palette;
-        drawFighterBody(pal, { anim: Wd.time * 5, state: 'taunt', isHero: true, scale: 1.45, flash: 0, rageOn: true });
+        drawFighterBody(pal, { heroId: hero ? hero.id : 'rook', anim: Wd.time * 5, state: 'victory', isHero: true, scale: 1.38, flash: 0, rageOn: true });
         ctx.restore();
 
         ptextFit(epi.headline, 248, 134, 620, 1.95, epi.accent || '#fde047');

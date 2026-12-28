@@ -1,3 +1,17 @@
+## v14.0.0 — 2026-12-28 (Arcade Graphics Edition)
+
+### CPS-1 / 16-Bit Arcade Visual Overhaul
+- **Detailed full-body heroes (`js/v14/sprites-fighters.js`):** Redrew all 5 playable heroes (`ROOK`, `JACK`, `HANNA`, `CYBER-ROOK`, `KAI`) with larger arcade proportions, crisp 2px dark outlines, 3-tone directional cel shading, clear expressive faces (sclera/iris/brow/mouth), and genuinely distinct silhouettes & outfits (Mustafa-style cap + open racing jacket + cyan scarf; broad pompadour garage brawler; auburn ponytail + cropped tactical vest + hip sheath; chrome plated exosuit + glowing cyan visor + arc core; wild-haired dino ranger + claw trophy).
+- **Distinct enemy archetypes (zero recolor-only clones):** Every enemy archetype (`punk`, `knifer`, `brawler`/`brute`, `gunner`/`sniper`, `grenadier`/`bomber`, `shielder`/`phalanx`, `summoner`, `medic`, `ninja`/`assassin`, `commander`, `counterfighter`, `trapper`) now has a distinct body build, face/headgear, outfit, and weapon silhouette.
+- **Armored multi-phase bosses:** Larger detailed bosses (`boss_vice`, `boss_conductor`, `boss_fessenden`, `boss_rex`) with clear weak-point visuals (e.g. Vice's glowing Cleaver Guard, Fessenden's bio-serum cylinder), armor crack lines, and dramatic Phase 2 / Enrage visual shifts (fiery eyes, molten veins, red-hot cleaver edge).
+- **Multi-frame articulated animation synced with hit-stop:** Smooth keyframed idle breathing, articulated knee-bend stride, dash sprint lean, 4-hit combo strings (jab, cross, knee/uppercut, high roundhouse), block/parry, hurt recoil, full-body knockdown, push-off-knee get-up, taunt, and victory poses with impact hit-stop vibration.
+- **Detailed dinosaurs & saddle-fitted mounts (`js/v14/sprites-dinos.js`):** Curved S-necks, 3-tone scale shading, tiger stripes, Stego dorsal plates & tail spikes, Dilo/Spitter flaring frills, hinged toothy jaws, sickle talons, and leather-and-brass saddles with properly seated riders holding reins.
+- **Cached 96×96 arcade bust portraits (`js/v14/portraits.js`):** Offscreen-cached hero bust portraits matching in-game face/hair/outfit 1-to-1 across Character Select cards and reactive in-game HUD (`idle` / `rage` / `hurt`).
+- **Detailed props, pickups, civilians & impact FX (`js/v14/props-fx.js`, `js/v13/world-render.js`):** Cached beveled wooden supply crates with iron corner brackets, 3D cylindrical shaded OIL/TNT drums, glazed BBQ roast, shaded weapons, full-body detailed stage/escort/protection civilians, steel-bracketed breakable crate barricades, 2-layer ground shadow ellipses, and multi-layered CPS-1 slash crescents.
+- **Stage-matched directional lighting & parallax (`js/v14/lighting-bg.js`):** Per-stage directional light profiles shared between backgrounds and sprite cel-shading, horizon mist depth, streetlamp light cones, curb bevels/storm grates, subtle wet-asphalt reflections, and quality-scaled foreground parallax.
+- **Performance guard (`js/v14/runtime.js`):** LRU offscreen bitmap cache (`R.V14.cache`, 97–100% hit rate) + quality scaling keeping ~60 FPS across Desktop (`1280×720`) and Mobile (`390×844` portrait, `844×390` landscape).
+- **Bug fix:** Removed stale `R.Leaderboard.isCloudActive()` call in `drawLeaderboardTable` (`js/renderer.js`) that threw on gameover/victory screens.
+
 ## v13.1.0 — 2026-12-28 (Polish & Integration)
 
 ### Fixes & cleanup

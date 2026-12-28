@@ -11,7 +11,7 @@ import http from 'http';
 const require = createRequire(import.meta.url);
 const PORT = Number(process.env.SMOKE_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}/`;
-const ROOT_MARKER = 'ROOK: DINO STREETS v13.1';
+const ROOT_MARKER = 'ROOK: DINO STREETS v14.0';
 
 function getText(url) {
   return new Promise((resolve, reject) => {
@@ -87,7 +87,7 @@ try {
     hasV12: !!window.ROOK.V12 && !!window.ROOK.V12.diagnostics,
     titleVersionMatches: document.title.includes(window.ROOK.VERSION.slice(0, 4))
   }));
-  if (identityCheck.version !== '13.1.0') throw new Error('Expected runtime v13.1.0, found ' + identityCheck.version);
+  if (identityCheck.version !== '14.0.0') throw new Error('Expected runtime v14.0.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 14) throw new Error('Expected 14 stages, found ' + identityCheck.stages);
   if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
   if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
@@ -221,7 +221,7 @@ try {
 
   await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
   await page.reload({ waitUntil: 'networkidle0' });
-  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '13.1.0');
+  await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '14.0.0');
   if (errors.length) throw new Error(errors.join('\n'));
   console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
 } catch (err) {
