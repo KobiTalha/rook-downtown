@@ -12,6 +12,7 @@
 - Safehouse: Garage = up to −25% shop/van prices, Clinic = +12 starting shield per level (absorbs hits before HP), Market = +8% food healing per level plus a starter food drop, Plaza = starting rage.
 - Sanctuary and Safehouse requests now pay real gold (banked on the title screen and added at run start).
 - Boss arenas spawn hittable COOLANT VALVE / POWER GRID / BLAST DOOR switches (hit, shoot or press `E`): freeze, shock-stagger or armor-crack the boss. Using all three in one fight and winning clears the **Arena Challenge** (+150 gold, +5000 score). Menu trigger buttons were removed from the BOSSES tab.
+- **Momentum Overdrive:** hitting 100% Momentum triggers an 8-second Overdrive state granting a pulsing golden guard-break aura (shatters enemy shields/counter-guard + `+35` armor damage per hit), `+20%` attack speed, and one zero-cost **Free EX Special** (`L` / `SPEC` with 0 Rage and 0 HP cost), smoothly draining the meter back to `0%`.
 
 ## v13.0.0 — 2026-12-26 (City & Sanctuary Edition)
 

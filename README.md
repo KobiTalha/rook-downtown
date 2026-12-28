@@ -49,9 +49,11 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v13.0.0 City & Sanctuary Edition)
+## Features (v13.1.0 City & Sanctuary Edition)
 
-**v13.0.0:** Tactical enemy behaviors (flanking, cover, retreats, feints, ranged repositioning), interactive boss-arena machinery/traps/summon interrupts and local rematch records, dinosaur sanctuary with trust and habitat presets, downtown safehouse with NPC routines/conversations and district restoration, escort/protection/barricade/objective-chain missions, a City Hub with HUD and controller calibration, objective-reactive music and directional threat cues, dialogue ducking, rolling local autosaves, save-slot comparison, per-hero stats charts, and weapon XP that now feeds real weapon-class damage mastery. Existing v12 content and save schema 10 are retained. All v13 data stays local.
+**v13.1.0:** Polish & Gameplay Integration — removes every blocking `window.alert()` (replaced by in-hub comic portrait dialogue cards + non-blocking toasts), hides the `#v13-hud` badge by default with an inline `DONE` button in edit mode, lifts the Momentum HUD bar above bottom strips and moves the Mission/Escort pill below the stage header/boss bars, replaces placeholder civilian/barricade circles with animated pixel-art sprites and breakable crate barricades, wires Sanctuary mount rescue/trust bonuses (+HP / +DMG) and Safehouse district bonuses (Garage shop discount, Clinic starting shield, Market heal/food boost, real request gold), spawns hittable in-arena boss machinery switches (`COOLANT VALVE`, `POWER GRID`, `BLAST DOOR`) with the Arena Challenge gold reward, and adds **Momentum Overdrive** at 100% momentum (guard-break aura + 20% attack speed + 1 free EX Special + smooth drain).
+
+**v13.0.0:** Tactical enemy behaviors (flanking, cover, retreats, feints, ranged repositioning), boss-arena machinery/traps/summon interrupts and local rematch records, dinosaur sanctuary with trust and habitat presets, downtown safehouse with NPC routines/conversations and district restoration, escort/protection/barricade/objective-chain missions, a City Hub with HUD and controller calibration, objective-reactive music and directional threat cues, dialogue ducking, rolling local autosaves, save-slot comparison, per-hero stats charts, and weapon XP that now feeds real weapon-class damage mastery. Existing v12 content and save schema 10 are retained. All v13 data stays local.
 
 ![V13 City Hub concept preview](assets/v13-city-hub-preview.svg)
 
@@ -82,10 +84,10 @@ The image above is a UI concept preview. **Actual Chromium captures:** [Desktop 
 | Block / Timed Parry & Projectile Reflect | Hold/Tap `Q` | `BLK` button | `LB` |
 | Jump / Hero Double Jump / Tech Roll | `Space` or `K` (tap on knockdown = Tech Roll!) | `JUMP` button | `A` |
 | Dash / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` | `DASH` button | `RB` / Stick rim |
-| Special / EX Special / Combo Breaker | `L` (`U+L` = EX Special; `L` while hit = Breaker) | `SPEC` button | `Y` |
+| Special / EX Special / Free Overdrive EX / Combo Breaker | `L` (`U+L` = EX Special; `L` during Overdrive = Free EX; `L` while hit = Breaker) | `SPEC` button | `Y` |
 | Single-Player AI Striker Assist | `B` | `STRK` smart button | `LB + RB` |
 | Stance Switch (Speed ↔ Power) | `V` | `STN` smart button | `L3` |
-| Action: Mount / Pickup-Swap Weapon / Pull Sign / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
+| Action: Mount / Boss Switch / Pickup-Swap / Shop Van / Execute | `E` | `ACT` smart button | `LT` |
 | Risky Taunt (+RAGE Boost) | `T` | `TNT` smart button | `Select` |
 | Lock-On Target Switch | `Tab` | Auto-locks nearest enemy | `R3` |
 | Cinematic Super / Overdrive (100% Rage) | `R` | `SPEC` (at 100% Rage) | `RT` |
@@ -103,7 +105,7 @@ npm install --no-save puppeteer-core
 node tools/smoke-test.mjs
 ```
 
-It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
+It verifies the served page identity, v13.1.0 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
 
 ---
 
@@ -112,7 +114,7 @@ It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all
 [MIT](LICENSE) — play it, fork it, remix it.
 
 
-## v12.0.0 — Story & Graphics Edition (in progress)
+## v12.0.0 — Story & Graphics Edition
 
 - **Story expansion:** preserves the original 8 chapters and 28 mission nodes while adding four persistent high-impact choices, chapter-end reveals, deeper character beats, and three choice-weighted route endings (**SANCTUARY**, **IRON DAWN**, **SCARRED PEACE**).
 - **Animated comic presentation:** procedural Canvas panel drift, portrait motion cues, boss reveal lighting, victory/defeat particles, and short screen transitions.
@@ -122,4 +124,4 @@ It verifies the served page identity, v11 runtime, 12 modes, 28 story nodes, all
 - **Compatibility:** save schema stays at 10. v12 story ending data, weapon XP and highlights use separate local keys; no destructive save rewrite.
 - **Policy:** single-player, no Heaven/Hell, no PWA, no cloud services/leaderboards, no external assets, no build step, mobile-first.
 
-Run the v12 static contract suite with `node tools/v12-contract-test.mjs`. Run the existing browser smoke suite with a local Chrome and dev-only Puppeteer as described above. Desktop/mobile runtime and 60 FPS remain release-gate checks until measured on real browsers/devices.
+Run the contract suites with `node tools/v12-contract-test.mjs` and `node tools/v13-contract-test.mjs`. Run the browser QA suite with `node tools/v13-browser-test.mjs`.

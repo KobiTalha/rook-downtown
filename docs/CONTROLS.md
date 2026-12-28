@@ -128,3 +128,4 @@
 - **Barricades:** placed crates block enemies and enemy projectiles until their HP bar empties.
 - **Safehouse bonuses:** Clinic shield shows as a cyan bar under your hero and absorbs damage first; Garage discount is already applied to shown shop prices.
 - **City Hub HUD badge:** hidden by default; enable it in City Hub → `CONTROLS`, drag in edit mode, tap `DONE` to lock.
+- **Momentum Overdrive:** reach 100% Momentum through KOs and combos to trigger an 8s Overdrive (golden guard-break aura + `+20%` attack speed + 1 free EX Special on `L` / `SPEC` with 0 Rage cost) while the meter drains back to `0%`.
