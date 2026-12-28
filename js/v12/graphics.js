@@ -48,10 +48,12 @@
       const hasTut=!hasMedal&&!!(world.tutorial&&!world.tutorial.finished);
       const hasTip=!hasMedal&&!hasTut&&!!(world.activeTip&&world.activeTipT>0);
       const hasCap=!!(world.soundCaptionT>0&&world.soundCaption);
+      const touchLand=!!(document.body&&document.body.classList.contains('touch')&&window.innerWidth>window.innerHeight);
       let baseY=H-18;
       if(hasMedal) baseY=H-78;
       else if(hasTut) baseY=H-74;
       else if(hasTip) baseY=H-56;
+      if(touchLand) baseY=Math.min(baseY,H-78);
       if(hasCap) baseY=Math.min(baseY,H-96);
       const x=W/2-118,y=baseY;
       const ov=C.overdriveT>0;
