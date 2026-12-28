@@ -6,37 +6,43 @@
  const px=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),w,h);};
  function hpBar(c,x,y,w,ratio,col){px(c,x-w/2-1,y-1,w+2,5,'#020617');px(c,x-w/2,y,w,3,'#334155');px(c,x-w/2,y,Math.max(0,Math.round(w*Math.max(0,Math.min(1,ratio)))),3,ratio>0.5?col:ratio>0.25?'#facc15':'#ef4444');}
  function tag(c,x,y,t,col){c.font='bold 8px monospace';c.textAlign='center';const w=c.measureText(t).width+6;px(c,x-w/2,y-8,w,10,'rgba(2,6,23,.78)');c.fillStyle=col;c.fillText(t,x,y);}
- /* Civilian: 2px pixel grid, walk cycle, cower when hurt / down when hp 0. */
+ /* Civilian: delegates to v14 detailed CPS-1 civilian sprite when loaded. */
  function drawMissionCivilian(c,civ,cam,t,opts){
   const o=opts||{},x=Math.round(civ.x-cam),gy=Math.round(civ.z),dead=civ.hp!=null&&civ.hp<=0;
+  if(R.V14&&R.V14.props&&R.V14.props.drawDetailedCivilian){
+   c.save();c.translate(x,gy);R.V14.props.drawDetailedCivilian(c,civ,t,o);c.restore();
+   if(!dead){hpBar(c,x,gy-74,30,(civ.hp==null?100:civ.hp)/100,o.escort?'#4ade80':'#38bdf8');tag(c,x,gy-78,o.escort?(o.name||'ESCORT'):'CIVILIAN',o.escort?'#bbf7d0':'#e0f2fe');}
+   else tag(c,x,gy-20,'DOWN','#94a3b8');
+   return;
+  }
   const jacket=o.escort?'#16a34a':['#2563eb','#db2777','#9333ea'][o.idx%3||0],skin=['#f1c27d','#c68642','#8d5524'][(o.idx||0)%3],hair=['#3f2a14','#111827','#7c2d12'][(o.idx||0)%3];
   px(c,x-10,gy-2,20,4,'rgba(0,0,0,.35)');
   if(dead){px(c,x-14,gy-8,28,6,'#64748b');px(c,x+10,gy-10,6,6,skin);tag(c,x,gy-16,'DOWN','#94a3b8');return;}
   const ph=Math.sin((civ.anim||t*6)),step=(o.escort?civ.moving:true)?Math.round(ph*3):0,cower=(civ.hurt||0)>0;
   const s=2,top=gy-(cower?30:38),f=(civ.facing||1);
   c.save();if(civ.hurt>0&&Math.floor(t*30)%2)c.globalAlpha=.6;
-  // legs
   px(c,x-5,top+26,4,10+step,'#1e293b');px(c,x+1,top+26,4,10-step,'#1e293b');px(c,x-6,top+35+step,6,s,'#0f172a');px(c,x+1,top+35-step,6,s,'#0f172a');
-  // body + arms
   px(c,x-7,top+12,14,15,jacket);px(c,x-7,top+12,14,2,'rgba(255,255,255,.25)');px(c,x-1,top+13,2,13,'rgba(0,0,0,.25)');
   if(cower){px(c,x-9,top+8,4,8,jacket);px(c,x+5,top+8,4,8,jacket);}else if(o.escort){px(c,x-10,top+13-step,3,11,jacket);px(c,x+7,top+13+step,3,11,jacket);px(c,x+7*f,top+23,3,3,skin);}else{const wave=Math.round(Math.sin(t*8+(o.idx||0))*3);px(c,x-10,top+13,3,11,jacket);px(c,x+7,top+4+wave,3,10,jacket);px(c,x+7,top+2+wave,3,3,skin);}
-  // head
   px(c,x-5,top,10,11,skin);px(c,x-6,top-2,12,4,hair);px(c,x-6,top,2,5,hair);px(c,x+(f>0?1:-3),top+4,2,2,'#0f172a');
   c.restore();
   hpBar(c,x,top-12,26,(civ.hp==null?100:civ.hp)/100,o.escort?'#4ade80':'#38bdf8');
   tag(c,x,top-15,o.escort?(o.name||'ESCORT'):'CIVILIAN',o.escort?'#bbf7d0':'#e0f2fe');
  }
- /* Crate barricade: plank grain, hazard stripe, cracks by damage, wobble + flash. */
+ /* Crate barricade: beveled wood planks, steel brackets, hazard rail, cracks by damage. */
  function drawCrateBarricade(c,b,cam,t){
   const r=(b.hp||0)/(b.maxHp||120),wob=b.wobble>0?Math.round(Math.sin(t*60)*2):0,x=Math.round(b.x-cam)+wob,gy=Math.round(b.z);
-  px(c,x-26,gy-3,52,5,'rgba(0,0,0,.35)');
-  for(let i=0;i<2;i++){const cx=x-24+i*24,cy=gy-26;px(c,cx,cy,24,24,'#92400e');px(c,cx,cy,24,2,'#b45309');px(c,cx,cy+22,24,2,'#451a03');px(c,cx,cy,2,24,'#78350f');px(c,cx+22,cy,2,24,'#451a03');
-   for(let k=0;k<3;k++)px(c,cx+3,cy+5+k*6,18,1,'#78350f');px(c,cx+10,cy+3,3,18,'#a16207');}
-  const sx=x-24,sy=gy-32;px(c,sx,sy,48,6,'#0f172a');for(let k=0;k<6;k++)px(c,sx+k*8+(Math.floor(t*2)%2),sy+1,4,4,'#facc15');
-  if(r<0.66){px(c,x-18,gy-20,2,8,'#1c0a00');px(c,x-16,gy-14,4,2,'#1c0a00');}
-  if(r<0.33){px(c,x+6,gy-24,2,12,'#1c0a00');px(c,x+8,gy-14,5,2,'#1c0a00');px(c,x-4,gy-10,2,6,'#1c0a00');}
-  if(b.flash>0){c.save();c.globalAlpha=.5;px(c,x-24,gy-32,48,30,'#ffffff');c.restore();}
-  hpBar(c,x,gy-42,40,r,'#fb923c');
+  c.fillStyle='rgba(0,0,0,.42)';c.beginPath();c.ellipse(x,gy+1,30,7,0,0,Math.PI*2);c.fill();
+  for(let i=0;i<2;i++){const cx=x-26+i*26,cy=gy-28;px(c,cx,cy,26,28,'#92400e');px(c,cx,cy,7,28,'#78350f');px(c,cx+18,cy,7,28,'#b45309');px(c,cx,cy,26,3,'#d97706');
+   for(let k=0;k<3;k++)px(c,cx+2,cy+7+k*7,22,1.5,'#451a03');
+   px(c,cx,cy,6,6,'#64748b');px(c,cx+20,cy,6,6,'#64748b');px(c,cx,cy+22,6,6,'#64748b');px(c,cx+20,cy+22,6,6,'#64748b');
+   c.strokeStyle='#090d16';c.lineWidth=2;c.strokeRect(cx,cy,26,28);}
+  const sx=x-27,sy=gy-36;px(c,sx,sy,54,8,'#0f172a');for(let k=0;k<7;k++)px(c,sx+2+k*8+(Math.floor(t*2)%2),sy+1.5,4,5,'#facc15');
+  c.strokeStyle='#090d16';c.lineWidth=1.8;c.strokeRect(sx,sy,54,8);
+  if(r<0.66){px(c,x-18,gy-22,2,10,'#090d16');px(c,x-16,gy-15,5,2,'#090d16');}
+  if(r<0.33){px(c,x+7,gy-26,2,14,'#090d16');px(c,x+9,gy-15,6,2,'#090d16');px(c,x-3,gy-11,2,7,'#090d16');}
+  if(b.flash>0){c.save();c.globalAlpha=.5;px(c,x-27,gy-36,54,36,'#ffffff');c.restore();}
+  hpBar(c,x,gy-46,44,r,'#fb923c');
  }
  /* Boss arena machinery switch. */
  function drawBossMachinery(c,m,cam,t,p){
@@ -74,5 +80,5 @@
    ctx.fillStyle='#bbf7d0';ctx.font='bold 10px monospace';ctx.textAlign='center';let s=label;while(ctx.measureText(s).width>w-14&&s.length>4)s=s.slice(0,-2);ctx.fillText(s,vw/2,y+12);}
   ctx.restore();
  };
- V.worldRender={active:true,version:'13.1.0'};
+ V.worldRender={active:true,version:'14.0.0'};
 })(window.ROOK);
