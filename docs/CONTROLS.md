@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v13.1.0 City & Sanctuary Edition)
+# Controls & Move List — ROOK: DINO STREETS (v14.0.0 Arcade Graphics Edition)
 
 ## Visual Reference
 

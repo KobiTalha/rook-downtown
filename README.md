@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — City & Sanctuary Edition (v13.1.0)
+# ROOK: DINO STREETS — Arcade Graphics Edition (v14.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -13,6 +13,20 @@ Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + W
 ![Controls](https://img.shields.io/badge/controls-keyboard%20%2B%20mobile%20touch%20%2B%20gamepad-purple)
 
 </div>
+
+---
+
+## What's new in v14.0.0 — Arcade Graphics Edition
+
+- **CPS-1 / Cadillacs & Dinosaurs–inspired full-body sprites:** Larger, detailed shaded sprites with clear faces, hair, layered outfits, and distinct silhouettes for all 5 heroes, 14+ enemy types, bosses (with Phase 2 transformations & weak points), dinosaurs, and saddle-fitted mounts.
+- **Cached 96×96 arcade portraits:** Matching hero bust portraits on Character Select and reactive HUD.
+- **Detailed props, civilians, FX & stage-matched lighting:** Cached 3-tone crates/barrels/pickups, full-body civilians, scaled CPS-1 slashes, 2-layer shadows, directional light cones, and wet-asphalt reflections at 60 FPS (97–100% bitmap cache hit rate).
+
+### Visual Comparison — Before (`v13.1.0`) vs After (`v14.0.0`)
+
+![Desktop Before vs After v14.0.0](assets/v14-qa/before-after-desktop.png)
+
+![Mobile Portrait Before vs After v14.0.0](assets/v14-qa/before-after-mobile-portrait.png)
 
 ---
 
@@ -49,7 +63,7 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v13.1.0 City & Sanctuary Edition)
+## Features (v14.0.0 Arcade Graphics Edition)
 
 **v13.1.0:** Polish & Gameplay Integration — removes every blocking `window.alert()` (replaced by in-hub comic portrait dialogue cards + non-blocking toasts), hides the `#v13-hud` badge by default with an inline `DONE` button in edit mode, lifts the Momentum HUD bar above bottom strips and moves the Mission/Escort pill below the stage header/boss bars, replaces placeholder civilian/barricade circles with animated pixel-art sprites and breakable crate barricades, wires Sanctuary mount rescue/trust bonuses (+HP / +DMG) and Safehouse district bonuses (Garage shop discount, Clinic starting shield, Market heal/food boost, real request gold), spawns hittable in-arena boss machinery switches (`COOLANT VALVE`, `POWER GRID`, `BLAST DOOR`) with the Arena Challenge gold reward, and adds **Momentum Overdrive** at 100% momentum (guard-break aura + 20% attack speed + 1 free EX Special + smooth drain).
 
@@ -105,7 +119,7 @@ npm install --no-save puppeteer-core
 node tools/smoke-test.mjs
 ```
 
-It verifies the served page identity, v13.1.0 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
+It verifies the served page identity, v14.0.0 runtime, 12 modes, 28 story nodes, all 14 stages, mobile portrait/landscape layouts, touch input wiring, schema migration and JSON backup round-trip. It fails on uncaught page errors, console errors or stage freezes. Run it on a machine with Chrome and a dev-only Puppeteer install.
 
 ---
 
