@@ -26,4 +26,6 @@ console.log('PASS: v13 syntax, script loading, gameplay-system contracts, save s
  const ctl=fs.readFileSync(path.join(root,'js/v13/controls.js'),'utf8');if(!/showHud\s*:\s*false/.test(ctl))throw new Error('#v13-hud must be hidden by default');
  if(/\?v=1[0-2]\.|\?v=13\.0\./.test(index))throw new Error('stale cache-buster in index.html');
  const wr=fs.readFileSync(path.join(root,'js/v13/world-render.js'),'utf8');if(/'CIV'|'NPC'/.test(wr))throw new Error('placeholder civilian markers must be gone');
+ const cmb=fs.readFileSync(path.join(root,'js/v12/combat.js'),'utf8');if(!/triggerOverdrive/.test(cmb)||!/freeExReady/.test(cmb))throw new Error('Momentum Overdrive missing in js/v12/combat.js');
+ const gfx=fs.readFileSync(path.join(root,'js/v12/graphics.js'),'utf8');if(!/const clamp=/.test(gfx))throw new Error('clamp helper missing in js/v12/graphics.js');
  console.log('v13.1 polish contracts: PASS');}
