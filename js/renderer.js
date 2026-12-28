@@ -2203,7 +2203,8 @@ window.ROOK = window.ROOK || {};
       const cx = startX + i * (cardW + gap);
       const cy = 118;
       const sel = i === Wd.shopSel;
-      const canAfford = Wd.gold >= it.cost;
+      const itCost = (R.V13 && R.V13.gameplay) ? R.V13.gameplay.cost(it.cost) : it.cost;
+      const canAfford = Wd.gold >= itCost;
       rr(cx, cy, cardW, 218, 12);
       ctx.fillStyle = sel ? 'rgba(30,58,138,0.92)' : 'rgba(15,23,42,0.86)';
       ctx.fill();
@@ -2213,7 +2214,7 @@ window.ROOK = window.ROOK || {};
 
       ptextFit(it.name, cx + cardW / 2, cy + 24, cardW - 18, 1.5, it.color, 'center');
       ptextFit(it.desc, cx + cardW / 2, cy + 68, cardW - 16, 1.15, '#e2e8f0', 'center');
-      ptext(it.cost + 'G', cx + cardW / 2, cy + 122, 2.5, canAfford ? '#fde047' : '#ef4444', 'center');
+      ptext(itCost + 'G', cx + cardW / 2, cy + 122, 2.5, canAfford ? '#fde047' : '#ef4444', 'center');
       rr(cx + 18, cy + 168, cardW - 36, 32, 6);
       ctx.fillStyle = canAfford ? '#16a34a' : '#334155';
       ctx.fill();
@@ -3577,7 +3578,8 @@ window.ROOK = window.ROOK || {};
     vanItems.forEach((it, i) => {
       const bx = vanStart + i * (vanCardW + vanGap);
       const by = 180;
-      const afford = !it.bought && Wd.gold >= it.cost;
+      const vCost = (R.V13 && R.V13.gameplay) ? R.V13.gameplay.cost(it.cost) : it.cost;
+      const afford = !it.bought && Wd.gold >= vCost;
       rr(bx, by, vanCardW, 184, 12);
       ctx.fillStyle = it.bought ? 'rgba(15,23,42,0.7)' : 'rgba(30,41,59,0.92)';
       ctx.fill();
@@ -3587,7 +3589,7 @@ window.ROOK = window.ROOK || {};
 
       ptextFit('[' + (i + 1) + '] ' + it.name, bx + vanCardW / 2, by + 22, vanCardW - 16, 1.32, it.color, 'center');
       ptextFit(it.desc, bx + vanCardW / 2, by + 64, vanCardW - 16, 1.12, '#e2e8f0', 'center');
-      ptext(it.bought ? 'SOLD' : it.cost + 'G', bx + vanCardW / 2, by + 108, 2.2, it.bought ? '#64748b' : afford ? '#fde047' : '#ef4444', 'center');
+      ptext(it.bought ? 'SOLD' : vCost + 'G', bx + vanCardW / 2, by + 108, 2.2, it.bought ? '#64748b' : afford ? '#fde047' : '#ef4444', 'center');
 
       rr(bx + 18, by + 142, vanCardW - 36, 28, 7);
       ctx.fillStyle = it.bought ? '#334155' : afford ? '#16a34a' : '#7f1d1d';
