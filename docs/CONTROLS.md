@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v13.0.0 City & Sanctuary Edition)
+# Controls & Move List — ROOK: DINO STREETS (v13.1.0 City & Sanctuary Edition)
 
 ## Visual Reference
 
@@ -120,3 +120,11 @@
 - **HERO STATS:** view local per-hero KOs and clears.
 - **CONTROLS:** adjust gamepad deadzone, analog sensitivity and dialogue auto-advance pacing. The supplemental V13 HUD can be dragged after selecting **EDIT / DRAG**.
 - Rolling local autosaves keep up to four snapshots. Existing save slots can be compared from the City Hub data API; the legacy schema remains **10**.
+
+
+## v13.1.0 additions
+
+- **Boss arena machinery:** during boss fights, walk up to COOLANT VALVE / POWER GRID / BLAST DOOR and press `E` (mobile: ACTION button), or simply hit/shoot them. Each switch recharges in 11s. Use all three and win for the Arena Challenge bonus.
+- **Barricades:** placed crates block enemies and enemy projectiles until their HP bar empties.
+- **Safehouse bonuses:** Clinic shield shows as a cyan bar under your hero and absorbs damage first; Garage discount is already applied to shown shop prices.
+- **City Hub HUD badge:** hidden by default; enable it in City Hub → `CONTROLS`, drag in edit mode, tap `DONE` to lock.
