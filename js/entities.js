@@ -2378,6 +2378,8 @@ window.ROOK = window.ROOK || {};
 
   function isShieldBlocked(e, attackerX, bypassShield) {
     if (!e || !e.def || !e.def.shield || e.shieldBroken || bypassShield) return false;
+    const p = R.World && R.World.player;
+    if (p && p.v12Overdrive) return false;
     if (e.state === 'down' || e.state === 'dead' || e.state === 'grabbed' || e.state === 'thrown' || e.stunT > 0 || e.staggerBrokenT > 0 || e.parryOpenT > 0) return false;
     return Math.sign(attackerX - e.x) === e.facing;
   }
@@ -2398,6 +2400,20 @@ window.ROOK = window.ROOK || {};
     const v13Dmg = v13Hook('outDamage', e, dmg, o);
     if (typeof v13Dmg === 'number') dmg = v13Dmg;
     const p = Wd.player;
+    const overdriveBreak = !!(p && p.v12Overdrive && !o.fromEnemy);
+    if (overdriveBreak) {
+      o.armorDmg = (o.armorDmg || 0) + 35;
+      if (e.blocking) {
+        e.blocking = false;
+        e.stunT = Math.max(e.stunT || 0, 0.55);
+        popup(e.x, e.z - 112, 'OVERDRIVE GUARD BREAK!', '#fde047', 1.85, 'status', 3);
+      }
+      if (e.def && e.def.shield && !e.shieldBroken) {
+        e.shieldBroken = true;
+        e.armor = 0;
+        popup(e.x, e.z - 112, 'SHIELD SHATTERED!', '#fde047', 1.9, 'status', 3);
+      }
+    }
     if (e.blocking && !o.heavy && e.def && (e.def.dummy || e.def.counterfighter)) {
       const guardMult = e.def.counterfighter ? 0.38 : 0.25;
       dmg = Math.max(1, Math.round(dmg * guardMult));
@@ -4039,10 +4055,15 @@ window.ROOK = window.ROOK || {};
     }
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special') return;
 
-    // #13 EX SPECIAL: spend 50% Rage for a golden-aura super-charged Special variant!
-    const useEx = !!(isEx && p.rage >= 50 && p.rage < 100 && !p.mountedRaptor);
+    // #13 EX SPECIAL (+ v13.1 Momentum Overdrive free EX Special with 0 Rage cost!)
+    const freeEx = !!(R.V12 && R.V12.combat && R.V12.combat.freeExReady && !p.mountedRaptor);
+    const useEx = !!(freeEx || (isEx && p.rage >= 50 && p.rage < 100 && !p.mountedRaptor));
     if (useEx) {
-      p.rage = Math.max(0, p.rage - 50);
+      if (freeEx) {
+        R.V12.combat.consumeFreeEx();
+      } else {
+        p.rage = Math.max(0, p.rage - 50);
+      }
       p.isExSpecial = true;
       R.Audio.exBurst();
       unlockMedal('ex_master');
@@ -4087,7 +4108,7 @@ window.ROOK = window.ROOK || {};
     const specCol = useEx ? '#fde047' : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
     spawnSlash(p.x + 20, p.z - 50, 1, useEx ? 84 : 68, specCol);
     spawnSlash(p.x - 20, p.z - 50, -1, useEx ? 84 : 68, specCol);
-    popup(p.x, p.z - 115, useEx ? 'EX ' + p.hero.specialName + '!!' : p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
+    popup(p.x, p.z - 115, freeEx ? 'FREE EX ' + p.hero.specialName + '!!' : useEx ? 'EX ' + p.hero.specialName + '!!' : p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
     burst(p.x, p.z - 46, useEx ? 38 : 26, [specCol, '#fde047', '#fff'], 340, 0.48, 5.5, 80);
   }
 
@@ -4534,8 +4555,9 @@ window.ROOK = window.ROOK || {};
     }
 
     const mult = playerDamageMult(p);
+    const atkDt = dt * (p.v12AttackSpeedMult || 1);
     if (p.state === 'uppercut') {
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       p.vx *= Math.pow(0.05, dt);
       if (!p.hitDealt && p.stateT < 0.24) {
@@ -4557,7 +4579,7 @@ window.ROOK = window.ROOK || {};
       }
       if (p.stateT <= 0 && p.y <= 0) p.state = 'idle';
     } else if (p.state === 'attack') {
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       p.vx *= Math.pow(0.01, dt);
       if (!p.hitDealt && p.stateT < (p.comboStep === 4 || p.comboBranch !== 'light' ? 0.24 : 0.14)) {
@@ -4661,7 +4683,7 @@ window.ROOK = window.ROOK || {};
       if (p.stateT <= 0) p.state = 'idle';
     } else if (p.state === 'tackle') {
       // #7 Forward + Heavy Armored Tackle State!
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       p.vx *= Math.pow(0.08, dt);
       if (Math.random() < 0.45) dust(p.x - p.facing * 12, p.z, 1);
@@ -4680,7 +4702,7 @@ window.ROOK = window.ROOK || {};
       if (p.stateT <= 0) p.state = 'idle';
     } else if (p.state === 'divekick') {
       // #7 Midair Down + Attack Meteor Divekick!
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       if (!p.hitDealt) {
         for (const e of Wd.enemies) {
@@ -4697,7 +4719,7 @@ window.ROOK = window.ROOK || {};
       }
       if (p.y <= 0) p.state = 'idle';
     } else if (p.state === 'dashAttack') {
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       p.vx *= Math.pow(0.08, dt);
       if (!p.hitDealt) {
@@ -4722,7 +4744,7 @@ window.ROOK = window.ROOK || {};
       }
       if (p.stateT <= 0 && p.y <= 0) p.state = 'idle';
     } else if (p.state === 'jumpKick') {
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.x += p.vx * dt;
       p.z += p.vz * dt;
       if (!p.hitDealt) {
@@ -4756,7 +4778,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     } else if (p.state === 'special') {
-      p.stateT -= dt;
+      p.stateT -= atkDt;
       p.anim += dt * 26;
       if (!p.hitDealt && p.stateT < 0.36) {
         p.hitDealt = true;
