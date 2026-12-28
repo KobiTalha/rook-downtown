@@ -1,3 +1,18 @@
+## v13.1.0 — 2026-12-28 (Polish & Integration)
+
+### Fixes & cleanup
+- Removed every native `window.alert()`; Safehouse NPC talk now opens an in-hub comic dialogue card (pixel portrait + name + role) and save/restore/request events show non-blocking toasts.
+- Supplemental `#v13-hud` badge is hidden by default (toggle in City Hub `CONTROLS`, inline `DONE` button while editing).
+- MOMENTUM bar lifts above tutorial/tip/caption strips; the mission objective pill moved below the stage header (and below boss bars during boss fights).
+- One version everywhere: `13.1.0` in runtime, `<title>`, `og:title`, canvas title, Move List, profile card and every CSS/JS cache-buster.
+
+### Real gameplay wiring (no longer menu-only)
+- Escort/protection civilians and barricades are procedural pixel-art sprites with walk/cower animation and HP bars; crate barricades block enemies, absorb enemy projectiles and break.
+- Sanctuary: mounting a raptor/stego/dilo in a stage auto-rescues that species (+6 trust); saving baby dinos adds raptor trust. Trust gives mounts up to +3 HP and +35% damage.
+- Safehouse: Garage = up to −25% shop/van prices, Clinic = +12 starting shield per level (absorbs hits before HP), Market = +8% food healing per level plus a starter food drop, Plaza = starting rage.
+- Sanctuary and Safehouse requests now pay real gold (banked on the title screen and added at run start).
+- Boss arenas spawn hittable COOLANT VALVE / POWER GRID / BLAST DOOR switches (hit, shoot or press `E`): freeze, shock-stagger or armor-crack the boss. Using all three in one fight and winning clears the **Arena Challenge** (+150 gold, +5000 score). Menu trigger buttons were removed from the BOSSES tab.
+
 ## v13.0.0 — 2026-12-26 (City & Sanctuary Edition)
 
 ### Tactical combat and boss arenas
