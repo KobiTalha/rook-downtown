@@ -2,6 +2,7 @@
 /* V12 procedural Canvas polish: animated comic panels, boss reveals, lighting, rain, bloom and fades. */
 (function(R){
   const V=R.V12;if(!V||!R.Renderer)return;
+  const clamp=V.clamp||((n,a,b)=>Math.max(a,Math.min(b,Number(n)||0)));
   const canvas=document.getElementById('game'),ctx=canvas&&canvas.getContext('2d');
   if(!ctx)return;
   const W=R.W||960,H=R.H||540;
