@@ -956,6 +956,13 @@ window.ROOK = window.ROOK || {};
     };
   }
 
+  // v13.1 gameplay hook bridge (js/v13/gameplay.js); returns undefined when absent.
+  function v13Hook(name, a, b, c) {
+    const G = R.V13 && R.V13.gameplay;
+    if (!G || typeof G[name] !== 'function') return undefined;
+    try { return G[name](a, b, c); } catch (_) { return undefined; }
+  }
+
   function spawnPickup(x, z, drop) {
     if (!drop) return;
     R.World.pickups.push({
@@ -2388,6 +2395,8 @@ window.ROOK = window.ROOK || {};
     if (e.state === 'dead') return;
     if (R.Audio.panAt) R.Audio.panAt(hitX != null ? hitX : e.x);
     const o = opts || {};
+    const v13Dmg = v13Hook('outDamage', e, dmg, o);
+    if (typeof v13Dmg === 'number') dmg = v13Dmg;
     const p = Wd.player;
     if (e.blocking && !o.heavy && e.def && (e.def.dummy || e.def.counterfighter)) {
       const guardMult = e.def.counterfighter ? 0.38 : 0.25;
@@ -2865,7 +2874,10 @@ window.ROOK = window.ROOK || {};
       p.carrying = null;
     }
 
-    p.hp -= scaledDmg;
+    const v13Left = v13Hook('absorb', scaledDmg, p);
+    const finalDmg = typeof v13Left === 'number' ? v13Left : scaledDmg;
+    if (finalDmg <= 0) { p.flash = 0.12; p.invuln = Math.max(p.invuln, 0.35); return; }
+    p.hp -= finalDmg;
     if (R.StageContracts) R.StageContracts.noteDamage();
     p.flash = 0.25;
     Wd.stageHits++;
@@ -3085,6 +3097,7 @@ window.ROOK = window.ROOK || {};
         const mHp = mk === 'stego' ? 5 : 3;
         Wd.mounts.splice(i, 1);
         p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp };
+        v13Hook('onMount', p, mk);
         p.mountKind = mk;
         p.weapon = null;
         p.grabTarget = null;
@@ -3169,6 +3182,7 @@ window.ROOK = window.ROOK || {};
   // #35 Interactive Stage Switches (Crane Drop / Gate Trap / Sprinkler Hazard!)
   function tryActivateSwitch(p) {
     const Wd = R.World;
+    if (v13Hook('interact', p)) return true;
     if (!Wd.switches || Wd.switches.length === 0) return false;
     for (const sw of Wd.switches) {
       if (sw.cd > 0) continue;
@@ -3260,12 +3274,13 @@ window.ROOK = window.ROOK || {};
     const p = Wd.player;
     if (!item || !p) return false;
     if (Wd.shopVan && Wd.shopVan.items && Wd.shopVan.items[idx] && Wd.shopVan.items[idx].bought) return false;
-    if (Wd.gold < item.cost) {
+    const vanCost = v13Hook('cost', item.cost) || item.cost;
+    if (Wd.gold < vanCost) {
       R.Audio.hurt();
-      popup(p.x, p.z - 110, 'NEED ' + item.cost + 'G!', '#f87171', 1.8, 'status', 2);
+      popup(p.x, p.z - 110, 'NEED ' + vanCost + 'G!', '#f87171', 1.8, 'status', 2);
       return false;
     }
-    Wd.gold -= item.cost;
+    Wd.gold -= vanCost;
     R.Audio.buy();
     if (Wd.shopVan && Wd.shopVan.items && Wd.shopVan.items[idx]) {
       Wd.shopVan.items[idx].bought = true;
@@ -3424,9 +3439,10 @@ window.ROOK = window.ROOK || {};
           const item = R.ITEMS[pk.id];
           if (item.gold) addGold(item.gold);
           if (item.kind === 'heal') {
-            p.hp = clamp(p.hp + item.value, 0, p.maxHp);
+            const healV = Math.round(item.value * (v13Hook('healMult') || 1));
+            p.hp = clamp(p.hp + healV, 0, p.maxHp);
             addScore(item.score || 200);
-            popup(p.x, p.z - 105, item.name + ' +' + item.value + 'HP', '#4ade80', 2.2);
+            popup(p.x, p.z - 105, item.name + ' +' + healV + 'HP', '#4ade80', 2.2);
             R.Audio.heal();
           } else if (item.kind === 'lore') {
             addScore(item.value || 1000);
@@ -7074,6 +7090,7 @@ window.ROOK = window.ROOK || {};
       b.anim += dt * 16;
       if (Math.abs(b.x - p.x) < 46 && Math.abs(b.z - p.z) < 34 && p.y < 32) {
         b.rescued = true;
+        v13Hook('onBabyRescued', b);
         Wd.rescueCount++;
         addScore(1500);
         addGold(45, b.x, b.z - 40);
@@ -7225,13 +7242,14 @@ window.ROOK = window.ROOK || {};
     const item = R.SHOP_ITEMS[idx];
     const p = Wd.player;
     if (!item || !p) return false;
-    if (Wd.gold < item.cost) {
+    const shopCost = v13Hook('cost', item.cost) || item.cost;
+    if (Wd.gold < shopCost) {
       Wd.shopMsg = 'NOT ENOUGH GOLD!';
       Wd.shopMsgT = 1.4;
       R.Audio.hurt();
       return false;
     }
-    Wd.gold -= item.cost;
+    Wd.gold -= shopCost;
     R.Audio.buy();
     if (item.id === 'heal') {
       p.hp = p.maxHp;
@@ -7911,6 +7929,7 @@ window.ROOK = window.ROOK || {};
   }
 
   R.Engine = {
+    spawnPickup,
     startNewGame,
     loadStage,
     spawnEndlessWave,
