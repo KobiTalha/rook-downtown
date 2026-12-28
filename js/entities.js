@@ -7930,6 +7930,9 @@ window.ROOK = window.ROOK || {};
 
   R.Engine = {
     spawnPickup,
+    popup,
+    addGold,
+    addScore,
     startNewGame,
     loadStage,
     spawnEndlessWave,
