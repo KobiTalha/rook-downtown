@@ -49,10 +49,10 @@
       const hasTip=!hasMedal&&!hasTut&&!!(world.activeTip&&world.activeTipT>0);
       const hasCap=!!(world.soundCaptionT>0&&world.soundCaption);
       let baseY=H-18;
-      if(hasMedal) baseY=H-72;
-      else if(hasTut) baseY=H-64;
-      else if(hasTip) baseY=H-52;
-      if(hasCap) baseY=Math.min(baseY,H-94);
+      if(hasMedal) baseY=H-78;
+      else if(hasTut) baseY=H-74;
+      else if(hasTip) baseY=H-56;
+      if(hasCap) baseY=Math.min(baseY,H-96);
       const x=W/2-118,y=baseY;
       const ov=C.overdriveT>0;
       ctx.fillStyle='rgba(3,7,18,.84)';ctx.fillRect(x-10,y-15,256,23);
