@@ -57,16 +57,119 @@
   }
 
   // Offscreen Canvas LRU Cache for pre-rendered portraits, props, pickups & sprite stamps
-  const MAX_CACHE = 260;
+  const TIER_BUDGETS = {
+    high:     { cacheMax: 260, particleScale: 1.0,  maxParticles: 240 },
+    balanced: { cacheMax: 160, particleScale: 0.72, maxParticles: 150 },
+    low:      { cacheMax: 96,  particleScale: 0.42, maxParticles: 80 }
+  };
+
+  function detectDeviceTier() {
+    try {
+      const cores = (typeof navigator !== 'undefined' && Number(navigator.hardwareConcurrency)) || 4;
+      const mem = (typeof navigator !== 'undefined' && Number(navigator.deviceMemory)) || 4;
+      const smallScreen = typeof window !== 'undefined' && Math.min(window.innerWidth || 960, window.innerHeight || 540) <= 500;
+      if (cores <= 2 || mem <= 2) return 'low';
+      if (cores <= 4 || mem <= 4 || smallScreen) return 'balanced';
+      return 'high';
+    } catch (_) {
+      return 'balanced';
+    }
+  }
+
+  function normalizePref(pref) {
+    const p = String(pref || 'auto').toLowerCase();
+    if (p === 'on' || p === 'low') return 'low';
+    if (p === 'balanced' || p === 'med' || p === 'medium') return 'balanced';
+    if (p === 'off' || p === 'high') return 'high';
+    return 'auto';
+  }
+
+  const deviceTier = detectDeviceTier();
+  const initialPref = normalizePref(R.Settings && R.Settings.data ? R.Settings.data.lowQuality : 'auto');
+  const perfState = {
+    mode: initialPref,
+    deviceTier,
+    tier: initialPref === 'auto' ? deviceTier : initialPref,
+    fps: 60,
+    lowTimer: 0,
+    highTimer: 0
+  };
+
   const cacheMap = new Map();
   let cacheHits = 0;
   let cacheMisses = 0;
+
+  function trimCacheToBudget() {
+    const cap = (TIER_BUDGETS[perfState.tier] || TIER_BUDGETS.balanced).cacheMax;
+    while (cacheMap.size > cap) {
+      const oldest = cacheMap.keys().next().value;
+      cacheMap.delete(oldest);
+    }
+  }
+
+  function syncTierGlobals() {
+    trimCacheToBudget();
+    if (R.V12) {
+      R.V12.quality = perfState.tier;
+      R.V12.qualityLock = perfState.mode;
+    }
+    if (R.World) {
+      R.World.lowQualityActive = perfState.tier === 'low';
+      R.World.particleBudget = (TIER_BUDGETS[perfState.tier] || TIER_BUDGETS.balanced).maxParticles;
+    }
+  }
+
+  function setPerfMode(mode) {
+    perfState.mode = normalizePref(mode);
+    perfState.lowTimer = 0;
+    perfState.highTimer = 0;
+    perfState.tier = perfState.mode === 'auto' ? perfState.deviceTier : perfState.mode;
+    syncTierGlobals();
+    return perfState.tier;
+  }
+
+  function samplePerf(fps, dt) {
+    const f = Number(fps) || 60;
+    perfState.fps = f;
+    const step = Math.max(0.016, Number(dt) || 0.45);
+    const pref = normalizePref(R.Settings && R.Settings.data ? R.Settings.data.lowQuality : perfState.mode);
+    if (pref !== perfState.mode) {
+      setPerfMode(pref);
+    }
+    if (perfState.mode !== 'auto') {
+      perfState.tier = perfState.mode;
+      syncTierGlobals();
+      return perfState.tier;
+    }
+    // Auto tier hysteresis: step down on sustained <46 FPS, step up on sustained >=57 FPS
+    if (f < 46) {
+      perfState.lowTimer += step;
+      perfState.highTimer = 0;
+      if (perfState.lowTimer >= 1.8) {
+        perfState.lowTimer = 0;
+        if (perfState.tier === 'high') perfState.tier = 'balanced';
+        else if (perfState.tier === 'balanced') perfState.tier = 'low';
+      }
+    } else if (f >= 57) {
+      perfState.highTimer += step;
+      perfState.lowTimer = Math.max(0, perfState.lowTimer - step);
+      if (perfState.highTimer >= 3.0) {
+        perfState.highTimer = 0;
+        if (perfState.tier === 'low') perfState.tier = 'balanced';
+        else if (perfState.tier === 'balanced' && perfState.deviceTier === 'high') perfState.tier = 'high';
+      }
+    } else {
+      perfState.lowTimer = Math.max(0, perfState.lowTimer - step * 0.5);
+      perfState.highTimer = Math.max(0, perfState.highTimer - step * 0.5);
+    }
+    syncTierGlobals();
+    return perfState.tier;
+  }
 
   function getCachedCanvas(key, w, h, drawFn) {
     const existing = cacheMap.get(key);
     if (existing) {
       cacheHits++;
-      // Refresh LRU position
       cacheMap.delete(key);
       cacheMap.set(key, existing);
       return existing;
@@ -81,10 +184,7 @@
       drawFn(g, w, h);
     }
     cacheMap.set(key, c);
-    if (cacheMap.size > MAX_CACHE) {
-      const oldest = cacheMap.keys().next().value;
-      cacheMap.delete(oldest);
-    }
+    trimCacheToBudget();
     return c;
   }
 
@@ -94,19 +194,21 @@
 
   function getCacheStats() {
     const total = cacheHits + cacheMisses;
+    const budget = TIER_BUDGETS[perfState.tier] || TIER_BUDGETS.balanced;
     return {
       entries: cacheMap.size,
-      maxEntries: MAX_CACHE,
+      maxEntries: budget.cacheMax,
+      tier: perfState.tier,
+      mode: perfState.mode,
+      deviceTier: perfState.deviceTier,
       hits: cacheHits,
       misses: cacheMisses,
       hitRate: total ? Math.round((cacheHits / total) * 100) : 100
     };
   }
 
-  // Quality tier helper synced with V12 adaptive FPS sampler
   function getQuality() {
-    if (R.V12 && R.V12.quality) return R.V12.quality;
-    return (typeof window !== 'undefined' && window.innerWidth <= 900) ? 'balanced' : 'high';
+    return perfState.tier;
   }
 
   R.V14 = {
@@ -116,6 +218,17 @@
     parseHex,
     getStageLighting,
     getQuality,
+    perf: {
+      get mode() { return perfState.mode; },
+      get tier() { return perfState.tier; },
+      get deviceTier() { return perfState.deviceTier; },
+      get fps() { return perfState.fps; },
+      budgets: TIER_BUDGETS,
+      detectDeviceTier,
+      setMode: setPerfMode,
+      sample: samplePerf,
+      getBudget() { return TIER_BUDGETS[perfState.tier] || TIER_BUDGETS.balanced; }
+    },
     cache: {
       get: getCachedCanvas,
       clear: clearCache,

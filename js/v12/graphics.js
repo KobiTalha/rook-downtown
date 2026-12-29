@@ -14,7 +14,7 @@
   function overlay(){
     const dpr=canvas.width/W;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.save();
     const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;elapsed+=dt;samples++;
-    if(samples>=45){const fps=samples/Math.max(.001,elapsed);V.fps=fps;if(fps<43)V.quality='low';else if(fps<53)V.quality='balanced';else if(V.qualityLock==='auto')V.quality=V.qualityForViewport();samples=0;elapsed=0;}
+    if(samples>=45){const fps=samples/Math.max(.001,elapsed);V.fps=fps;if(R.V14&&R.V14.perf){V.quality=R.V14.perf.tier;}else if(fps<43)V.quality='low';else if(fps<53)V.quality='balanced';else if(V.qualityLock==='auto')V.quality=V.qualityForViewport();samples=0;elapsed=0;}
     const q=V.quality,world=R.World||{},t=world.time||V.time;
     if(world.state==='storyDialogue'||world.state==='chapterIntro'){
       const idx=world.storyDialog&&world.storyDialog.idx||world.chapterIntro&&world.chapterIntro.idx||0;

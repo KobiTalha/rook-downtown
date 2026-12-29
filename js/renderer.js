@@ -2615,7 +2615,7 @@ window.ROOK = window.ROOK || {};
       ['SCREEN SHAKE', cfg.screenShake ? Math.round((cfg.shakeIntensity == null ? 1 : cfg.shakeIntensity) * 100) + '%' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
       ['REDUCED FLASH', cfg.reducedFlash ? 'ON' : 'OFF', cfg.reducedFlash ? '#4ade80' : '#94a3b8'],
       ['AUTO-COMBO', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
-      ['FPS / PERF', (cfg.showFps ? 'FPS:' : '') + String(cfg.lowQuality || 'auto').toUpperCase(), '#facc15'],
+      ['QUALITY TIER', (cfg.lowQuality === 'auto' ? 'AUTO(' + ((R.V14 && R.V14.perf && R.V14.perf.tier) || 'high').slice(0, 3).toUpperCase() + ')' : String(cfg.lowQuality || 'auto').toUpperCase()) + (cfg.showFps ? ' · FPS' : ''), '#facc15'],
       ['COLORBLIND', cfg.colorblind ? 'ON' : 'OFF', cfg.colorblind ? '#56b4e9' : '#94a3b8'],
       ['VOICE PACK', voiceName, '#c084fc'],
       ['CAMERA ZOOM', cfg.cameraZoom !== false ? 'ON' : 'OFF', cfg.cameraZoom !== false ? '#4ade80' : '#94a3b8'],
