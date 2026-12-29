@@ -197,7 +197,8 @@ window.ROOK = window.ROOK || {};
   ];
 
   /* ------------------------------------------------------------------------
-     28 mission nodes. legacyIdx maps v9.1 progress onto the new list.
+     31 mission nodes across 8 chapters covering all 17 stages.
+     legacyIdx maps v9.1 progress onto the new list.
      ------------------------------------------------------------------------ */
   const NODES = [
     { id: 'ch1_downtown', chapterIdx: 0, stageIdx: 0, label: 'DOWNTOWN', legacyIdx: 0, brief: 'CLEAR VICE OFF THE BLOCK' },
@@ -217,17 +218,20 @@ window.ROOK = window.ROOK || {};
     { id: 'ch4_floodcity', chapterIdx: 3, stageIdx: 0, label: 'FALLOUT', brief: 'PULL DOWNTOWN OUT OF THE MUTAGEN RAIN', variant: 'fallout_rain' },
     { id: 'ch5_zoo', chapterIdx: 4, stageIdx: 8, label: 'NEON ZOO', legacyIdx: 8, brief: 'BREAK THE APEX CLONE' },
     { id: 'ch5_after', chapterIdx: 4, stageIdx: 8, label: 'AFTERHOURS', brief: 'FACE THE MIRROR IN THE DARK ZOO', variant: 'zoo_after' },
-    { id: 'ch5_museum', chapterIdx: 4, stageIdx: 9, label: 'MUSEUM', legacyIdx: 9, brief: 'TAKE THE LAUNCH KEY' },
-    { id: 'ch5_exhibit', chapterIdx: 4, stageIdx: 9, label: 'NIGHT WING', brief: 'HOLD THE EXHIBIT WHILE THE KEY COOLS', variant: 'museum_hold' },
-    { id: 'ch6_sewer', chapterIdx: 5, stageIdx: 10, label: 'SEWERS', legacyIdx: 10, brief: 'DROP THE SLUDGE HYDRA' },
-    { id: 'ch6_floodgate', chapterIdx: 5, stageIdx: 10, label: 'FLOODGATE', brief: 'HOLD THE GATES THROUGH THE TIDE', variant: 'floodgate' },
-    { id: 'ch6_climb', chapterIdx: 5, stageIdx: 10, label: 'CLIMB', brief: 'CLIMB OUT UNDER THE SKY BRIDGE', variant: 'undercity_climb' },
-    { id: 'ch7_sky', chapterIdx: 6, stageIdx: 11, label: 'SKY BRIDGE', legacyIdx: 11, brief: 'CLEAR THE GALE DECK' },
-    { id: 'ch7_babies', chapterIdx: 6, stageIdx: 12, label: 'HATCHLINGS', legacyIdx: 12, brief: 'TURN THE STAMPEDE' },
-    { id: 'ch7_ramp', chapterIdx: 6, stageIdx: 11, label: 'LAUNCH RAMP', brief: 'KEEP THE LAST CAGES OFF THE CARRIER', variant: 'launch_ramp' },
-    { id: 'ch8_deck', chapterIdx: 7, stageIdx: 13, label: 'CARRIER DECK', brief: 'BOARD THE ORBITAL CARRIER', variant: 'carrier_deck' },
-    { id: 'ch8_titan', chapterIdx: 7, stageIdx: 13, label: 'TITAN', legacyIdx: 13, brief: 'BREAK CLAW, CANNON, CORE' },
-    { id: 'ch8_silence', chapterIdx: 7, stageIdx: 13, label: 'AFTER', brief: 'WALK THE QUIET DECK', variant: 'after_titan', sceneOnly: false }
+    { id: 'ch5_dockyards', chapterIdx: 4, stageIdx: 9, label: 'DOCKYARDS', brief: 'RAID IRONJAW\'S SMUGGLER BARGE AT THE HARBOR' },
+    { id: 'ch5_quarry', chapterIdx: 4, stageIdx: 10, label: 'QUARRY', brief: 'SHUT DOWN FOREMAN CRUSHER\'S AMBER DIG' },
+    { id: 'ch5_museum', chapterIdx: 4, stageIdx: 12, label: 'MUSEUM', legacyIdx: 9, brief: 'TAKE THE LAUNCH KEY' },
+    { id: 'ch5_exhibit', chapterIdx: 4, stageIdx: 12, label: 'NIGHT WING', brief: 'HOLD THE EXHIBIT WHILE THE KEY COOLS', variant: 'museum_hold' },
+    { id: 'ch6_substation', chapterIdx: 5, stageIdx: 11, label: 'SUBSTATION', brief: 'KILL OVERLOAD WARDEN\'S HIGH-VOLT GRID' },
+    { id: 'ch6_sewer', chapterIdx: 5, stageIdx: 13, label: 'SEWERS', legacyIdx: 10, brief: 'DROP THE SLUDGE HYDRA' },
+    { id: 'ch6_floodgate', chapterIdx: 5, stageIdx: 13, label: 'FLOODGATE', brief: 'HOLD THE GATES THROUGH THE TIDE', variant: 'floodgate' },
+    { id: 'ch6_climb', chapterIdx: 5, stageIdx: 13, label: 'CLIMB', brief: 'CLIMB OUT UNDER THE SKY BRIDGE', variant: 'undercity_climb' },
+    { id: 'ch7_sky', chapterIdx: 6, stageIdx: 14, label: 'SKY BRIDGE', legacyIdx: 11, brief: 'CLEAR THE GALE DECK' },
+    { id: 'ch7_babies', chapterIdx: 6, stageIdx: 15, label: 'HATCHLINGS', legacyIdx: 12, brief: 'TURN THE STAMPEDE' },
+    { id: 'ch7_ramp', chapterIdx: 6, stageIdx: 14, label: 'LAUNCH RAMP', brief: 'KEEP THE LAST CAGES OFF THE CARRIER', variant: 'launch_ramp' },
+    { id: 'ch8_deck', chapterIdx: 7, stageIdx: 16, label: 'CARRIER DECK', brief: 'BOARD THE ORBITAL CARRIER', variant: 'carrier_deck' },
+    { id: 'ch8_titan', chapterIdx: 7, stageIdx: 16, label: 'TITAN', legacyIdx: 13, brief: 'BREAK CLAW, CANNON, CORE' },
+    { id: 'ch8_silence', chapterIdx: 7, stageIdx: 16, label: 'AFTER', brief: 'WALK THE QUIET DECK', variant: 'after_titan', sceneOnly: false }
   ];
 
   // Last node is a short playable quiet deck, not padding: remaining collars drop, then ending.
@@ -1102,6 +1106,96 @@ window.ROOK = window.ROOK || {};
     ]
   });
 
+  // v17.0.0 #8 & #9: Stages 7-9 Story Scenes + 5-Hero Unique Boss Banter
+  addScene('ch5_dockyards_pre', {
+    title: 'RUST DOCKYARDS · PIER 9',
+    music: 'harbor',
+    panels: [
+      P('HARBOR FOG', 'CRANES GROAN OVER SMUGGLER BARGE NINE. CAGED RAPTORS SLAM AGAINST RUSTED IRON.', { comp: 'wide', music: 'harbor' }),
+      P('CAPT. IRONJAW', '"WHO LET STREET RATS ON MY PIER?! HOOK THE CHAIN — FEED THEM TO THE TIDE!"', { color: '#38bdf8', pose: 'taunt' }),
+      heroLine({
+        rook: '"NICE HARPOON, CAPTAIN. WATCH ME BEND IT AROUND YOUR NECK."',
+        jack: '"THAT BARGE IS RUNNING STOLEN DIESEL AND STOLEN DINOS. BOTH STOP TONIGHT."',
+        hanna: '"OPEN THOSE CARGO LOCKS OR I CUT THE HULL OPEN MYSELF."',
+        cyber: '"MANIFEST SCAN: AMBER CARGO BOUND FOR QUARRY SITE 8. NEUTRALIZING CAPTAIN."',
+        kai: '"THE HARBOR SMELLS LIKE FEAR AND SALT. LET THE CAGES BREATHE!"'
+      })
+    ]
+  });
+  addScene('ch5_dockyards_post', {
+    title: 'SMUGGLER MANIFEST',
+    music: 'harbor',
+    panels: [
+      P('CAPT. IRONJAW', '"UGH... CRUSHER ALREADY MOVED THE MAIN AMBER LODE TO THE QUARRY..."', { color: '#38bdf8' }),
+      P('HANNA', '"THE BARGE STILL HAS CAGES BELOW DECK — AND A FULL SYNDICATE WEAPON LOCKER."', { color: '#38bdf8' }),
+      heroLine({
+        rook: '"ONE CALL BEFORE THE TIDE TURNS. THEN WE MARCH ON AMBER QUARRY."',
+        jack: '"CHOOSE FAST. THE HARBOR CRANES ARE ALREADY SLIPPING."',
+        hanna: '"LIVE HERD OR HEAVY IRON — WE LIVE WITH WHAT WE PICK."',
+        cyber: '"TRAJECTORY LOCKED: AMBER QUARRY EXCAVATION PIT. AWAITING ORDER."',
+        kai: '"LISTEN TO THE LOWER DECK. THEY KNOW WE ARE HERE."'
+      })
+    ]
+  });
+  addScene('ch5_quarry_pre', {
+    title: 'AMBER QUARRY · EXCAVATION PIT',
+    music: 'quarry',
+    panels: [
+      P('QUARRY SIREN', 'BLAZING SUNLIGHT OVER FOSSIL CANYON. DRILLS CHEW INTO ANCIENT AMBER VEINS.', { comp: 'wide', music: 'quarry' }),
+      P('FOREMAN CRUSHER', '"FRESH BONES FOR MY ROTARY DRILL! NOBODY SHUTS DOWN MY DIG!"', { color: '#f59e0b', pose: 'taunt' }),
+      heroLine({
+        rook: '"YOUR DRILL IS LOUD, FOREMAN. MY UPPERCUT IS LOUDER."',
+        jack: '"I HAVE REBUILT ENGINES BIGGER THAN THAT RIG. LET\'S SEE HOW IT CRACKS."',
+        hanna: '"YOU ARE STRIP-MINING PREHISTORY TO FEED FESSENDEN\'S LAB. NOT ON MY WATCH."',
+        cyber: '"SEISMIC WARNING: UNSTABLE BOULDER LEDGE ABOVE. STAY CLEAR OF AMBER POOLS."',
+        kai: '"THE GROUND SHAKES WHEN HE DRILLS. THE STEGOSAURUS HERD IS FURIOUS."'
+      })
+    ]
+  });
+  addScene('ch5_quarry_post', {
+    title: 'FOSSIL TELEMETRY',
+    music: 'quarry',
+    panels: [
+      P('FOREMAN CRUSHER', '"GAAH... THE AMBER POWER CELLS ALREADY SHIPPED TO THE MUSEUM AND SUBSTATION..."', { color: '#f59e0b' }),
+      heroLine({
+        rook: '"THEN THE MUSEUM IS NEXT. WE TAKE THAT LAUNCH KEY BACK."',
+        jack: '"DUST OFF THE BOOTS. ONE LESS SYNDICATE MINE STANDING."',
+        hanna: '"THE QUARRY IS QUIET AGAIN. NOW WE LOCK DOWN THE MUSEUM."',
+        cyber: '"AMBER CELL SIGNATURE TRACED TO MUSEUM VAULT AND GRID SUBSTATION 9."',
+        kai: '"THE CANYON WIND CALMED DOWN. THE PACK CAN REST HERE."'
+      })
+    ]
+  });
+  addScene('ch6_substation_pre', {
+    title: 'BLACKOUT SUBSTATION · GRID CORE',
+    music: 'substation',
+    panels: [
+      P('HIGH-VOLTAGE HUM', 'BLUE ARCS CRACKLE ACROSS WET STEEL GRATES. THE CITY LIGHTS FLICKER.', { comp: 'wide', music: 'substation' }),
+      P('OVERLOAD WARDEN', '"TEN MILLION VOLTS FEEDING THE CARRIER LAUNCH! STEP ON MY GRID AND FRY!"', { color: '#22d3ee', pose: 'taunt' }),
+      heroLine({
+        rook: '"YOU STOLE POWER FROM HALF THE CITY. TIME TO PULL YOUR PLUG."',
+        jack: '"RUBBER SOLES AND IRON KNUCKLES — BRING YOUR TESLA COILS."',
+        hanna: '"TIME THE FLOOR ARCS. WHEN THE COPPER GLOWS GOLD, JUMP OR MOVE!"',
+        cyber: '"GRID CYCLE DETECTED: 4.4-SECOND SURGE. SHORT-CIRCUITING WARDEN CORE."',
+        kai: '"THE RAIN MAKES THE SPARKS SING. WE STRIKE BETWEEN THE THUNDER."'
+      })
+    ]
+  });
+  addScene('ch6_substation_post', {
+    title: 'BLACKOUT BROKEN',
+    music: 'substation',
+    panels: [
+      P('GRID TELEMETRY', 'THE SUBSTATION BREAKERS DROP. STREETLIGHTS FLICKER BACK ON ACROSS DOWNTOWN.', { comp: 'radio' }),
+      heroLine({
+        rook: '"CARRIER LAUNCH DELAYED. NOW WE DROP INTO THE SEWERS BEFORE THE FLOOD PEAKS."',
+        jack: '"LIGHTS ARE BACK ON AT THE GARAGE. THAT ALONE WAS WORTH THE SHOCK."',
+        hanna: '"AUXILIARY POWER IS STILL RUNNING UNDERCITY DRAIN. WE FOLLOW THE CABLES."',
+        cyber: '"MAIN GRID OFFLINE. REMAINING FEED ROUTES THROUGH SEWER SECTOR 6."',
+        kai: '"THE HUM STOPPED. EVEN THE DILOPHOSAURUS CAN BREATHE AGAIN."'
+      })
+    ]
+  });
+
   // Quiet / boss aliases already covered by pre/post.
 
   R.STORY_SCENES = SCENES;
@@ -1137,8 +1231,20 @@ window.ROOK = window.ROOK || {};
     ch4_floodcity: [
       { at: 'start', speaker: 'HANNA', text: 'CONFUSED DINOS. DROP THE POACHERS ONLY.' }
     ],
+    ch5_dockyards: [
+      { at: 'start', speaker: 'JACK', text: 'USE THE CARGO CRANES ON IRONJAW\'S CREW!' },
+      { at: 'zone', speaker: 'IRONJAW', text: 'DROP THE CONTAINERS ON THEM!' }
+    ],
+    ch5_quarry: [
+      { at: 'start', speaker: 'HANNA', text: 'WATCH FOR ROCKSLIDES — STICKY AMBER SLOWS EVERYONE!' },
+      { at: 'zone', speaker: 'CRUSHER', text: 'MY ROTARY DRILL CHEWS STRAIGHT THROUGH HEROES!' }
+    ],
     ch5_museum: [
       { at: 'start', speaker: 'ROOK', text: 'ALARM WILL CYCLE. MOVE BETWEEN IT.' }
+    ],
+    ch6_substation: [
+      { at: 'start', speaker: 'CYBER-ROOK', text: 'GOLD FLASH MEANS FLOOR GRID ARCS IN ONE SECOND!' },
+      { at: 'zone', speaker: 'WARDEN', text: 'HIGH VOLTAGE! NOBODY CROSSES MY SUBSTATION!' }
     ],
     ch6_floodgate: [
       { at: 'start', speaker: 'JACK', text: 'WHEN IT RISES, GET HIGH.' }
@@ -1520,6 +1626,10 @@ window.ROOK = window.ROOK || {};
       if (Wd.stageZones && Wd.stageZones[1]) {
         Wd.stageZones[1].spawns.push({ type: 'gunner', side: 'left', z: 420, delay: 0.8 });
       }
+    }
+    if (node.id === 'ch5_quarry' || node.id === 'ch6_substation') {
+      if (choices.harbor_fate === 'sink_barge') Wd.gold = (Wd.gold || 0) + 110;
+      if (choices.harbor_fate === 'free_herd') Wd.rescueCount = (Wd.rescueCount || 0) + 2;
     }
     if (node.id === 'ch8_deck' && choices.board_fork === 'quiet' && Wd.stageZones && Wd.stageZones[0]) {
       Wd.stageZones[0].spawns = Wd.stageZones[0].spawns.slice(0, 2);
