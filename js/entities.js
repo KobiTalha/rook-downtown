@@ -5312,17 +5312,39 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const p = Wd.player;
     const locked = !!(Wd.activeZone || getMode().id !== 'arcade');
+    const diff = getDiff();
+    const maxAttackers = Math.max(1, diff.maxAttackers || 2);
+    const aggr = diff.aggression || 1.0;
 
-    // #11 AI Director: assign alternating left/right surround slots to prevent clumping!
+    // v16.0.0 Beat-'Em-Up Attack-Token Director:
+    // Count active non-boss attackers (bosses are exempt but still telegraphed)
+    // and spread flank/Z-lanes so groups surround fairly without stacking or stunlocking.
+    let activeAttackers = 0;
     let slotIdx = 0;
-    for (const e of Wd.enemies) {
-      if (e.state !== 'dead' && !e.def.dummy) {
-        if (e.aiT > 0 && slotIdx % 2 === 0 && e.flankSide === 1 && Wd.enemies.length >= 3) {
-          e.flankSide = -1;
+    for (let i = 0; i < Wd.enemies.length; i++) {
+      const e = Wd.enemies[i];
+      if (!e || e.state === 'dead' || e.def.dummy) continue;
+      const attackingNow =
+        e.state === 'telegraph' || e.state === 'attack' || e.state === 'charge' ||
+        e.state === 'swoop' || e.state === 'sniperAim' || e.state === 'grabHold' || e.state === 'burrow';
+      if (!e.def.boss && attackingNow) {
+        activeAttackers++;
+        e.hasAttackToken = true;
+      } else {
+        e.hasAttackToken = false;
+      }
+      if (!e.def.boss && e.state === 'approach') {
+        // Alternate left/right flank sides & Z-lanes deterministically per squad slot
+        const desiredSide = slotIdx % 2 === 0 ? 1 : -1;
+        if (Wd.enemies.length >= 2 && e.slotAssignedSide !== desiredSide && e.aiT > 0.25) {
+          e.flankSide = desiredSide;
+          e.slotAssignedSide = desiredSide;
+          e.flankZ = (slotIdx % 3 - 1) * 32;
         }
         slotIdx++;
       }
     }
+    Wd.attackTokens = { used: activeAttackers, max: maxAttackers };
 
     for (const e of Wd.enemies) {
       e.flash = Math.max(0, e.flash - dt);
@@ -5330,6 +5352,7 @@ window.ROOK = window.ROOK || {};
       e.parryOpenT = Math.max(0, (e.parryOpenT || 0) - dt);
       e.postAttackT = Math.max(0, (e.postAttackT || 0) - dt);
       e.retreatT = Math.max(0, (e.retreatT || 0) - dt);
+      e.waitTauntT = Math.max(0, (e.waitTauntT || 0) - dt);
 
       // Regenerate enemy stagger armor after stagger-break ends
       if (e.maxArmor > 0 && e.staggerBrokenT <= 0 && e.armor <= 0 && e.state !== 'dead') {
@@ -6068,16 +6091,17 @@ window.ROOK = window.ROOK || {};
         }
       }
 
-      // #11 AI Director: Low-HP thugs call backup once OR retreat briefly!
-      if (!e.def.boss && !e.def.dino && !e.calledBackup && e.hp < e.maxHp * 0.32 && e.state === 'approach') {
-        e.calledBackup = true;
-        e.retreatT = 1.1;
-        if (Wd.enemies.length < 6 && Math.random() < 0.35 && getMode().id !== 'dojo') {
+      // #11 & v16.0.0 AI Director: Low-HP non-boss foes retreat/regroup briefly once (thugs may call backup)
+      if (!e.def.boss && !e.didRetreat && e.hp < e.maxHp * 0.28 && e.state === 'approach') {
+        e.didRetreat = true;
+        e.retreatT = 1.45;
+        if (!e.def.dino && !e.calledBackup && Wd.enemies.length < 6 && Math.random() < 0.35 && getMode().id !== 'dojo') {
+          e.calledBackup = true;
           const sx = e.x > Wd.camX + W * 0.5 ? Wd.camX + W + 40 : Wd.camX - 40;
           Wd.enemies.push(createEnemy('punk', sx, clamp(e.z + rand(-24, 24), Z_MIN + 12, Z_MAX - 12), 0.8));
           popup(e.x, e.z - 114, 'BACKUP!!', '#fbbf24', 1.85);
         } else {
-          popup(e.x, e.z - 110, 'FALL BACK!', '#94a3b8', 1.6);
+          popup(e.x, e.z - 110, e.def.dino ? 'REGROUP!' : 'FALL BACK!', '#94a3b8', 1.6);
         }
       }
 
@@ -6389,38 +6413,94 @@ window.ROOK = window.ROOK || {};
         continue;
       }
 
-      e.aiT -= dt;
+      e.aiT -= dt * aggr;
       const alarmCar = !e.def.boss && Wd.props && Wd.props.find((pr) => pr.type === 'parkedCar' && pr.alarmT > 0 && Math.abs(pr.x - e.x) < 360);
       const tgt = alarmCar || e.factionTarget || p;
-      const desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      const hasTokenSlot = e.def.boss || activeAttackers < maxAttackers;
+
+      // Waiting enemies without an attack token flank/circle at safe spacing or briefly taunt!
+      let desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 285 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      let circleZOff = 0;
+      if (!alarmCar && !e.def.boss && e.retreatT <= 0 && !hasTokenSlot) {
+        desiredDist = Math.max(desiredDist, 165 + ((e.id || 0) % 3) * 26);
+        circleZOff = Math.sin(Wd.time * 2.1 + (e.id || 0) * 1.7) * 34;
+        if (e.waitTauntT <= 0 && Math.random() < 0.008 * dt * 60 && Math.abs(tgt.x - e.x) < 260) {
+          e.waitTauntT = 0.72;
+          popup(e.x, e.z - 104, e.def.dino ? 'SNARL!' : 'COME ON!', '#fbbf24', 1.45);
+        }
+      }
+
       const targetX = tgt.x + e.flankSide * desiredDist;
-      const targetZ = clamp(tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
+      const targetZ = clamp(tgt.z + e.flankZ + circleZOff, Z_MIN + 10, Z_MAX - 10);
       const dx = targetX - e.x;
       const dz = targetZ - e.z;
-      const moveX = Math.abs(dx) > 12 ? Math.sign(dx) * e.def.speed * speedMult : 0;
-      const moveZ = Math.abs(dz) > 8 ? Math.sign(dz) * e.def.zSpeed * speedMult : 0;
+      const speedFactor = e.waitTauntT > 0 ? 0 : !hasTokenSlot && !e.def.boss ? 0.78 : 1.0;
+      const moveX = Math.abs(dx) > 12 ? Math.sign(dx) * e.def.speed * speedMult * speedFactor : 0;
+      const moveZ = Math.abs(dz) > 8 ? Math.sign(dz) * e.def.zSpeed * speedMult * speedFactor : 0;
 
       e.x += moveX * dt;
       e.z = clamp(e.z + moveZ * dt, Z_MIN + 8, Z_MAX - 8);
       e.facing = tgt.x >= e.x ? 1 : -1;
-      e.anim += dt * (isFlyer ? 12 : moveX !== 0 || moveZ !== 0 ? 9.5 : 3.5);
+      e.anim += dt * (e.waitTauntT > 0 ? 6 : isFlyer ? 12 : moveX !== 0 || moveZ !== 0 ? 9.5 : 3.5);
 
       if (locked) e.x = clamp(e.x, Wd.camX - 24, Wd.camX + W + 24);
 
       const distX = Math.abs(tgt.x - e.x);
       const distZ = Math.abs(tgt.z - e.z);
       const attackRange = isFlyer ? 240 : e.def.reach + (e.def.pounce || e.def.flamer ? 95 : 10);
-      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
-        e.state = 'telegraph';
-        e.stateT = e.def.boss ? 0.36 / speedMult : 0.44;
+      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && e.waitTauntT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
+        if (e.def.boss || activeAttackers < maxAttackers) {
+          e.state = 'telegraph';
+          e.stateT = e.def.boss ? 0.36 / speedMult : 0.44 / Math.max(0.8, Math.min(1.25, aggr));
+          if (!e.def.boss) {
+            activeAttackers++;
+            e.hasAttackToken = true;
+            Wd.attackTokens.used = activeAttackers;
+          }
+        } else {
+          // No token free: shift flank/lane smoothly instead of dogpiling
+          e.flankZ = clamp((e.flankZ || 0) + (Math.random() < 0.5 ? -30 : 30), -48, 48);
+          e.aiT = rand(0.32, 0.65);
+        }
       } else if (e.aiT <= -1.2) {
         e.flankSide = Math.random() < 0.5 ? -1 : 1;
-        e.flankZ = rand(-22, 22);
-        e.aiT = rand(0.4, 0.9);
+        e.flankZ = rand(-34, 34);
+        e.aiT = rand(0.35, 0.85) / aggr;
       }
     }
 
-    Wd.enemies = Wd.enemies.filter((e) => !(e.state === 'dead' && e.stateT <= 0));
+    // v16.0.0 Anti-Stacking Separation Force: keep enemies clearly separated & readable
+    const enList = Wd.enemies;
+    for (let i = 0; i < enList.length; i++) {
+      const a = enList[i];
+      if (!a || a.state === 'dead' || a.state === 'knockdown' || a.def.dummy) continue;
+      for (let j = i + 1; j < enList.length; j++) {
+        const b = enList[j];
+        if (!b || b.state === 'dead' || b.state === 'knockdown' || b.def.dummy) continue;
+        const sepX = b.x - a.x;
+        const sepZ = b.z - a.z;
+        const minX = 48;
+        const minZ = 24;
+        if (Math.abs(sepX) < minX && Math.abs(sepZ) < minZ) {
+          const pushX = (sepX >= 0 ? 1 : -1) * (minX - Math.abs(sepX)) * 3.2 * dt;
+          const pushZ = (sepZ >= 0 ? 1 : -1) * (minZ - Math.abs(sepZ)) * 2.6 * dt;
+          if (!a.def.boss) {
+            a.x -= pushX * 0.5;
+            a.z = clamp(a.z - pushZ * 0.5, Z_MIN + 8, Z_MAX - 8);
+          }
+          if (!b.def.boss) {
+            b.x += pushX * 0.5;
+            b.z = clamp(b.z + pushZ * 0.5, Z_MIN + 8, Z_MAX - 8);
+          }
+          if (locked) {
+            a.x = clamp(a.x, Wd.camX - 24, Wd.camX + W + 24);
+            b.x = clamp(b.x, Wd.camX - 24, Wd.camX + W + 24);
+          }
+        }
+      }
+    }
+
+    compactInPlace(Wd.enemies, (e) => !(e.state === 'dead' && e.stateT <= 0));
   }
 
   /* ------------------------------------------------------------------------
