@@ -273,7 +273,6 @@
 
   function closeSubModal() {
     const Wd = R.World;
-    if (Wd.state === 'jukebox') R.Audio.stopMusic();
     Wd.remapAction = null;
     let target = menuStack.pop();
     while (target && target === Wd.state) target = menuStack.pop();
@@ -1019,31 +1018,6 @@
           const maxL = Wd.codexTab ? R.DINO_CODEX.length : R.LORE_CARDS.length;
           Wd.codexSel = ((Wd.codexSel || 0) + maxL - 1) % maxL;
           R.Audio.select();
-        }
-        return;
-      }
-      if (Wd.state === 'jukebox') {
-        const tracks = (R.Audio && R.Audio.TRACK_LIST) || [];
-        if (tracks.length > 0) {
-          if (e.code === 'ArrowUp' || e.code === 'KeyW') {
-            Wd.jukeboxSel = ((Wd.jukeboxSel || 0) + tracks.length - 1) % tracks.length;
-            R.Audio.playMusic(tracks[Wd.jukeboxSel].id);
-            return;
-          }
-          if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-            Wd.jukeboxSel = ((Wd.jukeboxSel || 0) + 1) % tracks.length;
-            R.Audio.playMusic(tracks[Wd.jukeboxSel].id);
-            return;
-          }
-          if (e.code === 'Enter' || e.code === 'Space') {
-            R.Audio.playMusic(tracks[Wd.jukeboxSel || 0].id);
-            return;
-          }
-          if (e.code === 'KeyX') {
-            R.Audio.stopMusic();
-            R.Audio.select();
-            return;
-          }
         }
         return;
       }
@@ -2318,43 +2292,6 @@
         if (cx >= bx && cx <= bx + 202 && cy >= by && cy <= by + 42) {
           Wd.codexSel = curPage * perPage + idx;
           R.Audio.select();
-          return;
-        }
-      }
-      return;
-    }
-
-    if (Wd.state === 'jukebox') {
-      if (cy >= 444 && cy <= 492 && cx >= 276 && cx <= 470) {
-        haptic(10);
-        R.Audio.stopMusic();
-        return;
-      }
-      if ((cy >= 444 && cy <= 492 && cx >= 490 && cx <= 684) || cx < 42 || cx > W - 42) {
-        haptic(10);
-        closeSubModal();
-        return;
-      }
-      const tracks = R.Audio.TRACK_LIST || [];
-      if (cx >= 68 && cx <= 468) {
-        for (let i = 0; i < tracks.length; i++) {
-          const y = 96 + i * 28;
-          if (cy >= y && cy <= y + 26) {
-            haptic(10);
-            R.Audio.playMusic(tracks[i].id);
-            return;
-          }
-        }
-      }
-      const sfxList = R.Audio.SFX_LIST || [];
-      for (let i = 0; i < sfxList.length; i++) {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
-        const bx = 492 + col * 204;
-        const by = 98 + row * 52;
-        if (cx >= bx && cx <= bx + 192 && cy >= by && cy <= by + 42) {
-          haptic(8);
-          sfxList[i].fn();
           return;
         }
       }

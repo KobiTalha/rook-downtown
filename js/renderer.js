@@ -3036,65 +3036,6 @@ window.ROOK = window.ROOK || {};
     ptext('BACK', W / 2, 465, 2.0, '#ffffff', 'center', false);
   }
 
-  // Arcade Jukebox / Sound Test Room (8 Chiptune Tracks!)
-  function drawJukebox() {
-    rect(0, 0, W, H, '#070b16');
-    rr(42, 20, W - 84, H - 40, 16);
-    ctx.fillStyle = 'rgba(15,23,42,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ptext('ARCADE JUKEBOX & SOUND TEST', W / 2, 34, 3.0, '#fde047', 'center');
-    ptext('MUSIC TRACKS (CLICK TO PLAY)', 268, 76, 1.4, '#38bdf8', 'center');
-    ptext('CLASSIC SFX SAMPLES', 690, 76, 1.4, '#f97316', 'center');
-
-    const tracks = R.Audio.TRACK_LIST || [];
-    tracks.forEach((tr, i) => {
-      const y = 96 + i * 28;
-      const active = R.Audio.currentTrack === tr.id;
-      rr(68, y, 400, 26, 8);
-      ctx.fillStyle = active ? 'rgba(88,28,135,0.88)' : 'rgba(30,41,59,0.75)';
-      ctx.fill();
-      ctx.strokeStyle = active ? '#fde047' : '#475569';
-      ctx.lineWidth = active ? 2.5 : 1.5;
-      ctx.stroke();
-      ptextFit((active ? '> ' : '') + (i + 1) + '. ' + tr.title, 84, y + 7, 368, 1.2, active ? '#fde047' : '#e2e8f0');
-    });
-
-    const sfxList = R.Audio.SFX_LIST || [];
-    sfxList.forEach((sx, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const bx = 492 + col * 204;
-      const by = 98 + row * 52;
-      rr(bx, by, 192, 42, 8);
-      ctx.fillStyle = 'rgba(30,41,59,0.82)';
-      ctx.fill();
-      ctx.strokeStyle = '#f97316';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ptextFit(sx.label, bx + 96, by + 14, 176, 1.35, '#fef08a', 'center');
-    });
-
-    rr(280, 448, 186, 40, 10);
-    ctx.fillStyle = '#dc2626';
-    ctx.fill();
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('STOP MUSIC', 373, 461, 1.65, '#ffffff', 'center', false);
-
-    rr(494, 448, 186, 40, 10);
-    ctx.fillStyle = '#0284c7';
-    ctx.fill();
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('BACK', 587, 461, 1.85, '#ffffff', 'center', false);
-  }
-
   // Lifetime Career Stats Screen!
   function drawStats() {
     const st = R.Stats ? R.Stats.load() : { totalKOs: 0, maxCombo: 0, totalDodges: 0, stagesCleared: 0, runs: 0, bestGrade: 'C', heroPicks: {} };
@@ -5744,8 +5685,6 @@ window.ROOK = window.ROOK || {};
       drawPaletteEditor();
     } else if (Wd.state === 'codex') {
       drawCodex();
-    } else if (Wd.state === 'jukebox') {
-      drawJukebox();
     } else if (Wd.state === 'stats') {
       drawStats();
     } else if (Wd.state === 'settings') {
