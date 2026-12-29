@@ -2167,9 +2167,9 @@ window.ROOK = window.ROOK || {};
     if (R.Stats && mode.id !== 'dojo') R.Stats.recordRun(Wd.player.hero.name);
     showTacticalTip('striker');
 
-    // #47 Interactive First-Run Tutorial (activates automatically on first Arcade run!)
-    if (mode.id === 'arcade' && R.TutorialState && !R.TutorialState.isDone()) {
-      Wd.tutorial = { step: 0, done: [false, false, false, false, false], stepT: 0, finished: false };
+    // #47 & v16.0.0 Interactive 8-Step First-Run Tutorial (activates once on first Arcade/Story run; never blocks returning players!)
+    if ((mode.id === 'arcade' || mode.id === 'story') && R.TutorialState && !R.TutorialState.isDone()) {
+      Wd.tutorial = { step: 0, total: 8, done: [false, false, false, false, false, false, false, false], stepT: 0, finished: false, timer: 0 };
     } else {
       Wd.tutorial = null;
     }
@@ -3161,7 +3161,7 @@ window.ROOK = window.ROOK || {};
         p.invuln = Math.max(p.invuln, 0.7);
         R.Audio.roar();
         unlockMedal('dinorider');
-        if (Wd.tutorial && Wd.tutorial.step === 4) Wd.tutorial.done[4] = true;
+        if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 7) Wd.tutorial.done[7] = true;
         burst(p.x, p.z - 40, 18, [mDef.color || '#4ade80', '#fde047', '#ffffff'], 230, 0.4, 5);
         popup(p.x, p.z - 122, mDef.name + ' MOUNT!', mDef.color || '#4ade80', 2.2, 'ko', 4);
         return true;
@@ -3595,6 +3595,7 @@ window.ROOK = window.ROOK || {};
         }
         burst(pk.x, pk.z - 18, 12, ['#fde047', '#4ade80', '#fff'], 170, 0.35, 4, 240);
         Wd.pickups.splice(i, 1);
+        if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 6) Wd.tutorial.done[6] = true;
         return true;
       }
     }
@@ -4369,7 +4370,7 @@ window.ROOK = window.ROOK || {};
     p.invuln = useEx ? 0.85 : 0.68;
     p.vy = useEx ? 310 : p.mountedRaptor ? 330 : 260;
     if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
-    if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
+    if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 5) Wd.tutorial.done[5] = true;
     Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? mountSpecLabel : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : p.mountedRaptor ? 45 : 30 };
     if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
@@ -4397,24 +4398,49 @@ window.ROOK = window.ROOK || {};
     p.airDashT = Math.max(0, (p.airDashT || 0) - dt);
     if (Wd.executeAnimT > 0) Wd.executeAnimT = Math.max(0, Wd.executeAnimT - dt);
 
-    // #47 Interactive Tutorial movement / attack / dash step tracking
+    // #47 & v16.0.0 Interactive 8-Step Tutorial (advances ONLY when player performs each real action!)
     if (Wd.tutorial && !Wd.tutorial.finished) {
-      if (Wd.tutorial.step === 0 && (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2)) Wd.tutorial.done[0] = true;
-      if (Wd.tutorial.step === 1 && (input.attackPressed || input.heavyPressed)) Wd.tutorial.done[1] = true;
-      if (Wd.tutorial.step === 2 && (input.dashPressed || p.dashing)) Wd.tutorial.done[2] = true;
-      if (Wd.tutorial.done[Wd.tutorial.step]) {
-        Wd.tutorial.stepT = (Wd.tutorial.stepT || 0) + dt;
-        if (Wd.tutorial.stepT > 0.55) {
-          Wd.tutorial.step++;
-          Wd.tutorial.stepT = 0;
+      const tut = Wd.tutorial;
+      tut.timer = (tut.timer || 0) + dt;
+      if (tut.step === 0 && (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2)) tut.done[0] = true;
+      if (tut.step === 1 && input.attackPressed) tut.done[1] = true;
+      if (tut.step === 2 && input.heavyPressed) tut.done[2] = true;
+      if (tut.step === 3 && (input.dashPressed || p.dashing)) tut.done[3] = true;
+      if (tut.step === 4 && (input.blockHeld || p.blocking || (Wd.time - (p.blockStartT || -10)) < 0.25)) tut.done[4] = true;
+      if (tut.step === 5 && (input.specialPressed || input.ragePressed || p.state === 'special')) tut.done[5] = true;
+      if (tut.done[tut.step]) {
+        tut.stepT = (tut.stepT || 0) + dt;
+        if (tut.stepT > 0.45) {
+          tut.step++;
+          tut.stepT = 0;
           R.Audio.confirm();
-          if (Wd.tutorial.step === 4 && Wd.mounts.length === 0) {
-            Wd.mounts.push({ x: clamp(p.x + 120, Wd.camX + 90, Wd.camX + W - 90), z: p.z });
+          // Grant meter on EX/Super step so player can practice EX right away
+          if (tut.step === 5 && p.rage < 60) p.rage = 60;
+          // Spawn a nearby training weapon pickup for Step 6 (Pickup)
+          if (tut.step === 6) {
+            const hasNearPk = Wd.pickups.some((pk) => Math.abs(pk.x - p.x) < 220);
+            if (!hasNearPk) {
+              Wd.pickups.push({
+                kind: 'weapon',
+                id: 'pipe',
+                x: clamp(p.x + 92, Wd.camX + 70, Wd.camX + W - 70),
+                z: p.z,
+                y: 0,
+                vy: 0,
+                vx: 0,
+                t: 0,
+                life: 30
+              });
+            }
           }
-          if (Wd.tutorial.step >= 5) {
-            Wd.tutorial.finished = true;
+          // Spawn a nearby Velociraptor mount for Step 7 (Mount)
+          if (tut.step === 7 && Wd.mounts.length === 0) {
+            Wd.mounts.push({ x: clamp(p.x + 110, Wd.camX + 90, Wd.camX + W - 90), z: p.z, kind: 'raptor' });
+          }
+          if (tut.step >= 8) {
+            tut.finished = true;
             if (R.TutorialState) R.TutorialState.markDone();
-            popup(p.x, p.z - 125, 'TUTORIAL COMPLETE! +500', '#4ade80', 2.2, 'ko', 4);
+            popup(p.x, p.z - 125, 'TRAINING COMPLETE! +500', '#4ade80', 2.2, 'ko', 4);
             addScore(500);
           }
         }
@@ -8593,9 +8619,18 @@ window.ROOK = window.ROOK || {};
       R.Audio.select();
     },
     startTutorial() {
-      R.World.modeIdx = 0;
+      const arcadeIdx = (R.MODES || []).findIndex((m) => m.id === 'arcade');
+      R.World.modeIdx = arcadeIdx >= 0 ? arcadeIdx : 0;
       if (R.TutorialState) R.TutorialState.reset();
       startNewGame(R.World.heroIdx, 0);
+      loadStage(0);
+      R.World.state = 'playing';
+      R.World.tutorial = { step: 0, total: 8, done: [false, false, false, false, false, false, false, false], stepT: 0, finished: false, timer: 0, replayMode: true };
+      if (R.World.player) {
+        const p = R.World.player;
+        R.World.enemies.push(createEnemy('dummy', clamp(p.x + 150, 260, W - 120), p.z, 1));
+      }
+      R.Audio.confirm();
     },
     toggleDojoHitboxes() {
       R.World.dojoHitboxes = !R.World.dojoHitboxes;

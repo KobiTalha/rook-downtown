@@ -2160,21 +2160,63 @@ window.ROOK = window.ROOK || {};
     const tipY = H - 38 - bottomSafe;
     const stripW = touchLand ? 420 : 560;
     if (!hasMedalToast && Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing') {
-      const steps = [
-        'STEP 1/5: MOVE WITH WASD / ARROWS OR THUMBSTICK',
-        'STEP 2/5: PRESS [J] OR [HIT] TO ATTACK',
-        'STEP 3/5: DOUBLE-TAP DIRECTION OR [DASH] TO BLITZ',
-        'STEP 4/5: PRESS [L] OR [SPEC] FOR SPECIAL MOVE',
-        'STEP 5/5: WALK INTO MOUNT RING & PRESS [E] TO RIDE'
-      ];
-      rr(W / 2 - stripW / 2, tutY, stripW, 46, 9);
-      ctx.fillStyle = 'rgba(7,11,22,0.92)';
+      const dev = Wd.inputDevice || (touchOn ? 'touch' : 'keyboard');
+      const stepsByDev = {
+        touch: [
+          '1/8 MOVE: DRAG LEFT THUMBSTICK',
+          '2/8 LIGHT ATTACK: TAP [HIT]',
+          '3/8 HEAVY ATTACK: TAP [HVY] OR HOLD',
+          '4/8 DODGE / BLITZ: FLICK STICK OR [DASH]',
+          '5/8 BLOCK / PARRY: TAP [BLK] BEFORE HIT',
+          '6/8 EX / SUPER: TAP [SPEC] WITH METER',
+          '7/8 PICKUP: STAND OVER WEAPON + [ACT]/[HIT]',
+          '8/8 MOUNT DINO: WALK INTO RING + [ACT]'
+        ],
+        gamepad: [
+          '1/8 MOVE: PUSH LEFT STICK OR D-PAD',
+          '2/8 LIGHT ATTACK: PRESS [X]',
+          '3/8 HEAVY ATTACK: PRESS [B] / [RB]',
+          '4/8 DODGE / BLITZ: PRESS [RB] / DOUBLE-TAP',
+          '5/8 BLOCK / PARRY: HOLD [LB] BEFORE HIT',
+          '6/8 EX / SUPER: PRESS [Y] (EX WITH 50+ RAGE)',
+          '7/8 PICKUP: STAND OVER ITEM + [X] / [UP]',
+          '8/8 MOUNT DINO: WALK INTO RING + [UP]'
+        ],
+        keyboard: [
+          '1/8 MOVE: USE [WASD] OR [ARROW KEYS]',
+          '2/8 LIGHT ATTACK: PRESS [J] TO STRIKE',
+          '3/8 HEAVY ATTACK: PRESS [U] FOR HEAVY / LAUNCH',
+          '4/8 DODGE / BLITZ: [SHIFT] OR DOUBLE-TAP DIR',
+          '5/8 BLOCK / PARRY: HOLD [Q] TO GUARD / PARRY',
+          '6/8 EX / SUPER: PRESS [L] (EX WITH 50+ RAGE)',
+          '7/8 PICKUP: WALK OVER ITEM + PRESS [E] OR [J]',
+          '8/8 MOUNT DINO: WALK INTO RING + PRESS [E]'
+        ]
+      };
+      const steps = stepsByDev[dev] || stepsByDev.keyboard;
+      const sx = W / 2 - stripW / 2;
+      rr(sx, tutY, stripW, 46, 9);
+      ctx.fillStyle = 'rgba(7,11,22,0.94)';
       ctx.fill();
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, tutY + 6, stripW - 22, 1.02, '#fde047', 'center');
-      ptextFit('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, tutY + 28, stripW - 22, 0.85, '#94a3b8', 'center');
+      // Progress fill bar along bottom of strip
+      const progW = Math.round(((stripW - 16) * (Wd.tutorial.step || 0)) / 8);
+      rect(sx + 8, tutY + 40, stripW - 16, 3, 'rgba(148,163,184,0.25)');
+      if (progW > 0) rect(sx + 8, tutY + 40, progW, 3, '#4ade80');
+      ptextFit(steps[Wd.tutorial.step] || steps[0], sx + (stripW - 76) / 2 + 6, tutY + 6, stripW - 92, 1.0, '#fde047', 'center');
+      ptextFit('TRAINING · ' + (dev === 'touch' ? 'TAP SKIP ->' : '[BACKSPACE] OR CLICK SKIP'), sx + (stripW - 76) / 2 + 6, tutY + 24, stripW - 92, 0.82, '#94a3b8', 'center');
+      // Tappable/clickable SKIP pill on right edge
+      const skipX = sx + stripW - 66;
+      rr(skipX, tutY + 8, 58, 26, 6);
+      ctx.fillStyle = 'rgba(239,68,68,0.22)';
+      ctx.fill();
+      ctx.strokeStyle = '#f87171';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ptextFit('SKIP', skipX + 29, tutY + 15, 50, 0.9, '#fecaca', 'center', false);
+      Wd._tutSkipRect = { x: skipX, y: tutY + 8, w: 58, h: 26 };
     } else if (!hasMedalToast && Wd.activeTip && Wd.activeTipT > 0 && Wd.state === 'playing') {
       // #29 First-Encounter 1-Line Tactical Tip
       rr(W / 2 - stripW / 2, tipY, stripW, 28, 8);
@@ -2726,7 +2768,8 @@ window.ROOK = window.ROOK || {};
       ['TEXT SCALE', Math.round((cfg.textScale || 1) * 100) + '%', '#38bdf8'],
       ['TOGGLE BLOCK', cfg.toggleBlock ? 'ON' : 'OFF', cfg.toggleBlock ? '#4ade80' : '#94a3b8'],
       ['SOUND CAPTIONS', cfg.soundCaptions ? 'ON' : 'OFF', cfg.soundCaptions ? '#4ade80' : '#94a3b8'],
-      ['DIFFICULTY', curDiff.name, curDiff.color || '#38bdf8']
+      ['DIFFICULTY', curDiff.name, curDiff.color || '#38bdf8'],
+      ['TRAINING TUTORIAL', 'REPLAY ->', '#4ade80']
     ];
 
     const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;

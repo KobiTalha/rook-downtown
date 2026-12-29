@@ -567,6 +567,7 @@
     R.Audio.init();
 
     const Wd = R.World;
+    Wd.inputDevice = 'keyboard';
 
     // #6 TITLE ATTRACT CLEAN DISMISS: First key press during Attract returns cleanly to Title Screen!
     if (Wd.state === 'title' && ((Wd.titleIdle || 0) % 30) >= 14) {
@@ -1039,7 +1040,7 @@
       }
       if (Wd.state === 'settings' && R.Settings && R.Settings.data) {
         const cfg = R.Settings.data;
-        const optCount = 19;
+        const optCount = 20;
         if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           Wd.settingsSel = ((Wd.settingsSel || 0) + optCount - 1) % optCount;
           R.Audio.select();
@@ -1107,6 +1108,9 @@
             const nextD = ((Wd.diffIdx || 0) + stepDir + R.DIFFICULTIES.length) % R.DIFFICULTIES.length;
             if (R.setDifficulty) R.setDifficulty(nextD);
             else Wd.diffIdx = nextD;
+          } else if (row === 19 && (e.code === 'Enter' || e.code === 'Space')) {
+            if (R.Engine && R.Engine.startTutorial) R.Engine.startTutorial();
+            return;
           }
           applySettingsToDOM();
           R.Audio.select();
@@ -1464,6 +1468,7 @@
   }, { passive: false });
   let pinchStart = 0;
   canvas.addEventListener('touchstart', (e) => {
+    if (R.World) R.World.inputDevice = 'touch';
     if (!R.World.photoMode || e.touches.length !== 2) return;
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -1490,6 +1495,15 @@
       haptic(8);
       R.Engine.skipReplay();
       return;
+    }
+
+    if (Wd.state === 'playing' && Wd.tutorial && !Wd.tutorial.finished && Wd._tutSkipRect) {
+      const sr = Wd._tutSkipRect;
+      if (cx >= sr.x - 8 && cx <= sr.x + sr.w + 8 && cy >= sr.y - 8 && cy <= sr.y + sr.h + 8) {
+        haptic(8);
+        if (R.Engine && R.Engine.skipTutorial) R.Engine.skipTutorial();
+        return;
+      }
     }
 
     if (Wd.state === 'playing' && R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'dojo' && cy >= 500 && R.DojoTools) {
@@ -2317,7 +2331,7 @@
         const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
         for (let vis = 0; vis < 11; vis++) {
           const i = page * 11 + vis;
-          if (i > 18) break;
+          if (i > 19) break;
           const y = 76 + vis * 32;
           if (cy >= y && cy <= y + 28) {
             Wd.settingsSel = i;
@@ -2382,6 +2396,9 @@
               const nextD = ((Wd.diffIdx || 0) + 1) % R.DIFFICULTIES.length;
               if (R.setDifficulty) R.setDifficulty(nextD);
               else Wd.diffIdx = nextD;
+            } else if (i === 19) {
+              if (R.Engine && R.Engine.startTutorial) R.Engine.startTutorial();
+              return;
             }
             applySettingsToDOM();
             R.Audio.select();
@@ -3177,9 +3194,13 @@
       if (gp) {
         const ax = gp.axes[0] || 0;
         const ay = gp.axes[1] || 0;
-        if (Math.abs(ax) > 0.25) dx = ax;
-        if (Math.abs(ay) > 0.25) dz = ay;
-        const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+        if (Math.abs(ax) > 0.25) { dx = ax; if (R.World) R.World.inputDevice = 'gamepad'; }
+        if (Math.abs(ay) > 0.25) { dz = ay; if (R.World) R.World.inputDevice = 'gamepad'; }
+        const btn = (i) => {
+          const on = !!(gp.buttons[i] && gp.buttons[i].pressed);
+          if (on && R.World) R.World.inputDevice = 'gamepad';
+          return on;
+        };
         const just = (i) => btn(i) && !prevPadButtons[i];
         const gm = (cfg && cfg.gamepadButtons) || {};
         const g = (name, fallback) => Number.isInteger(Number(gm[name])) ? Number(gm[name]) : fallback;
