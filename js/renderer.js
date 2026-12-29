@@ -2990,7 +2990,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' ARCADE FEEL & BALANCE)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
+    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' HEROIC ANATOMY & NEW FRONTIERS)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -4815,7 +4815,7 @@ window.ROOK = window.ROOK || {};
     let stageTxt = mode.desc;
     if (mode.id === 'story') {
       const spg = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
-      stageTxt = (R.STORY_CHAPTERS ? R.STORY_CHAPTERS.length : 8) + '-CHAPTER CAMPAIGN · ' + (spg.clearedIds ? spg.clearedIds.length : spg.clearedNodes.length) + '/' + (R.STORY_NODES ? R.STORY_NODES.length : 28) + ' CLEARED · ENTER FOR WORLD MAP';
+      stageTxt = (R.STORY_CHAPTERS ? R.STORY_CHAPTERS.length : 8) + '-CHAPTER CAMPAIGN · ' + (spg.clearedIds ? spg.clearedIds.length : spg.clearedNodes.length) + '/' + (R.STORY_NODES ? R.STORY_NODES.length : 31) + ' CLEARED · ENTER FOR WORLD MAP';
     } else if (mode.id === 'tower') {
       stageTxt = '10-FLOOR ROGUELIKE TOWER · PICK BRANCHING ROOMS EACH FLOOR';
     } else if (mode.id === 'arcade' || mode.id === 'timeattack') {

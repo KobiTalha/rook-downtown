@@ -20,19 +20,19 @@ const modules = [
   'cinematics','graphics','audio','mobile','replay','qa'
 ].map((name) => 'js/v12/' + name + '.js');
 
-must(config.includes("R.VERSION = '16.0.0'"), 'Runtime version must be 16.0.0.');
-must(index.includes('ROOK: DINO STREETS v16.0'), 'HTML title must identify v16.0.');
-must(index.includes('js/game.js?v=16.0.0'), 'Existing game bootstrap must remain loaded.');
+must(config.includes("R.VERSION = '17.0.0'"), 'Runtime version must be 17.0.0.');
+must(index.includes('ROOK: DINO STREETS v17.0'), 'HTML title must identify v17.0.');
+must(index.includes('js/game.js?v=17.0.0'), 'Existing game bootstrap must remain loaded.');
 for (const file of modules) {
   must(fs.existsSync(path.join(root, file)), 'Missing v12 module: ' + file);
-  must(index.includes(file + '?v=16.0.0'), 'Module not loaded from index.html: ' + file);
+  must(index.includes(file + '?v=17.0.0'), 'Module not loaded from index.html: ' + file);
   const syntax = spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
   must(syntax.status === 0, 'Syntax error in ' + file + ': ' + syntax.stderr);
 }
 must((story.match(/id: 'ch[1-8]'/g)||[]).length >= 8, 'The eight original chapter definitions must remain.');
 const nodeBlock = story.split('const NODES = [')[1].split('];')[0];
 const missionCount = nodeBlock.split("{ id: 'ch").length - 1;
-must(missionCount===28, 'Expected the original 28 story missions, found '+missionCount+'.');
+must(missionCount===31, 'Expected 31 story missions (28 + Stages 7-9), found '+missionCount+'.');
 must(v12Story.includes('garage_fate')&&v12Story.includes('train_fate')&&v12Story.includes('flood_fate')&&v12Story.includes('future_fate'), 'All four new persistent story choices must exist.');
 must(v12Story.includes('ch8_titan'), 'Final chapter cliffhanger must be present.');
 must(v12Story.includes('SANCTUARY')&&v12Story.includes('IRON DAWN')&&v12Story.includes('SCARRED PEACE'), 'All three route endings must exist.');

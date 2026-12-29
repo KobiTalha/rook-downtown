@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v16.0.0 ARCADE FEEL & BALANCE EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v17.0.0 HEROIC ANATOMY & NEW FRONTIERS EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '16.0.0';
+  R.VERSION = '17.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -489,7 +489,7 @@ window.ROOK = window.ROOK || {};
 
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
+    { id: 'arcade', name: 'ARCADE', desc: '17 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
     { id: 'story', name: 'STORY MODE', desc: '8 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
     { id: 'tower', name: 'DINO TOWER', desc: '10-FLOOR ROGUELIKE', tag: 'TOWER', color: '#c084fc' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
