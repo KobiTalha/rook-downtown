@@ -1698,68 +1698,71 @@ window.ROOK = window.ROOK || {};
     const hp = st.mode === 'cadillac' && Wd.car ? Wd.car.hp : p.hp;
     const maxHp = st.mode === 'cadillac' && Wd.car ? Wd.car.maxHp : p.maxHp;
 
-    // Top-left Player HUD Zone (strictly x: 10..306, y: 8..98 — zero overlap between labels & bars!)
-    rr(10, 8, 296, 88, 10);
+    const touchLand = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('touch') && typeof window !== 'undefined' && window.innerWidth > window.innerHeight);
+    const bottomSafe = touchLand ? 82 : 0;
+
+    // Top-left Player HUD Zone (strictly x: 10..296, y: 8..96 — 12px clearance to Center Stage Header!)
+    rr(10, 8, 286, 88, 10);
     ctx.fillStyle = 'rgba(6,10,24,0.72)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(148,163,184,0.22)';
     ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    drawHeroPortrait(40, 42, 22, p.hero);
+    drawHeroPortrait(38, 42, 21, p.hero);
     const heroTags = p.hero.name + (Wd.ngPlus ? ' NG+' : '') + (Wd.turbo15x ? ' 1.5X' : '');
-    ptextFit(heroTags, 70, 12, 166, 1.75, '#fde047');
-    ptextFit(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 292, 12, 48, 1.75, mode.id === 'dojo' ? '#38bdf8' : '#ffffff', 'right');
+    ptextFit(heroTags, 66, 12, 166, 1.72, '#fde047');
+    ptextFit(mode.id === 'dojo' ? 'INF' : 'x' + Wd.lives, 288, 12, 48, 1.72, mode.id === 'dojo' ? '#38bdf8' : '#ffffff', 'right');
     const hpFrac = clamp(hp / Math.max(1, maxHp), 0, 1);
     const inDanger = hpFrac <= 0.2 && hp > 0 && st.mode !== 'cadillac';
-    drawBar(70, 31, 226, 11, hpFrac, inDanger ? '#ef4444' : hpFrac > 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
+    drawBar(66, 31, 222, 11, hpFrac, inDanger ? '#ef4444' : hpFrac > 0.3 ? '#facc15' : '#ef4444', '#7f1d1d');
     if (inDanger && Math.floor(Wd.time * 6) % 2 === 0) {
-      ptext('DANGER +15% CRIT', 183, 33, 0.85, '#ffffff', 'center', false);
+      ptext('DANGER +15% CRIT', 177, 33, 0.85, '#ffffff', 'center', false);
     }
 
     if (st.mode === 'cadillac' && Wd.car) {
-      ptext('TURBO', 70, 50, 1.05, '#38bdf8');
-      drawBar(122, 50, 174, 8, Wd.car.nitro / 100, '#22d3ee', '#082f49');
+      ptext('TURBO', 66, 50, 1.05, '#38bdf8');
+      drawBar(118, 50, 170, 8, Wd.car.nitro / 100, '#22d3ee', '#082f49');
     } else if (st.mode === 'raptorChase' && Wd.raptorChase) {
       const rc = Wd.raptorChase;
-      ptext('CHASE', 70, 50, 1.05, '#4ade80');
-      drawBar(122, 50, 174, 8, clamp(rc.dist / rc.goal, 0, 1), '#4ade80', '#052e16');
-      ptextFit('HIT:BITE · JUMP:LOG · SP:SPRINT', 70, 68, 226, 0.98, '#fde047');
+      ptext('CHASE', 66, 50, 1.05, '#4ade80');
+      drawBar(118, 50, 170, 8, clamp(rc.dist / rc.goal, 0, 1), '#4ade80', '#052e16');
+      ptextFit('HIT:BITE · JUMP:LOG · SP:SPRINT', 66, 68, 222, 0.96, '#fde047');
     } else {
       const rageFrac = p.rageT > 0 ? p.rageT / 8.0 : p.rage / 100;
       const rageCol = p.rageT > 0 ? '#fde047' : p.rage >= 100 ? '#f97316' : '#ea580c';
-      ptext(p.rageT > 0 ? 'OVRD' : 'RAGE', 70, 48, 0.96, p.rageT > 0 ? '#fde047' : '#fb923c');
-      drawBar(118, 49, 114, 7, rageFrac, rageCol, '#431407');
+      ptext(p.rageT > 0 ? 'OVRD' : 'RAGE', 66, 48, 0.94, p.rageT > 0 ? '#fde047' : '#fb923c');
+      drawBar(112, 49, 110, 7, rageFrac, rageCol, '#431407');
       if (p.rage >= 100 && p.rageT <= 0 && Math.floor(Wd.time * 5) % 2 === 0) {
-        ptext('SUPER!', 298, 48, 0.96, '#fde047', 'right');
+        ptext('SUPER!', 288, 48, 0.94, '#fde047', 'right');
       } else {
-        // #8 AI Striker Cooldown Indicator right-aligned with generous 66px clearance!
+        // #8 AI Striker Cooldown Indicator right-aligned with clean clearance!
         const strkHero = R.HEROES[Wd.strikerIdx] || R.HEROES[1];
         const cd = Math.max(0, Wd.strikerCd || 0);
         const sTxt = cd > 0.1 ? 'B:' + Math.ceil(cd) + 'S' : 'B:' + strkHero.name.slice(0, 4);
-        ptext(sTxt, 298, 48, 0.94, cd > 0.1 ? '#64748b' : '#38bdf8', 'right');
+        ptext(sTxt, 288, 48, 0.92, cd > 0.1 ? '#64748b' : '#38bdf8', 'right');
       }
       // #1 Guard Meter Bar + Stance Pill cleanly spaced on its own row (y=63)!
       const gFrac = p.maxGuard > 0 ? clamp(p.guard / p.maxGuard, 0, 1) : 1;
-      ptext('GUARD', 70, 63, 0.92, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8');
-      drawBar(118, 64, 114, 6, gFrac, p.guardBreakT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
+      ptext('GUARD', 66, 63, 0.9, p.guardBreakT > 0 ? '#ef4444' : '#38bdf8');
+      drawBar(112, 64, 110, 6, gFrac, p.guardBreakT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
       const stCol = p.stance === 'power' ? '#f97316' : '#22d3ee';
-      ptext(p.stance === 'power' ? 'PWR' : 'SPD', 298, 63, 0.96, stCol, 'right');
+      ptext(p.stance === 'power' ? 'PWR' : 'SPD', 288, 63, 0.94, stCol, 'right');
 
       // Mounted Dino / Held Weapon (+ Infusion #11) / Carrying Status (y=79)
       if (p.mountedRaptor) {
         const mk = (p.mountedRaptor && p.mountedRaptor.kind) || p.mountKind || 'raptor';
         const mName = mk === 'stego' ? 'STEGO' : mk === 'dilo' ? 'DILO' : 'RAPTOR';
-        ptextFit(mName + ' HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · SP:SKILL · E:OFF', 70, 79, 228, 0.96, R.getUiColor('safe'));
+        ptextFit(mName + ' HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · SP:SKILL · E:OFF', 66, 79, 222, 0.92, R.getUiColor('safe'));
       } else if (p.weapon) {
         const wp = R.WEAPONS[p.weapon.id] || { short: 'WPN', accent: '#38bdf8', uses: 8 };
         const maxU = p.weapon.maxUses || wp.uses || 10;
         const infLabel = p.weapon.elemName || (p.weapon.infusion ? p.weapon.infusion.slice(0, 4).toUpperCase() : '');
         const infTag = infLabel ? '[' + infLabel + '] ' : '';
-        ptextFit(infTag + wp.short + ' x' + p.weapon.uses, 70, 79, 134, 1.02, p.weapon.elemColor || wp.accent || '#38bdf8');
-        drawBar(210, 81, 86, 6, p.weapon.uses / maxU, p.weapon.elemColor || wp.accent || '#38bdf8', '#0f172a');
+        ptextFit(infTag + wp.short + ' x' + p.weapon.uses, 66, 79, 130, 1.0, p.weapon.elemColor || wp.accent || '#38bdf8');
+        drawBar(202, 81, 86, 6, p.weapon.uses / maxU, p.weapon.elemColor || wp.accent || '#38bdf8', '#0f172a');
       } else if (p.carrying) {
-        ptextFit('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 70, 79, 226, 0.98, '#fbbf24');
+        ptextFit('HOLDING ' + p.carrying.type + ' (HIT TO THROW)', 66, 79, 222, 0.94, '#fbbf24');
       }
     }
 
@@ -1779,7 +1782,7 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Top-Center Header Zone (strictly x: 312..648, y: 12..98 — ZERO overlap with left/right HUD or popups!)
+    // Top-Center Header Zone (strictly x: 308..652, y: 8..52 — 12px gap to Left HUD, 100px+ to Right HUD!)
     let headerText = st.code + ' · ' + st.title;
     let headerCol = '#e2e8f0';
     if (Wd.inSecretRoute) {
@@ -1825,40 +1828,40 @@ window.ROOK = window.ROOK || {};
       const rmx = Wd.stageRemixIdx === 2 ? ' [MIRROR]' : Wd.stageRemixIdx === 1 ? ' [NIGHT]' : '';
       headerText = st.code + ' · ' + st.title + rmx;
     }
-    rr(W / 2 - 178, 8, 356, 44, 8);
+    rr(W / 2 - 172, 8, 344, 44, 8);
     ctx.fillStyle = 'rgba(5,9,20,0.72)';
     ctx.fill();
-    ptextFit(headerText, W / 2, 14, mode.id === 'dojo' ? 300 : 344, 1.55, headerCol, 'center');
+    ptextFit(headerText, W / 2, 14, mode.id === 'dojo' ? 296 : 332, 1.52, headerCol, 'center');
 
     // Sub-header line (y: 31): Alarm / Flood / Wind / Low-G / Bounty Hunter / Weather
     const bountyActive = Wd.enemies && Wd.enemies.find((e) => e.def && e.def.bountyHunter && e.state !== 'dead');
     if (bountyActive) {
-      ptextFit('BOUNTY HUNTER! KO IN ' + Math.max(0, bountyActive.escapeTimer || 0).toFixed(1) + 'S FOR MYTHIC!', W / 2, 31, 350, 1.1, '#fde047', 'center');
+      ptextFit('BOUNTY HUNTER! KO IN ' + Math.max(0, bountyActive.escapeTimer || 0).toFixed(1) + 'S FOR MYTHIC!', W / 2, 31, 336, 1.08, '#fde047', 'center');
     } else if (Wd.alarmActive) {
-      ptextFit('!! MUSEUM ALARM ACTIVE !!', W / 2, 31, 340, 1.1, '#ef4444', 'center');
+      ptextFit('!! MUSEUM ALARM ACTIVE !!', W / 2, 31, 332, 1.08, '#ef4444', 'center');
     } else if (Wd.floodLevel > 0.15) {
-      ptextFit('TOXIC FLOOD: ' + Math.round(Wd.floodLevel * 100) + '% · JUMP/VALVE!', W / 2, 31, 340, 1.1, '#a3e635', 'center');
+      ptextFit('TOXIC FLOOD: ' + Math.round(Wd.floodLevel * 100) + '% · JUMP/VALVE!', W / 2, 31, 332, 1.08, '#a3e635', 'center');
     } else if (Wd.windForce) {
-      ptextFit(Wd.windForce < 0 ? '<< GALE WIND PUSHING LEFT <<' : '>> GALE WIND PUSHING RIGHT >>', W / 2, 31, 340, 1.1, '#7dd3fc', 'center');
+      ptextFit(Wd.windForce < 0 ? '<< GALE WIND PUSHING LEFT <<' : '>> GALE WIND PUSHING RIGHT >>', W / 2, 31, 332, 1.08, '#7dd3fc', 'center');
     } else if (st.lowGZones && st.lowGZones.length) {
-      ptextFit('ORBITAL LOW-G ZONES & LASER GRIDS ACTIVE', W / 2, 31, 340, 1.05, '#38bdf8', 'center');
+      ptextFit('ORBITAL LOW-G ZONES & LASER GRIDS ACTIVE', W / 2, 31, 332, 1.04, '#38bdf8', 'center');
     } else if (Wd.weather && !(Wd.bossRef && Wd.bossRef.hp > 0)) {
       const wMap = { rain: 'RAIN: SLIPPERY', fog: 'FOG: LOW VIS', heat: 'HEAT: +35% RAGE', wind: 'SKY GALE: GUSTS' };
       const wCol = { rain: '#7dd3fc', fog: '#cbd5e1', heat: '#fb923c', wind: '#38bdf8' };
-      ptextFit(wMap[Wd.weather] || '', W / 2, 31, 340, 1.08, wCol[Wd.weather] || '#94a3b8', 'center');
+      ptextFit(wMap[Wd.weather] || '', W / 2, 31, 332, 1.06, wCol[Wd.weather] || '#94a3b8', 'center');
     }
 
     if (R.Challenge && R.Challenge.active) {
       const ch = R.Challenge.active;
       if (Wd.challengeBannerT > 0) {
-        rr(W / 2 - 170, 44, 340, 20, 5);
+        rr(W / 2 - 170, 56, 340, 20, 5);
         ctx.fillStyle = 'rgba(22,163,74,0.92)';
         ctx.fill();
-        ptextFit('CHALLENGE BEATEN!! +2000', W / 2, 49, 320, 1.2, '#ffffff', 'center', false);
+        ptextFit('CHALLENGE BEATEN!! +2000', W / 2, 61, 320, 1.2, '#ffffff', 'center', false);
       }
     }
 
-    // Top-Right Score, HI, Gold, R-O-O-K, Combo & Style Zone (strictly x: 724..948, y: 12..164)
+    // Top-Right Score, HI, Gold, R-O-O-K, Combo & Style Zone (strictly x: 740..948, y: 12..162)
     if (mode.id === 'dojo') {
       ptext('COMBO DMG ' + Wd.dojoDmg, W - 16, 14, 1.85, '#fde047', 'right');
       ptext('BEST DMG ' + Wd.dojoMaxDmg, W - 16, 34, 1.45, '#4ade80', 'right');
@@ -1889,7 +1892,7 @@ window.ROOK = window.ROOK || {};
         ptextFit(def.goal, 480, 196, 430, 1.05, '#e2e8f0', 'center');
       }
       const dummyMode = (Wd.dojoDummyMode || 'stand').toUpperCase();
-      ptextFit('4 TRIAL · 5 BOSS · 6 DUMMY:' + dummyMode + ' · 7 INPUT', W / 2, 512, 520, 0.95, '#94a3b8', 'center');
+      ptextFit('4 TRIAL · 5 BOSS · 6 DUMMY:' + dummyMode + ' · 7 INPUT', W / 2, 512 - bottomSafe, 520, 0.95, '#94a3b8', 'center');
     } else {
       ptext('SCORE ' + String(Math.floor(Wd.score)).padStart(7, '0'), W - 16, 14, 1.9, '#ffffff', 'right');
       ptext('HI ' + String(Math.floor(Wd.hi)).padStart(7, '0'), W - 16, 34, 1.4, '#94a3b8', 'right');
@@ -1899,49 +1902,48 @@ window.ROOK = window.ROOK || {};
         if (Wd.rookLetters && Wd.rookLetters.length === 4) {
           Wd.rookLetters.forEach((rl, i) => {
             const lx = W - 92 + i * 19;
-            rr(lx, 78, 16, 16, 3);
+            rr(lx, 68, 16, 16, 3);
             ctx.fillStyle = rl.found ? '#facc15' : 'rgba(15,23,42,0.75)';
             ctx.fill();
             ctx.strokeStyle = rl.found ? '#ffffff' : '#475569';
             ctx.lineWidth = 1.2;
             ctx.stroke();
-            ptext(rl.letter, lx + 8, 81, 1.05, rl.found ? '#0f172a' : '#64748b', 'center', false);
+            ptext(rl.letter, lx + 8, 71, 1.05, rl.found ? '#0f172a' : '#64748b', 'center', false);
           });
         }
       }
     }
 
-    // Bonus Stage Center Bars (strictly y: 46..102)
+    // Bonus Stage Center Bars (strictly y: 54..104)
     if (st.mode === 'bonusCar' && Wd.bonusCar) {
       const secs = Math.ceil(Wd.bonusTimer);
-      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 46, 2.8, secs <= 8 ? '#ef4444' : '#fde047', 'center');
-      drawBar(W / 2 - 150, 76, 300, 11, Wd.bonusCar.hp / Wd.bonusCar.maxHp, '#a855f7', '#1e1b4b');
-      ptext('CAR INTEGRITY', W / 2, 92, 1.15, '#e2e8f0', 'center');
+      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 54, 2.5, secs <= 8 ? '#ef4444' : '#fde047', 'center');
+      drawBar(W / 2 - 150, 80, 300, 11, Wd.bonusCar.hp / Wd.bonusCar.maxHp, '#a855f7', '#1e1b4b');
+      ptext('CAR INTEGRITY', W / 2, 95, 1.12, '#e2e8f0', 'center');
     } else if (st.mode === 'bonusTarget') {
       const secs = Math.ceil(Wd.bonusTimer);
-      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 46, 2.8, secs <= 6 ? '#ef4444' : '#fde047', 'center');
-      drawBar(W / 2 - 150, 76, 300, 11, clamp(Wd.bonusHits / 15, 0, 1), '#4ade80', '#1e293b');
-      ptext('DRONES: ' + Wd.bonusHits + ' / 15 (+1UP)', W / 2, 92, 1.15, '#fde047', 'center');
+      ptext('TIME ' + String(secs).padStart(2, '0'), W / 2, 54, 2.5, secs <= 6 ? '#ef4444' : '#fde047', 'center');
+      drawBar(W / 2 - 150, 80, 300, 11, clamp(Wd.bonusHits / 15, 0, 1), '#4ade80', '#1e293b');
+      ptext('DRONES: ' + Wd.bonusHits + ' / 15 (+1UP)', W / 2, 95, 1.12, '#fde047', 'center');
     } else if (st.mode === 'bonusRescue') {
       // #22 Baby Dino Stampede Rescue HUD!
       const secs = Math.ceil(Wd.rescueTimer || 0);
       const saved = Wd.rescueCount || 0;
       const goal = Wd.rescueGoal || 8;
-      ptext('RESCUE ' + String(secs).padStart(2, '0') + 'S', W / 2, 46, 2.6, secs <= 7 ? '#ef4444' : '#4ade80', 'center');
-      drawBar(W / 2 - 150, 74, 300, 11, clamp(saved / goal, 0, 1), '#4ade80', '#052e16');
-      ptext('BABY DINOS SAVED: ' + saved + ' / ' + goal + ' (+1UP)', W / 2, 90, 1.12, '#fde047', 'center');
+      ptext('RESCUE ' + String(secs).padStart(2, '0') + 'S', W / 2, 54, 2.4, secs <= 7 ? '#ef4444' : '#4ade80', 'center');
+      drawBar(W / 2 - 150, 80, 300, 11, clamp(saved / goal, 0, 1), '#4ade80', '#052e16');
+      ptext('BABY DINOS SAVED: ' + saved + ' / ' + goal + ' (+1UP)', W / 2, 95, 1.1, '#fde047', 'center');
     }
 
-    // Right-aligned Combo & Style Rank (strictly x: 740..946, y: 90..158 — NEVER enters center popup zone!)
+    // Right-aligned Combo & Style Rank (strictly y: 94..160 — cleanly below R-O-O-K 68..84, zero overlap!)
     if (Wd.combo >= 2) {
-      const s = 1.95 + Math.sin(Wd.time * 14) * 0.12;
-      const comboY = (Wd.popups && Wd.popups.length) ? 196 : 92;
-      ptextFit(Wd.combo + ' HIT COMBO!', W - 16, comboY, 206, s, '#38bdf8', 'right');
+      const s = 1.9 + Math.sin(Wd.time * 14) * 0.1;
+      ptextFit(Wd.combo + ' HIT COMBO!', W - 16, 94, 206, s, '#38bdf8', 'right');
     }
     if (Wd.stylePts >= 15 && R.Engine && R.Engine.getStyleRank) {
       const sr = R.Engine.getStyleRank();
-      ptext(sr.rank, W - 20, 116, 2.8, sr.color, 'right');
-      ptextFit(sr.label + ' x' + sr.mult.toFixed(1), W - 20, 142, 190, 1.05, sr.color, 'right');
+      ptext(sr.rank, W - 20, 118, 2.7, sr.color, 'right');
+      ptextFit(sr.label + ' x' + sr.mult.toFixed(1), W - 20, 146, 190, 1.02, sr.color, 'right');
     }
 
     if (Wd.goArrowTimer > 0 && Math.floor(Wd.time * 5) % 2 === 0) {
@@ -1965,7 +1967,7 @@ window.ROOK = window.ROOK || {};
       ptext('GO!', gx - 6, gy - 8, 2.1, '#991b1b', 'center', false);
     }
 
-    // #1 & #13 Compact Center Boss HP + Stagger / Breakable Part / Titan 3-Part Bars (strictly y: 48..102!)
+    // #1 & #13 Compact Center Boss HP + Stagger / Breakable Part / Titan 3-Part Bars (strictly y: 54..102!)
     const activeBoss = Wd.roadBoss || (Wd.raptorChase && Wd.raptorChase.boss) || (Wd.bossRef && Wd.bossRef.hp > 0 ? Wd.bossRef : null);
     if (activeBoss) {
       const bName = activeBoss.mutated
@@ -1973,15 +1975,15 @@ window.ROOK = window.ROOK || {};
         : activeBoss.rivalHero
           ? 'DARK ' + activeBoss.rivalHero.name
           : (activeBoss.name || (activeBoss.def && activeBoss.def.name) || 'BOSS');
-      const bw = 324;
+      const bw = 320;
       const bx = W / 2 - bw / 2;
-      const by = 72;
+      const by = 68;
       const weakTag = activeBoss.weakElem ? ' · WEAK:' + activeBoss.weakElem.toUpperCase() : '';
-      ptextFit(bName + (activeBoss.desperation ? ' [DESP]' : '') + weakTag, W / 2, by - 14, 344, 1.15, activeBoss.mutated ? '#c084fc' : activeBoss.desperation ? R.getUiColor('danger') : '#fca5a5', 'center');
+      ptextFit(bName + (activeBoss.desperation ? ' [DESP]' : '') + weakTag, W / 2, by - 13, 336, 1.1, activeBoss.mutated ? '#c084fc' : activeBoss.desperation ? R.getUiColor('danger') : '#fca5a5', 'center');
       drawBar(bx, by, bw, 11, activeBoss.hp / activeBoss.maxHp, activeBoss.mutated ? '#a855f7' : activeBoss.hp < activeBoss.maxHp * 0.35 ? R.getUiColor('danger') : R.getUiColor('enemyHp'), R.getUiColor('enemyHpBg'));
 
       if (activeBoss.titanParts) {
-        // #13 Multi-Part Titan Boss 3 Independent Part HP Mini-Bars cleanly inside y: 74..98!
+        // #13 Multi-Part Titan Boss 3 Independent Part HP Mini-Bars cleanly inside y: 82..100!
         const tp = activeBoss.titanParts;
         const pList = [
           { lbl: 'CLAW', p: tp.leftClaw, col: '#fb923c' },
@@ -1989,23 +1991,25 @@ window.ROOK = window.ROOK || {};
           { lbl: 'CANNON', p: tp.rightCannon, col: '#38bdf8' }
         ];
         pList.forEach((item, i) => {
-          const px = bx + i * 110;
-          drawBar(px, by + 15, 104, 6, item.p.broken ? 0 : item.p.hp / item.p.maxHp, item.col, '#0f172a');
-          ptextFit(item.p.broken ? item.lbl + ' OFF' : item.lbl, px + 52, by + 23, 102, 0.92, item.p.broken ? '#64748b' : item.col, 'center');
+          const px = bx + i * 108;
+          drawBar(px, by + 14, 102, 6, item.p.broken ? 0 : item.p.hp / item.p.maxHp, item.col, '#0f172a');
+          ptextFit(item.p.broken ? item.lbl + ' OFF' : item.lbl, px + 51, by + 22, 100, 0.9, item.p.broken ? '#64748b' : item.col, 'center');
         });
       } else {
         if (activeBoss.maxArmor > 0) {
-          drawBar(bx + 4, by + 15, bw * 0.46, 5, (activeBoss.armor || 0) / activeBoss.maxArmor, activeBoss.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
+          drawBar(bx + 4, by + 14, bw * 0.46, 5, (activeBoss.armor || 0) / activeBoss.maxArmor, activeBoss.staggerBrokenT > 0 ? R.getUiColor('danger') : R.getUiColor('stagger'), '#082f49');
         }
         if (activeBoss.partName && !activeBoss.partBroken && activeBoss.partMaxHp > 0) {
-          drawBar(bx + bw * 0.52, by + 15, bw * 0.46, 5, (activeBoss.partHp || 0) / activeBoss.partMaxHp, '#fde047', '#422006');
-          ptextFit('PART:' + activeBoss.partName, bx + bw * 0.75, by + 22, 148, 0.9, '#fde047', 'center');
+          drawBar(bx + bw * 0.52, by + 14, bw * 0.46, 5, (activeBoss.partHp || 0) / activeBoss.partMaxHp, '#fde047', '#422006');
+          ptextFit('PART:' + activeBoss.partName, bx + bw * 0.75, by + 21, 146, 0.88, '#fde047', 'center');
         }
       }
     }
 
-    // Bottom Strip: Tutorial OR #29 First-Encounter 1-Line Tactical Tip (hidden if Medal Toast active!)
+    // Bottom Strip: Tutorial OR #29 First-Encounter 1-Line Tactical Tip (lifted cleanly above mobile landscape smart deck!)
     const hasMedalToast = Wd.medalToasts && Wd.medalToasts.length > 0;
+    const tutY = H - 54 - bottomSafe;
+    const tipY = H - 38 - bottomSafe;
     if (!hasMedalToast && Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing') {
       const steps = [
         'STEP 1/5: MOVE WITH WASD / ARROWS OR THUMBSTICK',
@@ -2014,39 +2018,43 @@ window.ROOK = window.ROOK || {};
         'STEP 4/5: PRESS [L] OR [SPEC] FOR SPECIAL MOVE',
         'STEP 5/5: WALK INTO MOUNT RING & PRESS [E] TO RIDE'
       ];
-      rr(W / 2 - 280, H - 54, 560, 46, 9);
+      rr(W / 2 - 270, tutY, 540, 46, 9);
       ctx.fillStyle = 'rgba(7,11,22,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, H - 48, 536, 1.05, '#fde047', 'center');
-      ptextFit('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, H - 26, 536, 0.85, '#94a3b8', 'center');
+      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, tutY + 6, 518, 1.02, '#fde047', 'center');
+      ptextFit('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, tutY + 28, 518, 0.85, '#94a3b8', 'center');
     } else if (!hasMedalToast && Wd.activeTip && Wd.activeTipT > 0 && Wd.state === 'playing') {
       // #29 First-Encounter 1-Line Tactical Tip
-      rr(W / 2 - 300, H - 40, 600, 28, 8);
+      rr(W / 2 - 280, tipY, 560, 28, 8);
       ctx.fillStyle = 'rgba(7,11,22,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ptextFit(Wd.activeTip, W / 2, H - 31, 578, 1.05, '#7dd3fc', 'center');
+      ptextFit(Wd.activeTip, W / 2, tipY + 9, 538, 1.02, '#7dd3fc', 'center');
     }
 
-    // #50 & #6 FPS Counter + Auto Performance Indicator!
+    // #50 & #6 FPS Counter + Auto Performance Indicator (clear of touch cluster in mobile landscape!)
     const cfg = R.Settings && R.Settings.data;
     if ((cfg && cfg.showFps) || Wd.lowQualityActive) {
-      const fpsTxt = (Wd.fps || 60) + ' FPS' + (Wd.lowQualityActive ? ' [AUTO-PERF]' : '');
-      ptext(fpsTxt, W - 12, H - 16, 1.1, Wd.fps < 42 ? '#facc15' : '#4ade80', 'right');
+      const tierTag = (R.V14 && R.V14.perf && R.V14.perf.tier) ? ' [' + R.V14.perf.tier.toUpperCase() + ']' : (Wd.lowQualityActive ? ' [LOW]' : '');
+      const fpsTxt = (Wd.fps || 60) + ' FPS' + tierTag;
+      const fpsY = touchLand ? 168 : H - 16;
+      ptext(fpsTxt, W - 14, fpsY, 1.05, Wd.fps < 45 ? '#facc15' : '#4ade80', 'right');
     }
 
+    // Contracts cleanly placed in Left Sub-HUD column so they NEVER collide with Center Boss or Objective Pill!
     if (Wd.state === 'playing' && Wd.contracts && Wd.contracts.length) {
       const textScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
       const lineH = Math.ceil(7 * 0.9 * textScale) + 6;
-      const contractY = mode.id === 'dojo' ? 196 : 112;
+      const contractX = 16;
+      const contractY = targetE ? (targetE.maxArmor > 0 ? 140 : 132) : 104;
       Wd.contracts.forEach((c, i) => {
         const col = c.failed ? '#f87171' : c.done ? '#4ade80' : '#fde047';
-        ptextFit((c.done ? 'OK ' : c.failed ? 'X ' : '') + c.name, 318, contractY + i * lineH, 200, 0.9, col);
+        ptextFit((c.done ? 'OK ' : c.failed ? 'X ' : '') + c.name, contractX, contractY + i * lineH, 210, 0.88, col);
       });
     }
     if (Wd.splitMsgT > 0 && Wd.splitMsg) {
@@ -2056,7 +2064,7 @@ window.ROOK = window.ROOK || {};
     if (Wd.soundCaptionT > 0 && Wd.soundCaption) {
       const tutorialUp = !hasMedalToast && Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing';
       const tipUp = !hasMedalToast && Wd.activeTip && Wd.activeTipT > 0 && Wd.state === 'playing';
-      const capY = tutorialUp || tipUp ? H - 78 : H - 28;
+      const capY = (hasMedalToast ? H - 108 : tutorialUp ? H - 104 : tipUp ? H - 88 : H - 48) - bottomSafe;
       rr(W / 2 - 150, capY - 6, 300, 22, 6);
       ctx.fillStyle = 'rgba(7,11,22,0.88)';
       ctx.fill();
@@ -3692,7 +3700,9 @@ window.ROOK = window.ROOK || {};
     const outProg = clamp((mt.life - mt.t) / 0.4, 0, 1);
     const alpha = Math.min(inProg, outProg);
     const useTop = Wd.state === 'storyDialogue' || Wd.state === 'chapterIntro';
-    const y = useTop ? R.lerp(-58, 8, inProg) : R.lerp(H + 10, H - 62, inProg);
+    const touchLand = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('touch') && typeof window !== 'undefined' && window.innerWidth > window.innerHeight);
+    const bottomSafe = touchLand ? 82 : 0;
+    const y = useTop ? R.lerp(-58, 8, inProg) : R.lerp(H + 10, H - 62 - bottomSafe, inProg);
 
     ctx.save();
     ctx.globalAlpha = alpha;

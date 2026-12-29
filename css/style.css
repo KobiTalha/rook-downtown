@@ -315,10 +315,10 @@ body.menu-screen .touch-right {
 }
 
 .tmini {
-  min-width: 44px;
-  min-height: 44px;
-  height: 44px;
-  padding: 0 10px;
+  min-width: 48px;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1.5px solid rgba(148, 163, 184, 0.55);
   background: rgba(8, 14, 28, 0.72);
@@ -604,17 +604,40 @@ body.menu-screen .touch-right {
   /* Stack utility pills vertically in the right margin so SCORE/HI HUD stays 100% clear */
   .touch-top-bar {
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
     top: max(6px, env(safe-area-inset-top));
     right: max(6px, env(safe-area-inset-right));
   }
 
   .tmini {
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
+    min-width: 48px;
+    min-height: 48px;
+    height: 48px;
     padding: 0 8px;
     font-size: 10px;
+  }
+
+  .touch-smart {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+
+  .tsmart {
+    min-width: 48px;
+    min-height: 48px;
+    height: 48px;
+    padding: 0 10px;
+    font-size: 10px;
+  }
+
+  .touch-left {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .touch-right {
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(6px, env(safe-area-inset-bottom));
   }
 
   .tpad {
@@ -628,33 +651,56 @@ body.menu-screen .touch-right {
   }
 
   .tcluster {
-    width: 196px;
-    height: 136px;
+    width: 204px;
+    height: 148px;
   }
 
   .tbtn-atk {
-    width: 66px;
-    height: 66px;
+    right: 0;
+    bottom: 8px;
+    width: 64px;
+    height: 64px;
+    font-size: 13px;
   }
 
   .tbtn-jump {
-    left: 48px;
-    width: 56px;
-    height: 56px;
+    left: 60px;
+    bottom: 2px;
+    width: 54px;
+    height: 54px;
+    font-size: 11px;
   }
 
-  .tbtn-spec,
   .tbtn-dash {
+    right: 6px;
+    top: 4px;
     width: 50px;
     height: 50px;
     font-size: 10px;
   }
 
-  .tbtn-blk,
+  .tbtn-spec {
+    left: 66px;
+    top: 8px;
+    width: 50px;
+    height: 50px;
+    font-size: 10px;
+  }
+
+  .tbtn-blk {
+    left: 2px;
+    top: 20px;
+    width: 48px;
+    height: 48px;
+    font-size: 10px;
+  }
+
   .tbtn-hvy {
-    width: 44px;
-    height: 44px;
-    font-size: 9px;
+    left: 2px;
+    bottom: 10px;
+    width: 48px;
+    height: 48px;
+    font-size: 10px;
   }
 }
 
@@ -702,11 +748,11 @@ body.menu-screen .touch-right {
     inset: auto;
     width: 100%;
     flex: 1 1 auto;
-    min-height: 210px;
+    min-height: 268px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 10px 10px max(14px, env(safe-area-inset-bottom));
+    padding: 10px 8px max(14px, env(safe-area-inset-bottom));
     background: linear-gradient(180deg, rgba(12, 19, 36, 0.94), rgba(6, 10, 20, 0.98));
     border: 1px solid rgba(94, 136, 178, 0.38);
     border-radius: 14px;
@@ -726,21 +772,22 @@ body.menu-screen .touch-right {
     top: auto;
     right: auto;
     flex-direction: row;
-    justify-content: flex-end;
-    width: 100%;
+    justify-content: center;
+    width: auto;
+    gap: 6px;
     z-index: 2;
   }
 
   body.touch .touch-left {
     position: absolute;
-    left: 12px;
-    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 10px;
+    bottom: max(22px, env(safe-area-inset-bottom));
     transform: none;
   }
 
   body.touch .touch-right {
     position: absolute;
-    right: 10px;
+    right: 8px;
     bottom: max(14px, env(safe-area-inset-bottom));
     transform: none;
   }
@@ -756,49 +803,56 @@ body.menu-screen .touch-right {
   }
 
   .tcluster {
-    width: 186px;
-    height: 138px;
+    width: 204px;
+    height: 148px;
   }
 
   .tbtn-atk {
+    right: 0;
+    bottom: 8px;
     width: 64px;
     height: 64px;
     font-size: 12px;
   }
 
   .tbtn-jump {
-    left: 48px;
+    left: 60px;
+    bottom: 2px;
     width: 54px;
     height: 54px;
     font-size: 11px;
   }
 
-  .tbtn-spec,
   .tbtn-dash {
+    right: 6px;
+    top: 4px;
+    width: 50px;
+    height: 50px;
+    font-size: 10px;
+  }
+
+  .tbtn-spec {
+    left: 66px;
+    top: 8px;
+    width: 50px;
+    height: 50px;
+    font-size: 10px;
+  }
+
+  .tbtn-blk {
+    left: 2px;
+    top: 20px;
     width: 48px;
     height: 48px;
     font-size: 10px;
   }
 
-  .tbtn-spec {
-    left: 52px;
-  }
-
-  .tbtn-blk,
   .tbtn-hvy {
-    width: 44px;
-    height: 44px;
-    font-size: 9px;
-  }
-
-  .tbtn-blk {
-    left: 0;
-    top: 18px;
-  }
-
-  .tbtn-hvy {
-    left: 0;
-    bottom: 8px;
+    left: 2px;
+    bottom: 10px;
+    width: 48px;
+    height: 48px;
+    font-size: 10px;
   }
 
   body.touch .rotate-banner {
@@ -807,8 +861,9 @@ body.menu-screen .touch-right {
   }
 
   body.touch .btn-landscape {
-    min-height: 32px;
-    padding: 4px 10px;
+    min-width: 88px;
+    min-height: 48px;
+    padding: 6px 12px;
     font-size: 10px;
   }
 
@@ -838,18 +893,12 @@ body.menu-screen .touch-right {
     transform: none;
   }
 
-  body.touch .touch-top-bar {
-    width: auto;
-    justify-content: center;
-    gap: 6px;
-  }
-
   body.touch .tsmart,
   body.touch .tmini {
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
-    padding: 0 8px;
+    min-width: 48px;
+    min-height: 48px;
+    height: 48px;
+    padding: 0 9px;
     font-size: 10px;
   }
 }
@@ -896,9 +945,9 @@ body.menu-screen .touch-smart {
 }
 
 .tsmart {
-  min-width: 46px;
-  min-height: 46px;
-  height: 46px;
+  min-width: 48px;
+  min-height: 48px;
+  height: 48px;
   padding: 0 11px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.52);
@@ -1020,5 +1069,11 @@ body.editing-touch .touch-smart {
 .te-actions button:last-child {
   background: #16a34a;
   border-color: #86efac;
+}
+
+body.touch .vol-pop-actions button,
+body.touch .te-actions button {
+  min-width: 48px;
+  min-height: 48px;
 }
 

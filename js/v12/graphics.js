@@ -47,14 +47,12 @@
       const hasMedal=!!(world.medalToasts&&world.medalToasts.length);
       const hasTut=!hasMedal&&!!(world.tutorial&&!world.tutorial.finished);
       const hasTip=!hasMedal&&!hasTut&&!!(world.activeTip&&world.activeTipT>0);
-      const hasCap=!!(world.soundCaptionT>0&&world.soundCaption);
       const touchLand=!!(document.body&&document.body.classList.contains('touch')&&window.innerWidth>window.innerHeight);
-      let baseY=H-18;
-      if(hasMedal) baseY=H-78;
-      else if(hasTut) baseY=H-74;
-      else if(hasTip) baseY=H-56;
-      if(touchLand) baseY=Math.min(baseY,H-78);
-      if(hasCap) baseY=Math.min(baseY,H-96);
+      const bottomSafe=touchLand?82:0;
+      let baseY=H-18-bottomSafe;
+      if(hasMedal) baseY=H-76-bottomSafe;
+      else if(hasTut) baseY=H-72-bottomSafe;
+      else if(hasTip) baseY=H-56-bottomSafe;
       const x=W/2-118,y=baseY;
       const ov=C.overdriveT>0;
       ctx.fillStyle='rgba(3,7,18,.84)';ctx.fillRect(x-10,y-15,256,23);
@@ -67,7 +65,7 @@
       ctx.font='bold 9px monospace';ctx.textAlign='left';ctx.fillStyle=ov?'#fde047':'#e2e8f0';
       const lbl=ov?'OVERDRIVE +20% SPD · GUARD BREAK'+(C.freeExReady?' · FREE EX [L]!':''):'MOMENTUM '+Math.round(m)+'%'+(C.freeExReady?' · FREE EX [L]!':'');
       ctx.fillText(lbl,x,y-4);
-      if(C.executionReady){ctx.textAlign='center';ctx.font='bold 12px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,104);}
+      if(C.executionReady){const hasObj=!!(world.v13Mission&&!world.v13Mission.done);ctx.textAlign='center';ctx.font='bold 12px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,hasObj?142:114);}
     }
     if(world.state==='victory'||world.state==='gameover'){
       const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
