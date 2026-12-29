@@ -2564,7 +2564,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' GAMEPLAY DEPTH)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
+    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' ARCADE FEEL & BALANCE)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -4072,7 +4072,7 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v' + R.VERSION + ' GAMEPLAY DEPTH · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
+      ptextFit('v' + R.VERSION + ' ARCADE FEEL & BALANCE · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
       ptextFit('STORY MODE · SANCTUARY & SAFEHOUSE · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.2, '#e2e8f0', 'center');
       ctx.restore();
     }

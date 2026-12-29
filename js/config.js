@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v15.0.0 GAMEPLAY DEPTH & PORTRAIT FIX EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v16.0.0 ARCADE FEEL & BALANCE EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '15.0.0';
+  R.VERSION = '16.0.0';
   R.W = 960;
   R.H = 540;
 

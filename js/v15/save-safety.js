@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
-   ROOK: DINO STREETS — v15.0.0 SAVE SAFETY & NON-BLOCKING RECOVERY
+   ROOK: DINO STREETS — v16.0.0 SAVE SAFETY, RECOVERY & EXPORT/IMPORT MODAL
    - Subtle non-blocking autosave indicator pill (never blocks input)
    - Corrupt-slot JSON detection on boot and slot switches
    - Non-blocking recovery banner restoring from rolling V13 snapshots
