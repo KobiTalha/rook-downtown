@@ -4498,78 +4498,234 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v' + R.VERSION + ' ARCADE FEEL & BALANCE · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
-      ptextFit('STORY MODE · SANCTUARY & SAFEHOUSE · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.2, '#e2e8f0', 'center');
+      ptextFit('v' + R.VERSION + ' HEROIC ANATOMY & NEW FRONTIERS · 8 CHAPTERS · 31 MISSIONS · 17 STAGES', 0, 2, 780, 1.46, '#38bdf8', 'center');
+      ptextFit('5 HEROES · 17 STAGES · STORY MODE · SANCTUARY · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.18, '#e2e8f0', 'center');
       ctx.restore();
     }
 
-    // #5 Start prompt NEVER fades out; 3-button Primary CTA Row: PLAY STORY MODE | ARCADE START | GARAGE SHOP!
-    const ctaSel = Wd.titleCtaSel != null ? Wd.titleCtaSel : 1;
-    const startAlpha = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
-    const ctas = [
-      { x: 27, w: 306, label: 'PLAY STORY MODE', fill: 'rgba(180,83,9,0.92)', col: '#fde047', border: '#fde047' },
-      { x: 347, w: 306, label: 'PRESS ENTER / ARCADE', fill: 'rgba(15,23,42,0.92)', col: '#38bdf8', border: '#38bdf8' },
-      { x: 667, w: 266, label: 'GARAGE SHOP', fill: 'rgba(20,83,45,0.94)', col: '#86efac', border: '#4ade80' }
+    // v17.0.0 #13 Decluttered Title Screen: 4 clean Arcade Hubs (PLAY | EXTRAS | CITY HUB | SETTINGS)!
+    const hubSel = Wd.titleCtaSel != null ? clamp(Wd.titleCtaSel, 0, 3) : 0;
+    const startAlpha = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
+    const slotNum = R.store ? R.store.getSlot() : 1;
+    const hubs = [
+      { x: 26, w: 216, label: 'PLAY', sub: 'STORY · ARCADE · 17 STAGES', fill: 'rgba(180,83,9,0.94)', col: '#fde047', border: '#fde047' },
+      { x: 256, w: 216, label: 'EXTRAS', sub: 'MODES · CODEX · SKILLS · SHOP', fill: 'rgba(15,23,42,0.94)', col: '#38bdf8', border: '#38bdf8' },
+      { x: 486, w: 216, label: 'CITY HUB', sub: 'SANCTUARY · SAFEHOUSE', fill: 'rgba(20,83,45,0.94)', col: '#4ade80', border: '#4ade80' },
+      { x: 716, w: 218, label: 'SETTINGS', sub: 'AUDIO · QUALITY · CONTROLS', fill: 'rgba(59,7,100,0.92)', col: '#f472b6', border: '#f472b6' }
     ];
-    ctas.forEach((b, idx) => {
-      const isSel = idx === ctaSel;
+    hubs.forEach((b, idx) => {
+      const isSel = idx === hubSel;
       ctx.save();
-      ctx.globalAlpha = isSel ? startAlpha : 0.94;
-      rr(b.x, 358, b.w, 38, 10);
+      ctx.globalAlpha = isSel ? startAlpha : 0.95;
+      rr(b.x, 376, b.w, 60, 12);
       ctx.fillStyle = b.fill;
       ctx.fill();
       ctx.strokeStyle = isSel ? '#fde047' : b.border;
-      ctx.lineWidth = isSel ? 3.2 : 2.1;
+      ctx.lineWidth = isSel ? 3.4 : 2.2;
       ctx.stroke();
       const txt = isSel ? '> ' + b.label + ' <' : b.label;
-      ptextFit(txt, b.x + b.w / 2, 369, b.w - 18, 1.78, isSel ? '#fde047' : b.col, 'center');
+      ptextFit(txt, b.x + b.w / 2, 388, b.w - 16, 2.05, isSel ? '#fde047' : b.col, 'center');
+      ptextFit(b.sub, b.x + b.w / 2, 416, b.w - 16, 0.88, '#e2e8f0', 'center', false);
       ctx.restore();
     });
 
-    // Two clean rows of 5 Title Utility Buttons (170px wide x 5 + gaps = 906px centered, zero overlap!)
-    const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
-    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
-    const slotNum = R.store ? R.store.getSlot() : 1;
-    const row1 = [
-      { x: 27, w: 170, label: 'ALL MODES', col: '#38bdf8' },
-      { x: 211, w: 170, label: 'CHALLENGES', col: '#facc15' },
-      { x: 395, w: 170, label: 'SKILLS ' + sp + 'SP', col: '#4ade80' },
-      { x: 579, w: 170, label: 'PROFILE', col: '#f97316' },
-      { x: 763, w: 170, label: 'CODEX/LORE', col: '#67e8f9' }
+    // Clean secondary quick-bar: Story Quick-Launch + Stage Select (17) + Resume Run (if saved)
+    const hasSuspend = !!(R.SuspendRun && R.SuspendRun.load());
+    const quickBtns = [
+      { x: 26, w: 292, label: 'STORY CAMPAIGN (8 CH · 31 MISSIONS)', col: '#facc15' },
+      { x: 332, w: 294, label: 'STAGE SELECT (ALL 17 STAGES)', col: '#7dd3fc' },
+      { x: 640, w: 294, label: hasSuspend ? 'RESUME SAVED RUN [F]' : 'GARAGE SHOP [W] · SLOT ' + slotNum, col: hasSuspend ? '#4ade80' : '#c084fc' }
     ];
-    const row2 = [
-      { x: 27, w: 170, label: 'RUN HISTORY', col: '#fb923c' },
-      { x: 211, w: 170, label: 'ENDINGS', col: '#e879f9' },
-      { x: 395, w: 170, label: 'ACH ' + achCount + '/' + achTotal, col: '#fde047' },
-      { x: 579, w: 170, label: 'SAVES [S' + slotNum + ']', col: '#c084fc' },
-      { x: 763, w: 170, label: 'SETTINGS', col: '#22d3ee' }
-    ];
-    row1.forEach((b) => {
-      rr(b.x, 408, b.w, 34, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    quickBtns.forEach((qb) => {
+      rr(qb.x, 448, qb.w, 34, 8);
+      ctx.fillStyle = 'rgba(15,23,42,0.9)';
       ctx.fill();
-      ctx.strokeStyle = b.col;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = qb.col;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-      ptextFit(b.label, b.x + b.w / 2, 419, b.w - 14, 1.22, b.col, 'center');
-    });
-    row2.forEach((b) => {
-      rr(b.x, 450, b.w, 34, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.92)';
-      ctx.fill();
-      ctx.strokeStyle = b.col;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ptextFit(b.label, b.x + b.w / 2, 461, b.w - 14, 1.2, b.col, 'center');
+      ptextFit(qb.label, qb.x + qb.w / 2, 459, qb.w - 16, 1.04, qb.col, 'center', false);
     });
 
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     const foot = champ
-      ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · L/R:CTA · W:SHOP · M:MOVES · P:PALETTE'
-      : ((R.SuspendRun && R.SuspendRun.load()) ? 'CONTINUE RUN [F] · ' : '') + 'W:SHOP · M:MOVES';
-    const footText = foot + ' · CUSTOM RUN [C]';
-    ptextFit(typeof footText === 'string' ? footText : foot + ' · CUSTOM RUN [C]', W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
+      ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · SLOT ' + slotNum + ' · L/R HUB · ENTER SELECT · M MOVES'
+      : 'SLOT ' + slotNum + ' · L/R HUB · ENTER SELECT · M MOVES · C CUSTOM RUN';
+    ptextFit(foot, W / 2, 498, W - 40, 1.08, '#f59e0b', 'center');
+  }
+
+  // v17.0.0 #13 Tabbed EXTRAS HUB modal (cleanly organizes all non-core menus off the Title screen!)
+  const EXTRAS_HUB_ITEMS = [
+    { id: 'modeGrid', label: 'ALL MODES', desc: '10 GAME MODES GRID', col: '#38bdf8' },
+    { id: 'stageSelect', label: 'STAGE SELECT', desc: 'ALL 17 STAGES CARDS', col: '#fde047' },
+    { id: 'challenges', label: 'CHALLENGES', desc: 'DAILY / WEEKLY / FRIEND', col: '#facc15' },
+    { id: 'skills', label: 'SKILL TREE', desc: 'PERMANENT HERO SP', col: '#4ade80' },
+    { id: 'codex', label: 'CODEX & LORE', desc: 'DINOS · BOSSES · CARDS', col: '#67e8f9' },
+    { id: 'profile', label: 'PROFILE CARD', desc: 'TITLES · BADGES · PNG', col: '#f97316' },
+    { id: 'runHistory', label: 'RUN HISTORY', desc: 'LAST 10 RUNS LOG', col: '#fb923c' },
+    { id: 'endings', label: 'ENDINGS GALLERY', desc: 'REPLAY 5 HERO EPILOGUES', col: '#e879f9' },
+    { id: 'medals', label: 'ACHIEVEMENTS', desc: 'MEDALS & MILESTONES', col: '#facc15' },
+    { id: 'saveSlots', label: 'SAVE SLOTS', desc: '3 SLOTS + EXPORT CODE', col: '#c084fc' },
+    { id: 'shop', label: 'GARAGE SHOP', desc: 'GEAR & ELEMENT CORES', col: '#86efac' },
+    { id: 'customRun', label: 'CUSTOM RUN', desc: 'PICK STAGES & MUTATORS', col: '#f472b6' }
+  ];
+
+  function drawExtrasHub() {
+    const Wd = R.World;
+    rect(0, 0, W, H, '#070b18');
+    rr(24, 16, W - 48, 52, 12);
+    ctx.fillStyle = 'rgba(15,23,42,0.95)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ptextFit('EXTRAS HUB · MODES, PROGRESSION & ARCHIVES', W / 2, 26, W - 96, 1.85, '#fde047', 'center');
+    ptextFit('CLICK ANY CARD OR USE ARROWS + ENTER · ESC TO RETURN', W / 2, 50, W - 96, 0.96, '#94a3b8', 'center');
+
+    const sel = clamp(Wd.extrasSel || 0, 0, EXTRAS_HUB_ITEMS.length - 1);
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+    const slotNum = R.store ? R.store.getSlot() : 1;
+
+    EXTRAS_HUB_ITEMS.forEach((it, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const x = 28 + col * 230;
+      const y = 84 + row * 128;
+      const isSel = i === sel;
+      rr(x, y, 218, 114, 12);
+      ctx.fillStyle = isSel ? 'rgba(30,58,138,0.95)' : 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#fde047' : it.col;
+      ctx.lineWidth = isSel ? 3.2 : 2;
+      ctx.stroke();
+
+      let badge = '';
+      if (it.id === 'skills') badge = sp + ' SP READY';
+      else if (it.id === 'medals') badge = achCount + '/' + achTotal + ' UNLOCKED';
+      else if (it.id === 'saveSlots') badge = 'ACTIVE: SLOT ' + slotNum;
+      else if (it.id === 'stageSelect') badge = R.STAGES.length + ' STAGES';
+
+      ptextFit(it.label, x + 109, y + 24, 198, 1.55, isSel ? '#fde047' : it.col, 'center');
+      ptextFit(it.desc, x + 109, y + 58, 198, 0.96, '#e2e8f0', 'center', false);
+      if (badge) {
+        rr(x + 28, y + 82, 162, 22, 6);
+        ctx.fillStyle = 'rgba(2,6,23,0.85)';
+        ctx.fill();
+        ptextFit(badge, x + 109, y + 88, 152, 0.9, '#fde047', 'center', false);
+      }
+    });
+
+    rr(W / 2 - 140, 484, 280, 38, 10);
+    ctx.fillStyle = 'rgba(153,27,27,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('BACK TO TITLE [ESC]', W / 2, 496, 260, 1.32, '#ffffff', 'center', false);
+  }
+
+  // v17.0.0 #15 Numbered 17-Stage Select Preview Cards (biome swatch, boss badge, grade, time, R-O-O-K, secret!)
+  const BIOME_SWATCH = {
+    downtown: '#3b82f6',
+    highway: '#f97316',
+    train: '#64748b',
+    jungle: '#22c55e',
+    volcano: '#ef4444',
+    zoo: '#a855f7',
+    dockyards: '#0284c7',
+    quarry: '#d97706',
+    substation: '#06b6d4',
+    museum: '#eab308',
+    sewer: '#16a34a',
+    sky: '#38bdf8',
+    orbital: '#6366f1'
+  };
+
+  function getStageBossBadge(st) {
+    if (!st) return 'STAGE';
+    if (st.mode === 'bonusCar') return 'BONUS: CAR SMASH';
+    if (st.mode === 'bonusTarget') return 'BONUS: DRONES';
+    if (st.mode === 'bonusRescue') return 'BONUS: RESCUE';
+    if (st.mode === 'cadillac') return 'CADILLAC RUN';
+    if (st.mode === 'raptorChase') return 'RAPTOR CHASE';
+    const zones = st.zones || [];
+    for (let i = zones.length - 1; i >= 0; i--) {
+      if (zones[i].boss && zones[i].spawns && zones[i].spawns[0]) {
+        const bt = zones[i].spawns[0].type;
+        const def = R.ENEMY_TYPES && R.ENEMY_TYPES[bt];
+        return 'BOSS: ' + (def ? def.name : bt.replace('boss_', '').toUpperCase());
+      }
+    }
+    return 'ARCADE STAGE';
+  }
+
+  function drawStageSelect() {
+    const Wd = R.World;
+    rect(0, 0, W, H, '#060c1a');
+    rr(20, 10, W - 40, 48, 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.95)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ptextFit('STAGE SELECT · ALL ' + R.STAGES.length + ' STAGES', W / 2, 18, W - 100, 1.85, '#fde047', 'center');
+    ptextFit('CLICK ANY STAGE CARD OR USE ARROWS + ENTER TO LAUNCH · ESC BACK', W / 2, 41, W - 100, 0.94, '#94a3b8', 'center');
+
+    const sel = clamp(Wd.stageIdx || 0, 0, R.STAGES.length - 1);
+    const cols = 6;
+    const cw = 148;
+    const ch = 128;
+    const gapX = 8;
+    const gapY = 8;
+    const startX = 16;
+    const startY = 66;
+    const s6Unlocked = R.Progress ? R.Progress.isStage6Unlocked() : true;
+
+    R.STAGES.forEach((st, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * (cw + gapX);
+      const y = startY + row * (ch + gapY);
+      const isSel = i === sel;
+      const locked = !!(st.postgame && !s6Unlocked);
+      const swatch = BIOME_SWATCH[st.theme] || '#38bdf8';
+      const rec = R.StageRecords ? R.StageRecords.get(i) : { bestGrade: '-', bestTime: null, rookFound: 0, secretFound: false };
+
+      rr(x, y, cw, ch, 10);
+      ctx.fillStyle = locked ? 'rgba(15,23,42,0.68)' : isSel ? 'rgba(30,58,138,0.96)' : 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#fde047' : locked ? '#475569' : swatch;
+      ctx.lineWidth = isSel ? 3 : 1.8;
+      ctx.stroke();
+
+      // Top biome header band
+      rr(x + 4, y + 4, cw - 8, 22, 6);
+      ctx.fillStyle = locked ? '#334155' : swatch;
+      ctx.fill();
+      ptextFit(st.code, x + cw / 2, y + 10, cw - 14, 1.0, '#090d16', 'center', false);
+
+      // Stage title + Boss badge
+      ptextFit(st.title, x + cw / 2, y + 34, cw - 12, 1.02, locked ? '#64748b' : '#ffffff', 'center');
+      ptextFit(locked ? 'CLEAR GAME TO UNLOCK' : getStageBossBadge(st), x + cw / 2, y + 56, cw - 12, 0.82, locked ? '#f87171' : '#7dd3fc', 'center', false);
+
+      // Records row: Grade, Best Time, R-O-O-K, Secret
+      const tStr = rec.bestTime ? rec.bestTime.toFixed(0) + 'S' : '--';
+      ptextFit('GRD ' + (rec.bestGrade || '-') + ' · ' + tStr, x + cw / 2, y + 80, cw - 12, 0.88, '#fde047', 'center', false);
+      ptextFit('ROOK ' + (rec.rookFound || 0) + '/4' + (rec.secretFound ? ' · ★' : ''), x + cw / 2, y + 102, cw - 12, 0.84, rec.secretFound ? '#4ade80' : '#94a3b8', 'center', false);
+    });
+
+    // Bottom slot #18 in 6x3 grid = BACK button!
+    const bx = startX + 5 * (cw + gapX);
+    const by = startY + 2 * (ch + gapY);
+    rr(bx, by, cw, ch, 10);
+    ctx.fillStyle = 'rgba(153,27,27,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('BACK', bx + cw / 2, by + 44, cw - 16, 1.65, '#ffffff', 'center');
+    ptextFit('[ESC]', bx + cw / 2, by + 74, cw - 16, 1.1, '#fca5a5', 'center', false);
   }
 
   // 5-Hero Character Select + #8 AI Striker + #21 Hyper Turbo 1.5x + #2 Zero-Truncation Labels!
@@ -4754,19 +4910,23 @@ window.ROOK = window.ROOK || {};
       });
     } else {
       const rec = R.StageRecords ? R.StageRecords.get(Wd.stageIdx) : { bestGrade: '-', bestTime: null, rookFound: 0, secretFound: false };
+      const swatch = BIOME_SWATCH[st.theme] || '#38bdf8';
       rr(28, 434, 904, 42, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.9)';
+      ctx.fillStyle = 'rgba(15,23,42,0.92)';
       ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = swatch;
+      ctx.lineWidth = 2;
       ctx.stroke();
+      rr(36, 442, 16, 26, 4);
+      ctx.fillStyle = swatch;
+      ctx.fill();
       const tStr = rec.bestTime ? rec.bestTime.toFixed(1) + 'S' : '--';
       ptextFit(
-        'STAGE RECORD [' + st.code + ']: GRADE ' + (rec.bestGrade || '-') + '  ·  BEST TIME ' + tStr + '  ·  R-O-O-K ' + (rec.rookFound || 0) + '/4  ·  SECRET ' + (rec.secretFound ? 'FOUND' : '---'),
-        W / 2,
+        st.code + ' · ' + getStageBossBadge(st) + '  |  GRD ' + (rec.bestGrade || '-') + '  ·  BEST ' + tStr + '  ·  ROOK ' + (rec.rookFound || 0) + '/4  ·  ' + (rec.secretFound ? 'SECRET ★' : 'SECRET ---') + '  [CLICK: ALL ' + R.STAGES.length + ' STAGES]',
+        494,
         449,
-        876,
-        1.12,
+        844,
+        1.08,
         '#7dd3fc',
         'center'
       );
@@ -5534,6 +5694,10 @@ window.ROOK = window.ROOK || {};
 
     if (Wd.state === 'title') {
       drawTitle();
+    } else if (Wd.state === 'extrasHub') {
+      drawExtrasHub();
+    } else if (Wd.state === 'stageSelect') {
+      drawStageSelect();
     } else if (Wd.state === 'select') {
       drawCharSelect();
     } else if (Wd.state === 'modeGrid') {
