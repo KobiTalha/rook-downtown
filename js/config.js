@@ -478,6 +478,15 @@ window.ROOK = window.ROOK || {};
     return d;
   };
 
+  // v16.0.0 Telegraphed Elite Enemy Variants (distinct icon + outline pattern, never color-only!)
+  R.ELITE_MODIFIERS = {
+    armored: { id: 'armored', name: 'ARMORED', badge: 'SHLD', icon: 'hex', color: '#93c5fd', stroke: '#e0f2fe', hpMult: 1.45, armorAdd: 80, speedMult: 0.94, goldMult: 2.6, drop: { kind: 'weapon', id: 'katana' }, counter: 'HEAVY / EX SHATTERS ARMOR' },
+    swift: { id: 'swift', name: 'SWIFT', badge: 'FAST', icon: 'chevron', color: '#fde047', stroke: '#fef9c3', hpMult: 1.25, armorAdd: 35, speedMult: 1.26, goldMult: 2.5, drop: { kind: 'item', id: 'goldbar' }, counter: 'PARRY / SWEEP EXTENDS STUN' },
+    vampiric: { id: 'vampiric', name: 'VAMPIRIC', badge: 'LEECH', icon: 'diamond', color: '#f472b6', stroke: '#fbcfe8', hpMult: 1.35, armorAdd: 45, speedMult: 1.05, goldMult: 2.8, drop: { kind: 'item', id: 'steak' }, counter: 'BLOCK DENIES HEAL' },
+    explosive: { id: 'explosive', name: 'EXPLOSIVE', badge: 'BOMB', icon: 'tri', color: '#fb923c', stroke: '#ffedd5', hpMult: 1.32, armorAdd: 40, speedMult: 1.04, goldMult: 2.8, drop: { kind: 'item', id: 'goldbar' }, counter: 'CLEAR BLAST RING ON KO' }
+  };
+  R.ELITE_MOD_KEYS = Object.keys(R.ELITE_MODIFIERS);
+
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
     { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },

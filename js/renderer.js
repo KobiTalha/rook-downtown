@@ -5740,6 +5740,92 @@ window.ROOK = window.ROOK || {};
               if (R.Sprites && R.Sprites.drawV8EnemyOverlay) {
                 R.Sprites.drawV8EnemyOverlay(ctx, e, Wd.time, ptext);
               }
+              // v16.0.0 Elite Variant Non-Color-Only Visual Tells (Distinct Geometric Outline + Badge Icon!)
+              if (e.eliteMod && e.state !== 'dead' && R.ELITE_MODIFIERS && R.ELITE_MODIFIERS[e.eliteMod]) {
+                const em = R.ELITE_MODIFIERS[e.eliteMod];
+                const redFlash = !!(R.Settings && R.Settings.data && R.Settings.data.reducedFlash);
+                const pulse = redFlash ? 0.85 : 0.72 + 0.28 * Math.sin(Wd.time * 6);
+                const ex = e.x;
+                const ez = e.z + 2;
+                const topY = e.z - e.y - 118 * (e.def.scale || 1);
+                ctx.save();
+                ctx.strokeStyle = em.color;
+                ctx.lineWidth = 2.2;
+                if (em.icon === 'hex') {
+                  // Armored: solid double hexagonal ground ring
+                  ctx.beginPath();
+                  for (let k = 0; k < 6; k++) {
+                    const a = (k * Math.PI) / 3;
+                    const px = ex + Math.cos(a) * 32;
+                    const py = ez + Math.sin(a) * 11;
+                    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                  }
+                  ctx.closePath();
+                  ctx.stroke();
+                } else if (em.icon === 'chevron') {
+                  // Swift: dashed speed ring
+                  ctx.setLineDash([7, 5]);
+                  ctx.beginPath();
+                  ctx.ellipse(ex, ez, 32, 11, 0, 0, TAU);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                } else if (em.icon === 'diamond') {
+                  // Vampiric: concentric dotted rings
+                  ctx.setLineDash([3, 4]);
+                  ctx.beginPath();
+                  ctx.ellipse(ex, ez, 34, 12, 0, 0, TAU);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                  ctx.beginPath();
+                  ctx.ellipse(ex, ez, 23, 8, 0, 0, TAU);
+                  ctx.stroke();
+                } else {
+                  // Explosive: pulsing dashed warning ellipse
+                  ctx.globalAlpha = pulse;
+                  ctx.setLineDash([8, 4]);
+                  ctx.beginPath();
+                  ctx.ellipse(ex, ez, 35, 13, 0, 0, TAU);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                }
+                // Floating geometric emblem + text badge above enemy (readable even in grayscale!)
+                ctx.globalAlpha = 0.94;
+                rr(ex - 36, topY - 12, 72, 16, 4);
+                ctx.fillStyle = 'rgba(7,11,22,0.92)';
+                ctx.fill();
+                ctx.strokeStyle = em.stroke;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                // Draw distinct geometric shape icon on left of badge
+                const ix = ex - 26;
+                const iy = topY - 4;
+                ctx.fillStyle = em.color;
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                if (em.icon === 'hex') {
+                  for (let k = 0; k < 6; k++) {
+                    const a = (k * Math.PI) / 3 - Math.PI / 6;
+                    const px = ix + Math.cos(a) * 5;
+                    const py = iy + Math.sin(a) * 5;
+                    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                  }
+                  ctx.closePath(); ctx.fill(); ctx.stroke();
+                } else if (em.icon === 'chevron') {
+                  ctx.strokeStyle = em.color; ctx.lineWidth = 2;
+                  ctx.moveTo(ix - 4, iy - 4); ctx.lineTo(ix, iy); ctx.lineTo(ix - 4, iy + 4);
+                  ctx.moveTo(ix + 1, iy - 4); ctx.lineTo(ix + 5, iy); ctx.lineTo(ix + 1, iy + 4);
+                  ctx.stroke();
+                } else if (em.icon === 'diamond') {
+                  ctx.moveTo(ix, iy - 5); ctx.lineTo(ix + 5, iy); ctx.lineTo(ix, iy + 5); ctx.lineTo(ix - 5, iy);
+                  ctx.closePath(); ctx.fill(); ctx.stroke();
+                } else {
+                  ctx.moveTo(ix, iy - 5); ctx.lineTo(ix + 5, iy + 4); ctx.lineTo(ix - 5, iy + 4);
+                  ctx.closePath(); ctx.fill(); ctx.stroke();
+                }
+                ptextFit(em.badge, ex + 8, topY - 9, 46, 0.85, em.stroke, 'center', false);
+                ctx.restore();
+              }
               // #8 Non-boss Visible Armor / Stagger Meter above armored enemies!
               if (!e.def.boss && e.maxArmor > 0 && e.state !== 'dead' && R.Sprites && R.Sprites.drawArmorBar) {
                 ctx.save();

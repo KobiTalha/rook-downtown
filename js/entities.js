@@ -888,23 +888,37 @@ window.ROOK = window.ROOK || {};
     const diff = getDiff();
     if (R.Codex && typeId !== 'dummy') R.Codex.markSeen(typeId);
 
-    // #12 Rare Golden / Silver Elite variants (higher chance in NG+ & Night Remix!)
+    // #12 & v16.0.0 Telegraphed Elite Enemy Variants (Armored, Swift, Vampiric, Explosive)
+    // Spawns from mid-game (stage >= 2 or wave >= 2 or Endless/Tower/NG+) with active cap <= 2 for 60 FPS clarity!
     let elite = forceElite || null;
+    let eliteMod = (elite && R.ELITE_MODIFIERS && R.ELITE_MODIFIERS[elite]) ? elite : null;
     if (!elite && !def.boss && !def.dummy && getMode().id !== 'dojo') {
-      const roll = Math.random();
-      const nightBoost = Wd.stageRemixIdx === 1 ? 0.08 : 0;
-      const goldChance = (Wd.ngPlus ? 0.14 : 0.05) + nightBoost * 0.4;
-      const silverChance = (Wd.ngPlus ? 0.24 : 0.09) + nightBoost * 0.6;
-      if (roll < goldChance) elite = 'gold';
-      else if (roll < goldChance + silverChance) elite = 'silver';
+      let activeElites = 0;
+      for (let i = 0; i < Wd.enemies.length; i++) {
+        const oe = Wd.enemies[i];
+        if (oe && oe.state !== 'dead' && oe.hp > 0 && oe.elite) activeElites++;
+      }
+      const modeId = getMode().id;
+      const midGameReady = (Wd.stageIdx >= 1) || (Wd.zonesCleared >= 1) || modeId === 'endless' || modeId === 'tower' || Wd.ngPlus;
+      if (activeElites < 2 && midGameReady) {
+        const roll = Math.random();
+        const nightBoost = Wd.stageRemixIdx === 1 ? 0.06 : 0;
+        const diffBoost = diff.id === 'hard' ? 0.06 : diff.id === 'arcade' ? 0.03 : 0;
+        const eliteChance = (Wd.ngPlus ? 0.24 : 0.14) + nightBoost + diffBoost;
+        if (roll < eliteChance && R.ELITE_MOD_KEYS && R.ELITE_MOD_KEYS.length) {
+          eliteMod = R.ELITE_MOD_KEYS[irand(0, R.ELITE_MOD_KEYS.length - 1)];
+          elite = eliteMod;
+        }
+      }
     }
+    const modDef = eliteMod && R.ELITE_MODIFIERS ? R.ELITE_MODIFIERS[eliteMod] : null;
 
     const isRush = getMode().id === 'bossrush' || getMode().id === 'bossrushex';
     const bm = isRush && Wd.bossMods ? Wd.bossMods : {};
     const ngHp = Wd.ngPlus ? 1.28 : 1.0;
-    const eliteHp = elite === 'gold' ? 1.65 : elite === 'silver' ? 1.38 : 1.0;
+    const eliteHp = modDef ? modDef.hpMult : elite === 'gold' ? 1.65 : elite === 'silver' ? 1.38 : 1.0;
     const scaledHp = Math.max(20, Math.round(def.hp * diff.enemyHp * (hpScale || 1) * ngHp * eliteHp));
-    const baseArmor = def.armorMax || (elite ? 55 : 0);
+    const baseArmor = (def.armorMax || 0) + (modDef ? modDef.armorAdd : elite ? 55 : 0);
     const armorMax = def.boss && bm.armor ? Math.round(baseArmor * 1.6) : baseArmor;
     const isFlyer = !!(def.flyer || def.flying);
     const hasPart = !!(def.partName && (def.boss || def.turretBoss));
@@ -927,6 +941,7 @@ window.ROOK = window.ROOK || {};
       type: typeId,
       def,
       elite,
+      eliteMod,
       rivalHero: def.rival && Wd.player ? Wd.player.hero : null,
       x,
       z: clamp(z, Z_MIN + 8, Z_MAX - 8),
@@ -939,7 +954,7 @@ window.ROOK = window.ROOK || {};
       maxHp: scaledHp,
       armor: armorMax,
       maxArmor: armorMax,
-      speedMod: def.boss && bm.speed ? 1.3 : 1.0,
+      speedMod: (def.boss && bm.speed ? 1.3 : 1.0) * (modDef ? modDef.speedMult : 1.0),
       staggerBrokenT: 0,
       parryOpenT: 0,
       postAttackT: 0,
@@ -2460,6 +2475,17 @@ window.ROOK = window.ROOK || {};
       dmg = Math.max(1, Math.round(dmg * guardMult));
       popup(e.x, e.z - 108, e.def.counterfighter ? 'COUNTER GUARD!' : 'DUMMY BLOCK!', '#38bdf8', 1.2);
     }
+    // v16.0.0 Elite Variant Fair Counters: Armored (Heavy/EX shatters) & Swift (Sweep extends stun)
+    if (e.eliteMod === 'armored' && !o.fromEnemy) {
+      if (e.armor > 0 && !o.heavy && !o.forceCrit && o.styleTag !== 'throw' && o.styleTag !== 'super') {
+        dmg = Math.max(2, Math.round(dmg * 0.72));
+      } else if (o.heavy || o.styleTag === 'throw' || o.styleTag === 'super') {
+        o.armorDmg = (o.armorDmg || 24) + 45;
+      }
+    } else if (e.eliteMod === 'swift' && !o.fromEnemy && (o.sweep || o.parryCounter)) {
+      e.stunT = Math.max(e.stunT || 0, 1.8);
+      popup(e.x, e.z - 114, 'SWIFT TRIPPED!', '#fde047', 1.85, 'status', 3);
+    }
 
     // #27 Disguised Mimic wakes up immediately on hit!
     if (e.mimicHidden) {
@@ -2707,7 +2733,8 @@ window.ROOK = window.ROOK || {};
         popup(e.x, e.z - 144, 'MYTHIC WEAPON DROPPED!!', '#fde047', 2.4, 'ko', 4);
       }
 
-      const eliteMult = e.elite === 'gold' ? 4.0 : e.elite === 'silver' ? 2.5 : 1.0;
+      const eliteModDef = e.eliteMod && R.ELITE_MODIFIERS ? R.ELITE_MODIFIERS[e.eliteMod] : null;
+      const eliteMult = eliteModDef ? eliteModDef.goldMult : e.elite === 'gold' ? 4.0 : e.elite === 'silver' ? 2.5 : 1.0;
       const pts = Math.round(e.def.score * eliteMult);
       const gold = Math.round((e.def.gold || 25) * eliteMult);
       addScore(pts);
@@ -2715,8 +2742,16 @@ window.ROOK = window.ROOK || {};
       spawnDecal(e.x, e.z, 'scorch', e.def.boss ? 54 : 26);
       if (e.elite) {
         unlockMedal('elite_hunter');
-        popup(e.x, e.z - e.y - 115, e.elite.toUpperCase() + ' ELITE KO!', e.elite === 'gold' ? '#fde047' : '#e2e8f0', 2.2, 'ko', 4);
-        if (e.elite === 'gold') spawnPickup(e.x, e.z, { kind: 'item', id: 'lore' });
+        const eCol = eliteModDef ? eliteModDef.color : e.elite === 'gold' ? '#fde047' : '#e2e8f0';
+        const eTitle = eliteModDef ? eliteModDef.name + ' ELITE KO!' : e.elite.toUpperCase() + ' ELITE KO!';
+        popup(e.x, e.z - e.y - 115, eTitle, eCol, 2.2, 'ko', 4);
+        if (eliteModDef && eliteModDef.drop) spawnPickup(e.x, e.z, eliteModDef.drop);
+        else if (e.elite === 'gold') spawnPickup(e.x, e.z, { kind: 'item', id: 'lore' });
+        // Explosive Elite: spawns fair 0.95s telegraphed blast ring that hurts careless players AND nearby foes!
+        if (e.eliteMod === 'explosive') {
+          Wd.reticles.push({ x: e.x, z: e.z, t: 0, life: 0.95, dmg: 22, elem: 'burn' });
+          popup(e.x, e.z - 135, 'VOLATILE BLAST!!', '#fb923c', 2.0, 'status', 3);
+        }
       } else {
         popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS K.O.!!' : 'KO! +' + pts, '#fde047', e.def.boss ? 2.3 : 1.9, 'ko', 4);
       }
@@ -2731,7 +2766,7 @@ window.ROOK = window.ROOK || {};
         if (R.Audio.crowdCheer) R.Audio.crowdCheer(1.8);
         unlockMedal('bosskill');
         if (e.type === 'boss_rival') unlockMedal('rival_slayer');
-        if (getDiff().id === 'maniac') unlockMedal('maniac');
+        if (getDiff().id === 'maniac' || getDiff().id === 'hard') unlockMedal('maniac');
         spawnCrack(e.x, e.z, 48);
         if (Wd.replayBuf.length >= 10 && getMode().id !== 'dojo') {
           Wd.replayPlay = {
@@ -2825,11 +2860,15 @@ window.ROOK = window.ROOK || {};
         addStyle(38, 'parry');
         addScore(450);
         if (attacker && attacker.state !== 'dead') {
-          attacker.parryOpenT = 2.2;
+          attacker.parryOpenT = attacker.eliteMod === 'swift' ? 2.8 : 2.2;
           attacker.state = 'hurt';
-          attacker.stateT = 0.9;
+          attacker.stateT = attacker.eliteMod === 'swift' ? 1.6 : 0.9;
           attacker.vx = -Math.sign(attacker.x - p.x || 1) * -140;
           if (attacker.armor > 0) attacker.armor = Math.max(0, attacker.armor - 45);
+          if (attacker.eliteMod === 'vampiric') {
+            attacker.armor = Math.max(0, (attacker.armor || 0) - 30);
+            popup(attacker.x, attacker.z - 118, 'LEECH DENIED!', '#38bdf8', 1.8, 'status', 3);
+          }
         }
         burst(p.x + p.facing * 18, p.z - 54, 24, ['#38bdf8', '#fde047', '#ffffff'], 300, 0.35, 5, 80);
         popup(p.x, p.z - 126, 'TIMED PARRY!!', '#fde047', 2.75);
@@ -2935,6 +2974,11 @@ window.ROOK = window.ROOK || {};
     const finalDmg = typeof v13Left === 'number' ? v13Left : scaledDmg;
     if (finalDmg <= 0) { p.flash = 0.12; p.invuln = Math.max(p.invuln, 0.35); return; }
     p.hp -= finalDmg;
+    if (attacker && attacker.eliteMod === 'vampiric' && attacker.state !== 'dead' && attacker.hp > 0) {
+      const leech = Math.max(6, Math.round(attacker.maxHp * 0.12));
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + leech);
+      popup(attacker.x, attacker.z - 114, 'LEECH +' + leech, '#f472b6', 1.6, 'status', 2);
+    }
     if (R.StageContracts) R.StageContracts.noteDamage();
     p.flash = 0.25;
     Wd.stageHits++;
