@@ -4637,7 +4637,8 @@ window.ROOK = window.ROOK || {};
     }
 
     // v15.0 Mount Stamina drain, low-stamina warning & safe auto-dismount with 0.75s i-frames!
-    if (p.mountedRaptor && st.mode !== 'raptorChase') {
+    const curMountStage = R.STAGES && R.STAGES[Wd.stageIdx];
+    if (p.mountedRaptor && (!curMountStage || curMountStage.mode !== 'raptorChase')) {
       const m = p.mountedRaptor;
       if (m.maxStamina == null) m.maxStamina = 100;
       if (m.stamina == null) m.stamina = m.maxStamina;

@@ -2058,10 +2058,11 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    // Bottom Strip: Tutorial OR #29 First-Encounter 1-Line Tactical Tip (lifted cleanly above mobile landscape smart deck!)
+    // Bottom Strip: Tutorial OR #29 First-Encounter 1-Line Tactical Tip (lifted & narrowed on mobile landscape for zero overlap!)
     const hasMedalToast = Wd.medalToasts && Wd.medalToasts.length > 0;
     const tutY = H - 54 - bottomSafe;
     const tipY = H - 38 - bottomSafe;
+    const stripW = touchLand ? 420 : 560;
     if (!hasMedalToast && Wd.tutorial && !Wd.tutorial.finished && Wd.state === 'playing') {
       const steps = [
         'STEP 1/5: MOVE WITH WASD / ARROWS OR THUMBSTICK',
@@ -2070,23 +2071,23 @@ window.ROOK = window.ROOK || {};
         'STEP 4/5: PRESS [L] OR [SPEC] FOR SPECIAL MOVE',
         'STEP 5/5: WALK INTO MOUNT RING & PRESS [E] TO RIDE'
       ];
-      rr(W / 2 - 270, tutY, 540, 46, 9);
+      rr(W / 2 - stripW / 2, tutY, stripW, 46, 9);
       ctx.fillStyle = 'rgba(7,11,22,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#4ade80';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, tutY + 6, 518, 1.02, '#fde047', 'center');
-      ptextFit('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, tutY + 28, 518, 0.85, '#94a3b8', 'center');
+      ptextFit(steps[Wd.tutorial.step] || steps[0], W / 2, tutY + 6, stripW - 22, 1.02, '#fde047', 'center');
+      ptextFit('TUTORIAL · [BACKSPACE] TO SKIP', W / 2, tutY + 28, stripW - 22, 0.85, '#94a3b8', 'center');
     } else if (!hasMedalToast && Wd.activeTip && Wd.activeTipT > 0 && Wd.state === 'playing') {
       // #29 First-Encounter 1-Line Tactical Tip
-      rr(W / 2 - 280, tipY, 560, 28, 8);
+      rr(W / 2 - stripW / 2, tipY, stripW, 28, 8);
       ctx.fillStyle = 'rgba(7,11,22,0.92)';
       ctx.fill();
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 1.8;
       ctx.stroke();
-      ptextFit(Wd.activeTip, W / 2, tipY + 9, 538, 1.02, '#7dd3fc', 'center');
+      ptextFit(Wd.activeTip, W / 2, tipY + 9, stripW - 22, 1.02, '#7dd3fc', 'center');
     }
 
     // #50 & #6 FPS Counter + Auto Performance Indicator (clear of touch cluster in mobile landscape!)
