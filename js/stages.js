@@ -468,8 +468,246 @@ window.ROOK = window.ROOK || {};
       ]
     },
     {
-      // #31 Stage 10: Dino Museum Night Heist (Alarm Waves + Sniper + Blink Ninja + Turret Mini-Boss!)
+      // v17.0.0 #5 Stage 7: Rust Dockyards (Container Harbor, Cargo Crane Drops & Capt. Ironjaw!)
       id: 7,
+      code: 'STAGE 7',
+      title: 'RUST DOCKYARDS',
+      subtitle: 'HARBOR PIER · CARGO CRANE DROPS & SMUGGLER BARGE',
+      theme: 'dockyards',
+      mode: 'brawler',
+      music: 'harbor',
+      weather: 'fog',
+      harborBarge: true,
+      length: 3650,
+      civilians: [
+        { x: 760, z: 392 },
+        { x: 2140, z: 452 }
+      ],
+      switches: [
+        { type: 'crane', x: 1120, z: 348, label: 'CARGO CRANE' },
+        { type: 'crane', x: 2420, z: 348, label: 'BARGE HOIST' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 540, z: 370 },
+        { letter: 'O', x: 1420, z: 465 },
+        { letter: 'O', x: 2280, z: 368 },
+        { letter: 'K', x: 3060, z: 448 }
+      ],
+      mounts: [
+        { kind: 'raptor', x: 1620, z: 432 }
+      ],
+      props: [
+        { type: 'crate', x: 460, z: 382, drop: { kind: 'weapon', id: 'pipe' } },
+        { type: 'flameBarrel', x: 960, z: 445, drop: { kind: 'item', id: 'gold' } },
+        { type: 'chainCrate', x: 1320, z: 372, drop: { kind: 'item', id: 'meat' } },
+        { type: 'envSign', x: 1740, z: 348, drop: { kind: 'weapon', id: 'env_pipe' } },
+        { type: 'crate', x: 2120, z: 380, drop: { kind: 'weapon', id: 'shotgun' } },
+        { type: 'flameBarrel', x: 2580, z: 440, drop: { kind: 'item', id: 'roast' } },
+        { type: 'crate', x: 3040, z: 378, drop: { kind: 'item', id: 'meat' } }
+      ],
+      zones: [
+        {
+          triggerX: 460,
+          lockX: 240,
+          spawns: [
+            { type: 'punk', side: 'right', z: 385, delay: 0.1 },
+            { type: 'brawler', side: 'right', z: 445, delay: 0.5 },
+            { type: 'knifer', side: 'left', z: 410, delay: 1.0 },
+            { type: 'raptor', side: 'right', z: 375, delay: 1.6 }
+          ]
+        },
+        {
+          triggerX: 1260,
+          lockX: 1040,
+          spawns: [
+            { type: 'shielder', side: 'right', z: 420, delay: 0.15 },
+            { type: 'gunner', side: 'right', z: 370, delay: 0.55 },
+            { type: 'brute', side: 'left', z: 445, delay: 1.1 },
+            { type: 'bomberDino', side: 'right', z: 400, delay: 1.75 }
+          ]
+        },
+        {
+          triggerX: 2180,
+          lockX: 1960,
+          spawns: [
+            { type: 'commander', side: 'right', z: 415, delay: 0.15 },
+            { type: 'phalanx', side: 'right', z: 450, delay: 0.6 },
+            { type: 'spitter', side: 'left', z: 385, delay: 1.1 },
+            { type: 'counterfighter', side: 'right', z: 420, delay: 1.8 }
+          ]
+        },
+        {
+          triggerX: 3040,
+          lockX: 2820,
+          boss: true,
+          spawns: [
+            { type: 'boss_ironjaw', side: 'right', z: 415, delay: 0.5 },
+            { type: 'punk', side: 'left', z: 375, delay: 4.5 }
+          ]
+        }
+      ]
+    },
+    {
+      // v17.0.0 #6 Stage 8: Amber Quarry (Daylight Canyon, Boulder Landslides, Amber Pools & Foreman Crusher!)
+      id: 8,
+      code: 'STAGE 8',
+      title: 'AMBER QUARRY',
+      subtitle: 'FOSSIL EXCAVATION PIT · BOULDER LANDSLIDES & AMBER VENTS',
+      theme: 'quarry',
+      mode: 'brawler',
+      music: 'quarry',
+      weather: 'heat',
+      quarryHazard: true,
+      length: 3700,
+      civilians: [
+        { x: 820, z: 430 },
+        { x: 2260, z: 388 }
+      ],
+      switches: [
+        { type: 'gate', x: 1180, z: 348, label: 'BLAST GATE' },
+        { type: 'crane', x: 2380, z: 348, label: 'QUARRY HOIST' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 560, z: 458 },
+        { letter: 'O', x: 1460, z: 372 },
+        { letter: 'O', x: 2340, z: 462 },
+        { letter: 'K', x: 3120, z: 375 }
+      ],
+      mounts: [
+        { kind: 'stego', x: 1480, z: 438 }
+      ],
+      props: [
+        { type: 'crate', x: 480, z: 386, drop: { kind: 'weapon', id: 'bat' } },
+        { type: 'flameBarrel', x: 940, z: 438, drop: { kind: 'item', id: 'gold' } },
+        { type: 'chainCrate', x: 1380, z: 378, drop: { kind: 'item', id: 'meat' } },
+        { type: 'crate', x: 1920, z: 450, drop: { kind: 'weapon', id: 'machete' } },
+        { type: 'flameBarrel', x: 2480, z: 382, drop: { kind: 'item', id: 'roast' } },
+        { type: 'crate', x: 3060, z: 440, drop: { kind: 'item', id: 'meat' } }
+      ],
+      zones: [
+        {
+          triggerX: 480,
+          lockX: 260,
+          spawns: [
+            { type: 'brawler', side: 'right', z: 405, delay: 0.1 },
+            { type: 'ankylo', side: 'right', z: 445, delay: 0.5 },
+            { type: 'burrower', side: 'left', z: 380, delay: 1.0 },
+            { type: 'grenadier', side: 'right', z: 425, delay: 1.6 }
+          ]
+        },
+        {
+          triggerX: 1320,
+          lockX: 1100,
+          spawns: [
+            { type: 'brute', side: 'right', z: 430, delay: 0.15 },
+            { type: 'raptor', side: 'left', z: 385, delay: 0.55 },
+            { type: 'trapper', side: 'right', z: 410, delay: 1.15 },
+            { type: 'sniper', side: 'right', z: 365, delay: 1.75 }
+          ]
+        },
+        {
+          triggerX: 2240,
+          lockX: 2020,
+          spawns: [
+            { type: 'ankylo', side: 'right', z: 440, delay: 0.15 },
+            { type: 'medic', side: 'right', z: 375, delay: 0.55 },
+            { type: 'phalanx', side: 'left', z: 420, delay: 1.15 },
+            { type: 'pterodactyl', side: 'right', z: 380, delay: 1.75 }
+          ]
+        },
+        {
+          triggerX: 3080,
+          lockX: 2860,
+          boss: true,
+          spawns: [
+            { type: 'boss_crusher', side: 'right', z: 420, delay: 0.5 },
+            { type: 'burrower', side: 'left', z: 380, delay: 4.5 }
+          ]
+        }
+      ]
+    },
+    {
+      // v17.0.0 #7 Stage 9: Blackout Substation (Tesla Floor Grids, Generator Overload & Overload Warden!)
+      id: 9,
+      code: 'STAGE 9',
+      title: 'BLACKOUT SUBSTATION',
+      subtitle: 'HIGH-VOLTAGE GRID CORE · TESLA FLOOR ARCS & OVERLOAD',
+      theme: 'substation',
+      mode: 'brawler',
+      music: 'substation',
+      weather: 'rain',
+      substationGrid: true,
+      length: 3750,
+      civilians: [
+        { x: 780, z: 388 },
+        { x: 2240, z: 448 }
+      ],
+      switches: [
+        { type: 'sprinkler', x: 1160, z: 348, label: 'GRID BREAKER' },
+        { type: 'gate', x: 2440, z: 348, label: 'TESLA SHUNT' }
+      ],
+      rookLetters: [
+        { letter: 'R', x: 540, z: 372 },
+        { letter: 'O', x: 1480, z: 465 },
+        { letter: 'O', x: 2360, z: 374 },
+        { letter: 'K', x: 3160, z: 452 }
+      ],
+      mounts: [
+        { kind: 'dilo', x: 1680, z: 432 }
+      ],
+      props: [
+        { type: 'crate', x: 460, z: 384, drop: { kind: 'weapon', id: 'shotgun' } },
+        { type: 'flameBarrel', x: 960, z: 442, drop: { kind: 'item', id: 'gold' } },
+        { type: 'chainCrate', x: 1380, z: 376, drop: { kind: 'item', id: 'meat' } },
+        { type: 'crate', x: 1960, z: 448, drop: { kind: 'weapon', id: 'katana' } },
+        { type: 'flameBarrel', x: 2540, z: 386, drop: { kind: 'item', id: 'roast' } },
+        { type: 'crate', x: 3100, z: 442, drop: { kind: 'item', id: 'meat' } }
+      ],
+      zones: [
+        {
+          triggerX: 460,
+          lockX: 240,
+          spawns: [
+            { type: 'shielder', side: 'right', z: 410, delay: 0.1 },
+            { type: 'sniper', side: 'right', z: 368, delay: 0.5 },
+            { type: 'ninja', side: 'left', z: 438, delay: 1.0 },
+            { type: 'counterfighter', side: 'right', z: 400, delay: 1.6 }
+          ]
+        },
+        {
+          triggerX: 1340,
+          lockX: 1120,
+          spawns: [
+            { type: 'phalanx', side: 'right', z: 425, delay: 0.15 },
+            { type: 'summoner', side: 'right', z: 375, delay: 0.55 },
+            { type: 'raptor', side: 'left', z: 445, delay: 1.15 },
+            { type: 'gunner', side: 'right', z: 390, delay: 1.7 }
+          ]
+        },
+        {
+          triggerX: 2260,
+          lockX: 2040,
+          spawns: [
+            { type: 'commander', side: 'right', z: 415, delay: 0.15 },
+            { type: 'medic', side: 'right', z: 370, delay: 0.55 },
+            { type: 'brute', side: 'left', z: 442, delay: 1.15 },
+            { type: 'bomberDino', side: 'right', z: 402, delay: 1.75 }
+          ]
+        },
+        {
+          triggerX: 3120,
+          lockX: 2900,
+          boss: true,
+          spawns: [
+            { type: 'boss_warden', side: 'right', z: 415, delay: 0.5 },
+            { type: 'ninja', side: 'left', z: 375, delay: 4.5 }
+          ]
+        }
+      ]
+    },
+    {
+      // #31 Stage 10: Dino Museum Night Heist (Alarm Waves + Sniper + Blink Ninja + Turret Mini-Boss!)
+      id: 10,
       code: 'STAGE 10',
       title: 'DINO MUSEUM',
       subtitle: 'NIGHT HEIST · ALARM LASER WAVES',

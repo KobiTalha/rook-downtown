@@ -86,6 +86,35 @@ window.ROOK = window.ROOK || {};
     return g;
   }
 
+  // v17.0.0 #17 Lazy-build stage parallax cache: bake current stage static layers on demand,
+  // free previous stage canvases immediately on stage transition!
+  const lazyParallax = { activeStageKey: null, layers: Object.create(null), builds: 0, clears: 0 };
+  function syncLazyParallaxStage(stageKey) {
+    if (lazyParallax.activeStageKey !== stageKey) {
+      for (const k in lazyParallax.layers) {
+        const c = lazyParallax.layers[k];
+        if (c) { c.width = 0; c.height = 0; }
+      }
+      lazyParallax.layers = Object.create(null);
+      if (lazyParallax.activeStageKey !== null) lazyParallax.clears++;
+      lazyParallax.activeStageKey = stageKey;
+    }
+  }
+  function getLazyParallaxLayer(stageKey, layerId, w, h, buildFn) {
+    syncLazyParallaxStage(stageKey);
+    let c = lazyParallax.layers[layerId];
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d');
+      buildFn(g, w, h);
+      lazyParallax.layers[layerId] = c;
+      lazyParallax.builds++;
+    }
+    return c;
+  }
+
   // Pre-rendered dual-ellipse contact shadow sprite (zero per-entity path/ellipse overhead!)
   let shadowStamp = null;
   function getShadowStamp() {
@@ -897,6 +926,402 @@ window.ROOK = window.ROOK || {};
       ctx.moveTo(x, Z_MIN + 8);
       ctx.lineTo(x - 36, H);
       ctx.stroke();
+    }
+  }
+
+  // v17.0.0 #5 Stage 7: Rust Dockyards — Harbor Sky, Gantry Cranes, Smuggler Barge, Timber/Concrete Pier!
+  function drawDockyardsBG(camX, t) {
+    const Wd = R.World;
+    const sway = (Wd && Wd.bargeSway) || 0;
+    const stageKey = 'dockyards_' + (Wd ? Wd.stageIdx : 9);
+    // 1. Lazy-baked far harbor sky + distant port silhouette + cranes
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#0b192c');
+      sky.addColorStop(0.5, '#1e3a5f');
+      sky.addColorStop(0.84, '#334155');
+      sky.addColorStop(1, '#0f2942');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Distant industrial skyline & shipping gantry cranes
+      g.fillStyle = '#0f172a';
+      for (let x = 0; x < lw; x += 160) {
+        g.fillRect(x + 14, lh - 122, 46, 62);
+        g.fillRect(x + 76, lh - 96, 62, 36);
+        // Gantry crane silhouette
+        g.fillStyle = '#1e293b';
+        g.fillRect(x + 102, lh - 188, 10, 128);
+        g.fillRect(x + 62, lh - 186, 94, 8);
+        g.fillStyle = '#7c2d12';
+        g.fillRect(x + 104, lh - 182, 6, 120);
+        g.fillStyle = '#0f172a';
+      }
+      // Harbor water horizon band
+      const water = g.createLinearGradient(0, lh - 64, 0, lh);
+      water.addColorStop(0, '#0c4a6e');
+      water.addColorStop(1, '#082f49');
+      g.fillStyle = water;
+      g.fillRect(0, lh - 64, lw, 64);
+    });
+    const farOff = Math.floor((camX * 0.22) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // Animated harbor lighthouse beam + moonlight water shimmer
+    ctx.save();
+    const beamAngle = Math.sin(t * 0.85) * 0.42;
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(140, 88);
+    ctx.lineTo(140 + Math.cos(beamAngle) * 520, 88 + Math.sin(beamAngle) * 260);
+    ctx.lineTo(140 + Math.cos(beamAngle + 0.18) * 520, 88 + Math.sin(beamAngle + 0.18) * 260);
+    ctx.closePath();
+    ctx.fill();
+    // Water wave glints
+    ctx.globalAlpha = 0.34;
+    for (let i = 0; i < 16; i++) {
+      const wx = ((i * 74 - camX * 0.35 + Math.sin(t * 1.8 + i) * 14) % W + W) % W;
+      const wy = Z_MIN - 52 + (i % 4) * 12;
+      rect(wx, wy, 28 + (i % 3) * 10, 2, '#7dd3fc');
+    }
+    ctx.restore();
+
+    // 2. Lazy-baked mid-ground rusted shipping containers & smuggler barge hull
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      const colors = [['#9a3412', '#c2410c', '#7c2d12'], ['#1e3a8a', '#2563eb', '#172554'], ['#14532d', '#15803d', '#052e16'], ['#7f1d1d', '#b91c1c', '#450a0a']];
+      for (let i = 0; i < 5; i++) {
+        const cx = i * 195 + 16;
+        const pal = colors[i % colors.length];
+        // Stacked shipping containers
+        g.fillStyle = '#090d16';
+        g.fillRect(cx - 2, lh - 118, 152, 86);
+        g.fillStyle = pal[0];
+        g.fillRect(cx, lh - 116, 148, 82);
+        g.fillStyle = pal[1];
+        g.fillRect(cx + 2, lh - 114, 144, 14);
+        // Corrugated ribs
+        g.fillStyle = pal[2];
+        for (let r = 8; r < 142; r += 12) g.fillRect(cx + r, lh - 98, 4, 62);
+        // Rust stains & stencil
+        g.fillStyle = 'rgba(180,83,9,0.55)';
+        g.fillRect(cx + 12, lh - 46, 38, 10);
+        g.fillStyle = '#e2e8f0';
+        g.fillRect(cx + 104, lh - 108, 30, 6);
+        // Top second-tier container on alternate stacks
+        if (i % 2 === 0) {
+          const p2 = colors[(i + 2) % colors.length];
+          g.fillStyle = '#090d16';
+          g.fillRect(cx + 12, lh - 178, 128, 62);
+          g.fillStyle = p2[0];
+          g.fillRect(cx + 14, lh - 176, 124, 58);
+          g.fillStyle = p2[2];
+          for (let r = 8; r < 118; r += 12) g.fillRect(cx + 14 + r, lh - 168, 4, 46);
+        }
+      }
+      // Dockside steel bollard & safety curb
+      g.fillStyle = '#1e293b';
+      g.fillRect(0, lh - 32, lw, 32);
+      g.fillStyle = '#f59e0b';
+      for (let x = 0; x < lw; x += 44) g.fillRect(x, lh - 32, 22, 6);
+      g.fillStyle = '#0f172a';
+      for (let x = 22; x < lw; x += 44) g.fillRect(x, lh - 32, 22, 6);
+    });
+    const midOff = Math.floor((camX * 0.58) % 960);
+    ctx.drawImage(midLayer, -midOff, Math.round(sway * 0.5));
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, Math.round(sway * 0.5));
+
+    // 3. Walkable weathered concrete & steel dock pier deck
+    rect(0, Z_MIN, W, H - Z_MIN, '#293240');
+    rect(0, Z_MIN, W, 6, '#64748b');
+    const deckOff = camX % 110;
+    ctx.fillStyle = '#1e293b';
+    for (let x = -deckOff; x < W + 110; x += 110) {
+      ctx.fillRect(x, Z_MIN + 6, 4, H - Z_MIN);
+      // Rusted tie-down rings on pier
+      rect(x + 48, Z_MIN + 26, 16, 6, '#475569');
+      rect(x + 52, Z_MIN + 28, 8, 3, '#9a3412');
+    }
+    // Wet pier puddles reflecting harbor lamps
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    for (let x = -((camX * 1.0) % 280); x < W + 280; x += 280) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(x + 120, Z_MIN + 78, 56, 12, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // v17.0.0 #6 Stage 8: Amber Quarry — Daylight Fossil Canyon, Mesa Cliffs, Excavation Cranes & Amber Pools!
+  function drawQuarryBG(camX, t) {
+    const Wd = R.World;
+    const stageKey = 'quarry_' + (Wd ? Wd.stageIdx : 10);
+    // 1. Lazy-baked daylight desert sky + tiered red-ochre canyon mesas
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.42, '#38bdf8');
+      sky.addColorStop(0.76, '#fcd34d');
+      sky.addColorStop(1, '#f59e0b');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Blazing desert sun
+      g.fillStyle = '#fef9c3';
+      g.beginPath();
+      g.arc(760, 74, 34, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(254,240,138,0.28)';
+      g.beginPath();
+      g.arc(760, 74, 58, 0, TAU);
+      g.fill();
+      // Far stepped canyon mesas
+      g.fillStyle = '#b45309';
+      g.beginPath();
+      g.moveTo(0, lh);
+      g.lineTo(0, 148);
+      g.lineTo(130, 148);
+      g.lineTo(175, 118);
+      g.lineTo(360, 118);
+      g.lineTo(420, 162);
+      g.lineTo(540, 162);
+      g.lineTo(590, 112);
+      g.lineTo(790, 112);
+      g.lineTo(845, 152);
+      g.lineTo(lw, 152);
+      g.lineTo(lw, lh);
+      g.closePath();
+      g.fill();
+      // Sedimentary rock strata bands
+      g.fillStyle = '#92400e';
+      g.fillRect(0, 180, lw, 16);
+      g.fillStyle = '#d97706';
+      g.fillRect(0, 210, lw, 12);
+    });
+    const farOff = Math.floor((camX * 0.2) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // 2. Lazy-baked mid-ground fossil excavation cliff wall + embedded T-Rex ribcage + timber scaffolding
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      // Mid canyon wall
+      g.fillStyle = '#78350f';
+      g.fillRect(0, lh - 134, lw, 134);
+      g.fillStyle = '#92400e';
+      g.fillRect(0, lh - 134, lw, 18);
+      g.fillStyle = '#451a03';
+      for (let x = 0; x < lw; x += 120) g.fillRect(x, lh - 116, 4, 116);
+      // Giant embedded prehistoric ribcage & fossil skull carved into quarry rock!
+      for (let f = 0; f < 2; f++) {
+        const fx = f * 480 + 130;
+        g.strokeStyle = '#fef3c7';
+        g.lineWidth = 7;
+        for (let r = 0; r < 6; r++) {
+          g.beginPath();
+          g.arc(fx + r * 22, lh - 72, 26, Math.PI * 1.1, Math.PI * 1.88);
+          g.stroke();
+        }
+        // Embedded amber crystal vein
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.moveTo(fx + 190, lh - 112);
+        g.lineTo(fx + 224, lh - 90);
+        g.lineTo(fx + 206, lh - 46);
+        g.lineTo(fx + 178, lh - 68);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#fde68a';
+        g.fillRect(fx + 192, lh - 98, 10, 26);
+      }
+      // Wooden quarry scaffolding & minecart rail
+      g.fillStyle = '#451a03';
+      for (let x = 40; x < lw; x += 192) {
+        g.fillRect(x, lh - 148, 8, 148);
+        g.fillRect(x + 68, lh - 148, 8, 148);
+        g.fillRect(x - 6, lh - 102, 88, 7);
+      }
+      // Cliff lip
+      g.fillStyle = '#b45309';
+      g.fillRect(0, lh - 14, lw, 14);
+    });
+    const midOff = Math.floor((camX * 0.56) % 960);
+    ctx.drawImage(midLayer, -midOff, 0);
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, 0);
+
+    // 3. Walkable sunlit sandstone quarry floor
+    ctx.fillStyle = cachedGrad('quarry_floor', 0, Z_MIN, 0, H, [0, '#c27834', 0.55, '#a16228', 1, '#7c471b']);
+    ctx.fillRect(0, Z_MIN, W, H - Z_MIN);
+    rect(0, Z_MIN, W, 5, '#fde68a');
+    // Pebble & excavation track marks
+    const trkOff = camX % 90;
+    ctx.fillStyle = 'rgba(69,26,3,0.28)';
+    for (let x = -trkOff; x < W + 90; x += 90) {
+      ctx.fillRect(x + 12, Z_MIN + 28, 34, 4);
+      ctx.fillRect(x + 48, Z_MIN + 94, 42, 5);
+    }
+
+    // 4. Glowing Sticky Amber Pools (world-space)
+    if (Wd && Wd.amberPools && Wd.amberPools.length) {
+      const pulse = 0.78 + 0.22 * Math.sin(t * 4);
+      for (const ap of Wd.amberPools) {
+        const sx = ap.x - camX;
+        if (sx < -120 || sx > W + 120) continue;
+        ctx.save();
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.ellipse(sx, ap.z, ap.rx + 4, ap.rz + 3, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.ellipse(sx, ap.z, ap.rx, ap.rz, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(sx - ap.rx * 0.22, ap.z - 4, ap.rx * 0.42, ap.rz * 0.42, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // v17.0.0 #7 Stage 9: Blackout Substation — Storm Sky, Transformer Pylons, Steel Grate & Cycling Tesla Floor Grids!
+  function drawSubstationBG(camX, t) {
+    const Wd = R.World;
+    const reducedFlash = R.Settings && R.Settings.data && R.Settings.data.reducedFlash;
+    const stageKey = 'substation_' + (Wd ? Wd.stageIdx : 11);
+    // 1. Lazy-baked stormy night sky + distant cooling towers + high-voltage pylons
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(0.55, '#0f172a');
+      sky.addColorStop(1, '#1e293b');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Distant power plant towers & lattice transmission pylons
+      g.strokeStyle = '#334155';
+      g.lineWidth = 2;
+      for (let x = 60; x < lw; x += 220) {
+        g.beginPath();
+        g.moveTo(x - 24, lh);
+        g.lineTo(x, lh - 188);
+        g.lineTo(x + 24, lh);
+        g.moveTo(x - 36, lh - 148);
+        g.lineTo(x + 36, lh - 148);
+        g.moveTo(x - 28, lh - 112);
+        g.lineTo(x + 28, lh - 112);
+        g.stroke();
+      }
+      // Sagging overhead power cables
+      g.strokeStyle = '#475569';
+      g.lineWidth = 1.5;
+      for (let x = 60; x < lw; x += 220) {
+        g.beginPath();
+        g.moveTo(x, lh - 148);
+        g.quadraticCurveTo(x + 110, lh - 118, x + 220, lh - 148);
+        g.stroke();
+      }
+    });
+    const farOff = Math.floor((camX * 0.24) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // 2. Lazy-baked mid-ground transformer banks, ceramic insulators & Tesla coils
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      g.fillStyle = '#0f172a';
+      g.fillRect(0, lh - 146, lw, 146);
+      for (let x = 24; x < lw; x += 192) {
+        // Heavy transformer housing
+        g.fillStyle = '#1e293b';
+        g.fillRect(x, lh - 134, 118, 122);
+        g.strokeStyle = '#090d16';
+        g.lineWidth = 2;
+        g.strokeRect(x, lh - 134, 118, 122);
+        // Cooling fins
+        g.fillStyle = '#334155';
+        for (let f = 10; f < 108; f += 12) g.fillRect(x + f, lh - 120, 5, 96);
+        // Ceramic Tesla insulator spire
+        g.fillStyle = '#475569';
+        g.fillRect(x + 138, lh - 156, 18, 144);
+        g.fillStyle = '#38bdf8';
+        for (let r = 0; r < 5; r++) g.fillRect(x + 132, lh - 148 + r * 18, 30, 6);
+        // Hazard sign
+        g.fillStyle = '#eab308';
+        g.fillRect(x + 42, lh - 96, 32, 24);
+        g.fillStyle = '#090d16';
+        g.fillRect(x + 54, lh - 91, 8, 14);
+      }
+      g.fillStyle = '#38bdf8';
+      g.fillRect(0, lh - 10, lw, 4);
+      g.fillStyle = '#1e293b';
+      g.fillRect(0, lh - 6, lw, 6);
+    });
+    const midOff = Math.floor((camX * 0.56) % 960);
+    ctx.drawImage(midLayer, -midOff, 0);
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, 0);
+
+    // Live crackling blue overhead Tesla arc between coils (respects reducedFlash)
+    if (!reducedFlash && Math.sin(t * 9) > 0.35) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      const ax = ((170 - (camX * 0.56)) % 192 + 192) % 192;
+      for (let x = ax; x < W; x += 192) {
+        ctx.beginPath();
+        ctx.moveTo(x, Z_MIN - 148);
+        ctx.lineTo(x + 48, Z_MIN - 160 + Math.sin(t * 32 + x) * 10);
+        ctx.lineTo(x + 96, Z_MIN - 142 - Math.cos(t * 28 + x) * 9);
+        ctx.lineTo(x + 192, Z_MIN - 148);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Walkable industrial steel grate substation deck
+    rect(0, Z_MIN, W, H - Z_MIN, '#162032');
+    rect(0, Z_MIN, W, 5, '#38bdf8');
+    const grateOff = camX % 64;
+    ctx.strokeStyle = 'rgba(56,189,248,0.16)';
+    ctx.lineWidth = 1.5;
+    for (let x = -grateOff; x < W + 64; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, Z_MIN + 5);
+      ctx.lineTo(x - 24, H);
+      ctx.stroke();
+    }
+
+    // 4. Cycling Telegraphed Tesla Floor Grids (world-space)
+    if (Wd && Wd.teslaZones && Wd.teslaZones.length) {
+      for (const tz of Wd.teslaZones) {
+        const sx = tz.x - camX;
+        if (sx + tz.w < -40 || sx > W + 40) continue;
+        ctx.save();
+        // Recessed floor copper conductor pad
+        orect(sx, Z_MIN + 14, tz.w, Z_MAX - Z_MIN - 10, '#1e293b', tz.active ? '#38bdf8' : tz.warn ? '#facc15' : '#475569');
+        if (tz.warn) {
+          const wPulse = reducedFlash ? 0.32 : 0.25 + 0.25 * Math.sin(t * 16);
+          ctx.fillStyle = 'rgba(250,204,21,' + wPulse.toFixed(2) + ')';
+          ctx.fillRect(sx + 2, Z_MIN + 16, tz.w - 4, Z_MAX - Z_MIN - 14);
+          ptext('VOLT!', sx + tz.w / 2, Z_MIN + 24, 1.4, '#facc15', 'center');
+        } else if (tz.active) {
+          ctx.fillStyle = reducedFlash ? 'rgba(56,189,248,0.34)' : 'rgba(56,189,248,0.46)';
+          ctx.fillRect(sx + 2, Z_MIN + 16, tz.w - 4, Z_MAX - Z_MIN - 14);
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2.5;
+          for (let row = 0; row < 3; row++) {
+            const zy = Z_MIN + 38 + row * 44;
+            ctx.beginPath();
+            ctx.moveTo(sx + 4, zy);
+            ctx.lineTo(sx + tz.w * 0.35, zy + (reducedFlash ? 0 : Math.sin(t * 36 + row) * 8));
+            ctx.lineTo(sx + tz.w * 0.68, zy - (reducedFlash ? 0 : Math.cos(t * 32 + row) * 8));
+            ctx.lineTo(sx + tz.w - 4, zy);
+            ctx.stroke();
+          }
+          ptext('ACTIVE!', sx + tz.w / 2, Z_MIN + 24, 1.4, '#e0f2fe', 'center');
+        }
+        ctx.restore();
+      }
     }
   }
 
@@ -5191,11 +5616,15 @@ window.ROOK = window.ROOK || {};
         ctx.scale(-1, 1);
       }
 
+      syncLazyParallaxStage(st.theme + '_' + Wd.stageIdx);
       if (st.theme === 'downtown') drawDowntownBG(camX, Wd.time, Wd.dayProgress);
       else if (st.theme === 'highway') drawHighwayBG(Wd.roadDist, Wd.time);
       else if (st.theme === 'train') drawTrainBG(camX, Wd.trainScroll, Wd.time);
       else if (st.theme === 'volcano') drawVolcanoBG(camX, Wd.time);
       else if (st.theme === 'zoo') drawZooBG(camX, Wd.time);
+      else if (st.theme === 'dockyards') drawDockyardsBG(camX, Wd.time);
+      else if (st.theme === 'quarry') drawQuarryBG(camX, Wd.time);
+      else if (st.theme === 'substation') drawSubstationBG(camX, Wd.time);
       else if (st.theme === 'museum') drawMuseumBG(camX, Wd.time, Wd.alarmActive);
       else if (st.theme === 'sewer') drawSewerBG(camX, Wd.time, Wd.floodLevel);
       else if (st.theme === 'sky') drawSkyBG(camX, Wd.time, Wd.windForce);
@@ -6171,6 +6600,12 @@ window.ROOK = window.ROOK || {};
   R.Renderer = {
     init,
     render: () => render(false),
-    renderPhotoClean: () => render(true)
+    renderPhotoClean: () => render(true),
+    getParallaxStats: () => ({
+      activeStageKey: lazyParallax.activeStageKey,
+      layerCount: Object.keys(lazyParallax.layers).length,
+      builds: lazyParallax.builds,
+      clears: lazyParallax.clears
+    })
   };
 })(window.ROOK);
