@@ -2214,18 +2214,19 @@ window.ROOK = window.ROOK || {};
             forceCrit: true,
             elem: 'burn',
             groundBounce: true,
-            armorDmg: 80,
+            armorDmg: 85,
             styleTag: 'super'
           });
         }
       }
       if (Wd.bonusCar && !Wd.bonusCar.wrecked) damageBonusCar(Math.round(70 * mult), Wd.bonusCar.x);
     } else if (p.hero.id === 'jack') {
-      // CADILLAC STRIKE: summons Jack's turbo Cadillac ripping across screen!
-      Wd.superFX.push({ kind: 'cadillac', x: Wd.camX - 110, z: p.z, vx: 980, t: 0, life: 1.35, hitIds: Object.create(null), dmg: Math.round(82 * mult) });
+      // CADILLAC STRIKE: turbo Cadillac rips across screen — high armor break + road-shock stun + scorch!
+      Wd.superFX.push({ kind: 'cadillac', x: Wd.camX - 110, z: p.z, vx: 980, t: 0, life: 1.35, hitIds: Object.create(null), dmg: Math.round(86 * mult), stunDur: 1.6, armorDmg: 115 });
+      for (let i = -1; i <= 2; i++) spawnCrack(p.x + i * 110, p.z + 10, 34);
       R.Audio.engineRev();
     } else if (p.hero.id === 'hanna') {
-      // BLADE STORM: 10 piercing golden-cyan blades sweeping both directions!
+      // BLADE STORM: 10 piercing venomous cyan-gold blades sweeping both directions!
       Wd.superFX.push({ kind: 'bladeStorm', x: p.x, z: p.z, t: 0, life: 0.72 });
       for (let k = -2; k <= 2; k++) {
         for (const dir of [-1, 1]) {
@@ -2238,33 +2239,26 @@ window.ROOK = window.ROOK || {};
             vx: dir * 780,
             vz: k * 14,
             vy: 0,
-            damage: Math.round(54 * mult),
+            damage: Math.round(56 * mult),
             pierce: true,
             knockdown: true,
+            elem: 'poison',
             color: '#38bdf8',
             life: 0.85
           });
         }
       }
     } else if (p.hero.id === 'kai') {
-      // #27 KAI: PACK STAMPEDE — summons dual Triceratops + spirit raptors charging across lanes!
+      // #27 KAI: PACK STAMPEDE — summons dual Triceratops + spirit raptor pack charging across lanes!
       spawnTriceratops(clamp(p.z - 45, Z_MIN + 16, Z_MAX - 16));
       spawnTriceratops(clamp(p.z + 45, Z_MIN + 16, Z_MAX - 16));
-      Wd.superFX.push({ kind: 'meteor', x: p.x, z: p.z, t: 0, life: 0.72 });
-      for (const e of Wd.enemies) {
-        if (e.state === 'dead') continue;
-        if (Math.abs(e.x - p.x) < 420) {
-          damageEnemy(e, Math.round(62 * mult), p.facing * 320, 390, true, e.x, e.z - 54, {
-            forceCrit: true,
-            elem: 'poison',
-            armorDmg: 75,
-            styleTag: 'super'
-          });
-        }
-      }
+      Wd.superFX.push({ kind: 'stampede', x: Wd.camX - 40, z: p.z, vx: 680, t: 0, life: 1.45, hitIds: Object.create(null), dmg: Math.round(68 * mult), elem: 'poison', armorDmg: 85 });
+      R.Audio.roar();
     } else {
-      // CYBER-ROOK: ORBITAL PLASMA BEAM sweeping across screen!
-      Wd.superFX.push({ kind: 'orbitalBeam', x: p.x + p.facing * 120, z: p.z, vx: p.facing * 360, t: 0, life: 0.92, hitIds: Object.create(null), dmg: Math.round(86 * mult) });
+      // CYBER-ROOK: ORBITAL PLASMA BEAM — vaporizes enemy projectiles + shock + 120 armor melt!
+      Wd.projectiles = (Wd.projectiles || []).filter((pr) => pr.from !== 'enemy');
+      Wd.superFX.push({ kind: 'orbitalBeam', x: p.x + p.facing * 120, z: p.z, vx: p.facing * 380, t: 0, life: 0.96, hitIds: Object.create(null), dmg: Math.round(88 * mult), armorDmg: 120, stunDur: 1.5 });
+      R.Audio.taserShock();
     }
     return true;
   }
@@ -4055,9 +4049,11 @@ window.ROOK = window.ROOK || {};
     }
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special') return;
 
-    // #13 EX SPECIAL (+ v13.1 Momentum Overdrive free EX Special with 0 Rage cost!)
+    // #13 EX SPECIAL (+ v13.1 Momentum Overdrive free EX + v15.0 5 Hero-Unique EX Mechanics!)
     const freeEx = !!(R.V12 && R.V12.combat && R.V12.combat.freeExReady && !p.mountedRaptor);
     const useEx = !!(freeEx || (isEx && p.rage >= 50 && p.rage < 100 && !p.mountedRaptor));
+    let exLabel = 'EX ' + p.hero.specialName;
+    let exColor = '#fde047';
     if (useEx) {
       if (freeEx) {
         R.V12.combat.consumeFreeEx();
@@ -4068,15 +4064,125 @@ window.ROOK = window.ROOK || {};
       R.Audio.exBurst();
       unlockMedal('ex_master');
       if (R.Audio.announcerCall) R.Audio.announcerCall('super');
-      spawnShockwave(p.x, p.z, 210, '#fde047', 0, 'player');
-      for (const e of Wd.enemies) {
-        if (e.state !== 'dead' && Math.abs(e.x - p.x) < 210 && Math.abs(e.z - p.z) < 88) {
-          damageEnemy(e, Math.round(48 * playerDamageMult(p)), (e.x >= p.x ? 1 : -1) * 360, 420, true, e.x, e.z - 52, {
-            forceCrit: true,
-            heavy: true,
-            armorDmg: 65,
-            styleTag: 'ex'
-          });
+      const mult = playerDamageMult(p);
+      const hid = p.hero.id;
+      if (hid === 'rook') {
+        // ROOK: EX HURRICANE RUSH — forward blazing lunge, pulls foes in + burn + ground-bounce!
+        exLabel = 'EX HURRICANE RUSH';
+        exColor = '#fb923c';
+        p.vx = (p.facing || 1) * 420;
+        spawnShockwave(p.x + (p.facing || 1) * 48, p.z, 215, '#fb923c', 0, 'player');
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - (p.x + (p.facing || 1) * 40)) < 215 && Math.abs(e.z - p.z) < 92) {
+            e.x = R.lerp(e.x, p.x + (p.facing || 1) * 72, 0.45);
+            damageEnemy(e, Math.round(52 * mult), (p.facing || 1) * 320, 410, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              elem: 'burn',
+              groundBounce: true,
+              armorDmg: 65,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'jack') {
+        // JACK: EX SEISMIC QUAKE — earth-shattering slam, 3 ground cracks, high launch + 100 armor break + 1.4s stun!
+        exLabel = 'EX SEISMIC QUAKE';
+        exColor = '#facc15';
+        spawnShockwave(p.x, p.z, 240, '#facc15', 0, 'player');
+        for (let i = -1; i <= 1; i++) spawnCrack(p.x + i * 78, p.z + Math.abs(i) * 10, 38);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 240 && Math.abs(e.z - p.z) < 98) {
+            e.stunT = Math.max(e.stunT || 0, 1.4);
+            damageEnemy(e, Math.round(56 * mult), (e.x >= p.x ? 1 : -1) * 260, 520, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              armorDmg: 100,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'hanna') {
+        // HANNA: EX 6-KUNAI FAN — fires 6 piercing venomous kunai both directions (540px range)!
+        exLabel = 'EX 6-KUNAI FAN';
+        exColor = '#38bdf8';
+        p.vx = -(p.facing || 1) * 140;
+        spawnShockwave(p.x, p.z, 145, '#38bdf8', 0, 'player');
+        for (const dir of [-1, 1]) {
+          for (let k = -1; k <= 1; k++) {
+            Wd.projectiles.push({
+              from: 'player',
+              kind: 'bullet',
+              x: p.x + dir * 20,
+              z: clamp(p.z + k * 24, Z_MIN + 8, Z_MAX - 8),
+              y: 50,
+              vx: dir * 740,
+              vz: k * 18,
+              vy: 0,
+              damage: Math.round(38 * mult),
+              pierce: true,
+              knockdown: true,
+              elem: 'poison',
+              color: '#38bdf8',
+              life: 0.75
+            });
+          }
+        }
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 130 && Math.abs(e.z - p.z) < 76) {
+            damageEnemy(e, Math.round(32 * mult), (e.x >= p.x ? 1 : -1) * 300, 340, true, e.x, e.z - 50, {
+              forceCrit: true,
+              elem: 'poison',
+              armorDmg: 45,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'cyber') {
+        // CYBER-ROOK: EX EMP CHAIN DOME — 260px shock dome, 2.0s stun + vaporizes enemy projectiles!
+        exLabel = 'EX EMP DOME';
+        exColor = '#22d3ee';
+        spawnShockwave(p.x, p.z, 265, '#22d3ee', 0, 'player');
+        R.Audio.taserShock();
+        let clearedProj = 0;
+        Wd.projectiles = (Wd.projectiles || []).filter((pr) => {
+          if (pr.from === 'enemy' && Math.abs(pr.x - p.x) < 280) {
+            clearedProj++;
+            burst(pr.x, pr.z - (pr.y || 40), 6, ['#22d3ee', '#fde047'], 160, 0.25, 3, 20);
+            return false;
+          }
+          return true;
+        });
+        if (clearedProj > 0) popup(p.x, p.z - 142, 'EMP CLEARED ' + clearedProj + ' SHOTS!', '#22d3ee', 1.45, 'status', 3);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 265 && Math.abs(e.z - p.z) < 96) {
+            e.stunT = Math.max(e.stunT || 0, 2.0);
+            damageEnemy(e, Math.round(46 * mult), (e.x >= p.x ? 1 : -1) * 280, 360, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              elem: 'shock',
+              armorDmg: 85,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else {
+        // KAI: EX VENOM PACK — 280px forward whip pull/poison + charging spirit raptor wave!
+        exLabel = 'EX VENOM PACK';
+        exColor = '#4ade80';
+        const f = p.facing || 1;
+        spawnShockwave(p.x + f * 90, p.z, 220, '#4ade80', 0, 'player');
+        Wd.superFX.push({ kind: 'stampede', x: p.x - f * 40, z: p.z, vx: f * 640, t: 0, life: 0.92, hitIds: Object.create(null), dmg: Math.round(44 * mult), elem: 'poison', armorDmg: 65 });
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && ((e.x - p.x) * f > -40) && Math.abs(e.x - p.x) < 280 && Math.abs(e.z - p.z) < 92) {
+            e.x = R.lerp(e.x, p.x + f * 90, 0.38);
+            damageEnemy(e, Math.round(42 * mult), f * 260, 380, true, e.x, e.z - 52, {
+              forceCrit: true,
+              elem: 'poison',
+              armorDmg: 60,
+              styleTag: 'ex'
+            });
+          }
         }
       }
     } else {
@@ -4098,17 +4204,17 @@ window.ROOK = window.ROOK || {};
     p.vy = useEx ? 310 : 260;
     if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
     if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
-    Wd.dojoFrameData = { move: useEx ? 'EX SPECIAL' : p.mountedRaptor ? 'TAIL WHIP' : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 48 : 30 };
+    Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? 'MOUNT SKILL' : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : 30 };
     if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
     R.Audio.special();
     if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'heavy');
     setShake(useEx ? 13 : 9);
     setFlash(useEx ? 0.28 : 0.18);
-    const specCol = useEx ? '#fde047' : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
+    const specCol = useEx ? exColor : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
     spawnSlash(p.x + 20, p.z - 50, 1, useEx ? 84 : 68, specCol);
     spawnSlash(p.x - 20, p.z - 50, -1, useEx ? 84 : 68, specCol);
-    popup(p.x, p.z - 115, freeEx ? 'FREE EX ' + p.hero.specialName + '!!' : useEx ? 'EX ' + p.hero.specialName + '!!' : p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
+    popup(p.x, p.z - 115, freeEx ? 'FREE ' + exLabel + '!!' : useEx ? exLabel + '!!' : p.mountedRaptor ? 'MOUNT SKILL!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
     burst(p.x, p.z - 46, useEx ? 38 : 26, [specCol, '#fde047', '#fff'], 340, 0.48, 5.5, 80);
   }
 
@@ -7560,16 +7666,17 @@ window.ROOK = window.ROOK || {};
     for (const fx of Wd.superFX) {
       fx.t += dt;
       if (fx.vx) fx.x += fx.vx * dt;
-      if ((fx.kind === 'cadillac' || fx.kind === 'orbitalBeam') && Wd.state === 'playing') {
-        const hitW = fx.kind === 'cadillac' ? 110 : 88;
+      if ((fx.kind === 'cadillac' || fx.kind === 'orbitalBeam' || fx.kind === 'stampede') && Wd.state === 'playing') {
+        const hitW = fx.kind === 'cadillac' ? 115 : fx.kind === 'stampede' ? 130 : 92;
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || (fx.hitIds && fx.hitIds[e.id])) continue;
           if (Math.abs(e.x - fx.x) < hitW) {
             if (fx.hitIds) fx.hitIds[e.id] = true;
+            if (fx.stunDur) e.stunT = Math.max(e.stunT || 0, fx.stunDur);
             damageEnemy(e, fx.dmg || 80, (fx.vx >= 0 ? 1 : -1) * 380, 400, true, e.x, e.z - 54, {
               forceCrit: true,
-              elem: fx.kind === 'orbitalBeam' ? 'shock' : 'burn',
-              armorDmg: 90,
+              elem: fx.elem || (fx.kind === 'orbitalBeam' ? 'shock' : fx.kind === 'stampede' ? 'poison' : 'burn'),
+              armorDmg: fx.armorDmg || 90,
               styleTag: 'super'
             });
             R.Audio.smash();
