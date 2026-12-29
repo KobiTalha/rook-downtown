@@ -4478,8 +4478,11 @@ window.ROOK = window.ROOK || {};
             }
           }
           // Spawn a nearby Velociraptor mount for Step 7 (Mount)
-          if (tut.step === 7 && Wd.mounts.length === 0) {
-            Wd.mounts.push({ x: clamp(p.x + 110, Wd.camX + 90, Wd.camX + W - 90), z: p.z, kind: 'raptor' });
+          if (tut.step === 7) {
+            const hasNearMount = Wd.mounts.some((m) => Math.abs(m.x - p.x) < 260);
+            if (!hasNearMount) {
+              Wd.mounts.push({ x: clamp(p.x + 110, Wd.camX + 90, Wd.camX + W - 90), z: p.z, kind: 'raptor' });
+            }
           }
           if (tut.step >= 8) {
             tut.finished = true;
@@ -4790,6 +4793,7 @@ window.ROOK = window.ROOK || {};
         !tryOpenShopVan(p) &&
         !tryActivateSwitch(p) &&
         !tryMountRaptor(p, true) &&
+        !tryPickup(p) &&
         !tryPullEnvWeapon(p) &&
         !tryLiftProp(p) &&
         !tryWeaponThrow(p)
