@@ -1052,7 +1052,7 @@ window.ROOK = window.ROOK || {};
         g.strokeRect(14, 14, 732, 392);
         g.fillStyle = '#fde047';
         g.font = 'bold 30px monospace';
-        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '14.0.0'), 38, 64);
+        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '15.0.0'), 38, 64);
         g.fillStyle = badgeObj.color;
         g.fillRect(540, 32, 184, 38);
         g.fillStyle = '#090d1f';

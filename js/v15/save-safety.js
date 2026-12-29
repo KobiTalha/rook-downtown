@@ -4,7 +4,7 @@
    - Subtle non-blocking autosave indicator pill (never blocks input)
    - Corrupt-slot JSON detection on boot and slot switches
    - Non-blocking recovery banner restoring from rolling V13 snapshots
-   - Graceful fallback (zero window.alert(), zero crashes if recovery fails)
+   - Graceful fallback (zero native browser dialogs, zero crashes if recovery fails)
    - 100% backward-compatible with ROOK10 / ROOK9 / ROOK8 save codes
    ============================================================================ */
 (function (R) {
