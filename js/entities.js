@@ -627,6 +627,59 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  // v16.0.0 Zero-GC Particle Object Pool + In-Place Array Compaction
+  const particlePool = [];
+  const PARTICLE_POOL_MAX = 600;
+  let particleCursor = 0;
+
+  function acquireParticle(x, y, vx, vy, life, size, color, grav, shape, rot, vr) {
+    const pt = particlePool.length > 0 ? particlePool.pop() : {};
+    pt.x = x;
+    pt.y = y;
+    pt.vx = vx;
+    pt.vy = vy;
+    pt.t = 0;
+    pt.life = life;
+    pt.size = size;
+    pt.color = color;
+    pt.grav = grav;
+    pt.shape = shape;
+    pt.rot = rot;
+    pt.vr = vr;
+    return pt;
+  }
+
+  function pushPooledParticle(parts, budget, x, y, vx, vy, life, size, color, grav, shape, rot, vr) {
+    if (parts.length >= budget) {
+      // Overwrite ring slot in O(1) instead of O(n) parts.shift()!
+      const slot = parts[particleCursor % parts.length];
+      particleCursor = (particleCursor + 1) % parts.length;
+      if (slot) {
+        slot.x = x; slot.y = y; slot.vx = vx; slot.vy = vy;
+        slot.t = 0; slot.life = life; slot.size = size; slot.color = color;
+        slot.grav = grav; slot.shape = shape; slot.rot = rot; slot.vr = vr;
+        return;
+      }
+    }
+    parts.push(acquireParticle(x, y, vx, vy, life, size, color, grav, shape, rot, vr));
+  }
+
+  function compactInPlace(arr, keepFn, recyclePool, poolMax) {
+    if (!arr || !arr.length) return arr;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (keepFn(item)) {
+        if (w !== i) arr[w] = item;
+        w++;
+      } else if (recyclePool && recyclePool.length < (poolMax || PARTICLE_POOL_MAX)) {
+        recyclePool.push(item);
+      }
+    }
+    arr.length = w;
+    return arr;
+  }
+
   function burst(x, y, n, colors, speed, life, size, grav, shape) {
     const Wd = R.World;
     const parts = Wd.particles;
@@ -634,24 +687,21 @@ window.ROOK = window.ROOK || {};
     const budget = Wd.particleBudget || 560;
     const scaleN = budget <= 80 ? 0.35 : budget <= 160 ? 0.55 : budget <= 300 ? 0.75 : 1.0;
     const count = Math.max(1, Math.round(n * scaleN));
+    const gVal = grav == null ? 680 : grav;
+    const shVal = shape || 'rect';
     for (let i = 0; i < count; i++) {
-      if (parts.length >= budget) parts.shift();
       const a = rand(0, TAU);
       const s = rand(speed * 0.25, speed);
-      parts.push({
-        x,
-        y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s - speed * 0.22,
-        t: 0,
-        life: rand(life * 0.55, life),
-        size: rand(size * 0.55, size),
-        color: colors[irand(0, colors.length - 1)],
-        grav: grav == null ? 680 : grav,
-        shape: shape || 'rect',
-        rot: rand(0, TAU),
-        vr: rand(-11, 11)
-      });
+      pushPooledParticle(
+        parts, budget,
+        x, y,
+        Math.cos(a) * s,
+        Math.sin(a) * s - speed * 0.22,
+        rand(life * 0.55, life),
+        rand(size * 0.55, size),
+        colors[irand(0, colors.length - 1)],
+        gVal, shVal, rand(0, TAU), rand(-11, 11)
+      );
     }
   }
 
@@ -661,40 +711,32 @@ window.ROOK = window.ROOK || {};
     const budget = Wd.particleBudget || 560;
     if (budget <= 90 && Math.random() < 0.5) return;
     for (let i = 0; i < n; i++) {
-      if (parts.length >= budget) parts.shift();
-      parts.push({
-        x: x + rand(-14, 14),
-        y: z + rand(-3, 3),
-        vx: rand(-55, 55),
-        vy: rand(-34, -8),
-        t: 0,
-        life: rand(0.28, 0.55),
-        size: rand(4, 10),
-        color: 'rgba(203,190,170,',
-        grav: -35,
-        shape: 'dust',
-        rot: 0,
-        vr: 0
-      });
+      pushPooledParticle(
+        parts, budget,
+        x + rand(-14, 14),
+        z + rand(-3, 3),
+        rand(-55, 55),
+        rand(-34, -8),
+        rand(0.28, 0.55),
+        rand(4, 10),
+        'rgba(203,190,170,',
+        -35, 'dust', 0, 0
+      );
     }
   }
 
   function hitSpark(x, y, heavy) {
-    const parts = R.World.particles;
-    parts.push({
-      x,
-      y,
-      vx: 0,
-      vy: 0,
-      t: 0,
-      life: heavy ? 0.2 : 0.14,
-      size: heavy ? 34 : 22,
-      color: heavy ? '#fde047' : '#ffffff',
-      grav: 0,
-      shape: 'star',
-      rot: rand(0, TAU),
-      vr: 0
-    });
+    const Wd = R.World;
+    const parts = Wd.particles;
+    const budget = Wd.particleBudget || 560;
+    pushPooledParticle(
+      parts, budget,
+      x, y, 0, 0,
+      heavy ? 0.2 : 0.14,
+      heavy ? 34 : 22,
+      heavy ? '#fde047' : '#ffffff',
+      0, 'star', rand(0, TAU), 0
+    );
     burst(
       x,
       y,
@@ -7918,7 +7960,8 @@ window.ROOK = window.ROOK || {};
       Wd.worldEvents = Wd.worldEvents.filter((ev) => ev.t < ev.life && ev.x < W + 240);
     }
 
-    for (const pt of Wd.particles) {
+    for (let i = 0; i < Wd.particles.length; i++) {
+      const pt = Wd.particles[i];
       pt.t += dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
@@ -7929,24 +7972,25 @@ window.ROOK = window.ROOK || {};
         pt.size += 12 * dt;
       }
     }
-    Wd.particles = Wd.particles.filter((pt) => pt.t < pt.life);
+    compactInPlace(Wd.particles, (pt) => pt.t < pt.life, particlePool, PARTICLE_POOL_MAX);
 
     // #1 Lock each popup strictly inside its 48px lane slot (max 10px gentle rise — ZERO overlap possible!)
-    for (const pp of Wd.popups) {
+    for (let i = 0; i < Wd.popups.length; i++) {
+      const pp = Wd.popups[i];
       pp.t += dt;
       pp.y = (pp.baseY != null ? pp.baseY : pp.y) - Math.min(10, pp.t * 13);
     }
-    Wd.popups = Wd.popups.filter((pp) => pp.t < pp.life);
+    compactInPlace(Wd.popups, (pp) => pp.t < pp.life);
     flushPopupQueue();
 
-    for (const sl of Wd.slashes) sl.t += dt;
-    Wd.slashes = Wd.slashes.filter((sl) => sl.t < sl.life);
+    for (let i = 0; i < Wd.slashes.length; i++) Wd.slashes[i].t += dt;
+    compactInPlace(Wd.slashes, (sl) => sl.t < sl.life);
 
-    for (const cr of Wd.cracks) cr.t += dt;
-    Wd.cracks = Wd.cracks.filter((cr) => cr.t < cr.life);
+    for (let i = 0; i < Wd.cracks.length; i++) Wd.cracks[i].t += dt;
+    compactInPlace(Wd.cracks, (cr) => cr.t < cr.life);
 
-    for (const wb of Wd.wallBounces) wb.t += dt;
-    Wd.wallBounces = Wd.wallBounces.filter((wb) => wb.t < wb.life);
+    for (let i = 0; i < Wd.wallBounces.length; i++) Wd.wallBounces[i].t += dt;
+    compactInPlace(Wd.wallBounces, (wb) => wb.t < wb.life);
 
     for (const fx of Wd.superFX) {
       fx.t += dt;
@@ -7973,7 +8017,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.superFX = Wd.superFX.filter((fx) => fx.t < fx.life);
+    compactInPlace(Wd.superFX, (fx) => fx.t < fx.life);
 
     for (const sw of Wd.shockwaves) {
       sw.t += dt;
@@ -7987,7 +8031,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.shockwaves = Wd.shockwaves.filter((sw) => sw.t < sw.life);
+    compactInPlace(Wd.shockwaves, (sw) => sw.t < sw.life);
 
     for (const rt of Wd.reticles) {
       rt.t += dt;
@@ -8015,7 +8059,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.reticles = Wd.reticles.filter((rt) => rt.t < rt.life);
+    compactInPlace(Wd.reticles, (rt) => rt.t < rt.life);
 
     let anyPropDetonated = false;
     for (const pr of Wd.props) {
@@ -8044,7 +8088,7 @@ window.ROOK = window.ROOK || {};
       }
     }
     if (anyPropDetonated) {
-      Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
+      compactInPlace(Wd.props, (pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
     }
     if (Wd.bonusCar) {
       if (Wd.bonusCar.wobble > 0) Wd.bonusCar.wobble = Math.max(0, Wd.bonusCar.wobble - dt);
@@ -8186,9 +8230,10 @@ window.ROOK = window.ROOK || {};
     Wd.camZoom = R.lerp(Wd.camZoom || 1.0, Wd.camZoomTarget || 1.0, clamp(dt * 9, 0, 1));
 
     // #23 Tick Smears, Brass Shell Casings & Persistent Decals!
-    for (const sm of Wd.smears) sm.t += dt;
-    Wd.smears = Wd.smears.filter((sm) => sm.t < sm.life);
-    for (const cs of Wd.casings) {
+    for (let i = 0; i < Wd.smears.length; i++) Wd.smears[i].t += dt;
+    compactInPlace(Wd.smears, (sm) => sm.t < sm.life);
+    for (let i = 0; i < Wd.casings.length; i++) {
+      const cs = Wd.casings[i];
       cs.t += dt;
       cs.x += cs.vx * dt;
       cs.y += cs.vy * dt;
@@ -8200,9 +8245,9 @@ window.ROOK = window.ROOK || {};
       }
       cs.rot += cs.vr * dt;
     }
-    Wd.casings = Wd.casings.filter((cs) => cs.t < cs.life);
-    for (const dc of Wd.decals) dc.t += dt;
-    Wd.decals = Wd.decals.filter((dc) => dc.t < dc.life);
+    compactInPlace(Wd.casings, (cs) => cs.t < cs.life);
+    for (let i = 0; i < Wd.decals.length; i++) Wd.decals[i].t += dt;
+    compactInPlace(Wd.decals, (dc) => dc.t < dc.life);
 
     // #29 Tick One-Line First-Encounter Tactical Tip
     if (Wd.activeTipT > 0) {

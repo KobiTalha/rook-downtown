@@ -71,9 +71,20 @@
   }
 
   function fitCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+    const stage = document.getElementById('stage');
+    const touchOn = document.body && document.body.classList.contains('touch');
+    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = (stage && stage.clientWidth) || Math.min(window.innerWidth || W, W);
+    // Native 960x540 arcade canvas is already supersampled on mobile touch displays (<=690px CSS);
+    // keep desktop Retina crisp up to 2x while avoiding 2.25x-4x mobile fill-rate waste.
+    const needed = touchOn ? 1 : Math.max(1, Math.min(rawDpr, (cssW * rawDpr) / W));
+    const dpr = Math.round(needed * 4) / 4;
+    const cw = Math.round(W * dpr);
+    const ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -106,8 +117,8 @@
   }
 
   applyTouchClass();
-  fitCanvas();
   layout();
+  fitCanvas();
 
   // #38 Auto-select Randomizer mode if launched via ?seed=XXXXXX share link!
   if (R.Randomizer && R.Randomizer.fromUrl) {
@@ -116,8 +127,8 @@
   }
 
   const relayout = () => {
-    fitCanvas();
     layout();
+    fitCanvas();
   };
   window.addEventListener('resize', relayout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);

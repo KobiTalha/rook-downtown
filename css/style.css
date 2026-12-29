@@ -321,9 +321,7 @@ body.menu-screen .touch-right {
   padding: 0 11px;
   border-radius: 999px;
   border: 1.5px solid rgba(148, 163, 184, 0.55);
-  background: rgba(8, 14, 28, 0.72);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(8, 14, 28, 0.84);
   color: #e2e8f0;
   font-family: inherit;
   font-size: 11px;
@@ -373,9 +371,7 @@ body.menu-screen .touch-right {
   height: 126px;
   border-radius: 50%;
   border: 2px solid rgba(255, 255, 255, 0.34);
-  background: radial-gradient(circle, rgba(15, 23, 42, 0.52) 0%, rgba(7, 11, 22, 0.34) 100%);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.72) 0%, rgba(7, 11, 22, 0.56) 100%);
   touch-action: none;
   display: flex;
   align-items: center;
@@ -435,9 +431,7 @@ body.menu-screen .touch-right {
   pointer-events: auto;
   border-radius: 50%;
   border: 2.5px solid rgba(255, 255, 255, 0.52);
-  background: rgba(10, 16, 30, 0.52);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(10, 16, 30, 0.72);
   color: #fff;
   font-family: inherit;
   font-size: 12px;
@@ -908,7 +902,7 @@ body.menu-screen .touch-right {
    ========================================================================== */
 body.shader-cps2 canvas {
   image-rendering: pixelated;
-  filter: contrast(1.04) saturate(1.06);
+  filter: none;
 }
 
 body.shader-crt canvas {
@@ -951,9 +945,7 @@ body.menu-screen .touch-smart {
   padding: 0 11px;
   border-radius: 12px;
   border: 2px solid rgba(255, 255, 255, 0.52);
-  background: rgba(10, 16, 30, 0.62);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: rgba(10, 16, 30, 0.78);
   color: #ffffff;
   font-family: inherit;
   font-size: 11px;
