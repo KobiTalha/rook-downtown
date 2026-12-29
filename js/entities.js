@@ -8378,12 +8378,20 @@ window.ROOK = window.ROOK || {};
       if (Wd.activeTipT <= 0) Wd.activeTip = null;
     }
 
-    // #25 Adaptive Multi-Layer WebAudio Sync!
+    // #25 & v16.0.0 Dynamic Multi-Layer WebAudio Sync (explore / combat / boss / tension)!
     if (R.Audio.setAdaptiveState) {
+      let hasAliveFoe = false;
+      for (let i = 0; i < Wd.enemies.length; i++) {
+        const e = Wd.enemies[i];
+        if (e && e.state !== 'dead' && e.hp > 0 && !e.def.dummy) { hasAliveFoe = true; break; }
+      }
       R.Audio.setAdaptiveState({
         combo: Wd.combo || 0,
         lowHp: !!Wd.dangerZone,
-        bossPhase2: !!(Wd.bossRef && (Wd.bossRef.desperation || Wd.bossRef.bossPhase >= 2 || (Wd.bossRef.titanParts && Wd.bossRef.titanParts.core.exposed)))
+        inCombat: hasAliveFoe || !!Wd.activeZone,
+        bossActive: !!Wd.bossActive,
+        bossPhase2: !!(Wd.bossRef && (Wd.bossRef.desperation || Wd.bossRef.bossPhase >= 2 || (Wd.bossRef.titanParts && Wd.bossRef.titanParts.core.exposed))),
+        stageTheme: (st && st.theme) || 'downtown'
       });
     }
 
