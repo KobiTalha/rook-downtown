@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v14.0.0 Arcade Graphics Edition)
+# Controls & Move List — ROOK: DINO STREETS (v15.0.0 Gameplay Depth & Portrait Fix Edition)
 
 ## Visual Reference
 
@@ -72,10 +72,18 @@
 - **Weapon Disarm & Shield Shatter (`#10`):** Heavy strikes & parries can disarm enemies and shatter **Shield Phalanx** shields into a throwable **`BROKEN SHIELD`** weapon!
 - **Elemental Weapon Infusion (`#11`):** Buy **ELEM INFUSION** in the **Garage Shop** or **Mid-Stage Shop Van** to imbue your held weapon with **Fire (Burn)**, **Cryo (Freeze)**, **Volt (Shock)**, or **Venom (Poison)** cores!
 - **Danger Zone Comeback (`#12`):** Below `20%` HP triggers heartbeat audio, crimson edge vignette, **`+15%` Crit Chance**, and faster Guard regeneration.
-- **3 Dino Mounts (`#15`):**
-  - **Raptor (`raptor`):** Fast bite (`J`), leap pounce (`U`), tail whip (`L`).
-  - **Armored Stegosaurus (`stego`):** Armored heavy tank with bone-crushing tail-spike sweeps & high knockback!
-  - **Acid Dilophosaurus (`dilo`):** Ranged acid-spit mount leaving corrosive puddles!
+- **5 Hero-Unique EX Specials (`U + L`, 50% Rage or Free EX during Overdrive) & Enhanced Supers (`R`, 100% Rage):**
+  - **ROOK:** *EX Hurricane Rush* (forward lunge pull + burn + ground-bounce) · *Meteor Dino Breaker* (seismic crater + burn).
+  - **JACK:** *EX Seismic Quake* (100 armor break + 1.4s stun + 3 cracks) · *Cadillac Strike* (turbo road-shock stun + 115 armor shatter).
+  - **HANNA:** *EX 6-Kunai Fan* (6 piercing venomous kunai both ways) · *Blade Storm* (10-blade piercing poison sweep).
+  - **CYBER-ROOK:** *EX EMP Dome* (2.0s shock stun + vaporizes nearby enemy projectiles) · *Orbital Plasma Beam* (clears enemy shots + 120 armor melt).
+  - **KAI:** *EX Venom Pack* (forward whip pull + charging spirit raptor wave) · *Pack Stampede* (dual Triceratops + spirit raptor pack).
+- **3 Dino Mounts + Stamina & Unique Mount Specials (`L` / `SPEC` while mounted):**
+  - **Mount Stamina:** Displayed live in the Player HUD and scaled by **Sanctuary Trust** (`100 + trust × 0.6`). Warns at `<= 25%` stamina and safely auto-dismounts at `0%`. Pressing `E` while mounted (or auto/KO dismounting) grants **`0.75s` invulnerability i-frames**.
+  - **Raptor (`raptor`):** Fast bite (`J`), leap pounce (`U`), **`RAPTOR POUNCE SPIN`** (`L` — 360° high-juggle tail slash).
+  - **Armored Stegosaurus (`stego`):** Armored heavy tank with **`THAGOMIZER QUAKE`** (`L` — 235px seismic wave, 90 armor break + 1.5s stun).
+  - **Acid Dilophosaurus (`dilo`):** Ranged acid spitter with **`ACID BARRAGE`** (`L` — 3-way toxic fan + 2 player-owned acid pools that poison enemies).
+- **Telegraphed Interactive Stage Hazards:** Hitting explosive barrels, gas pumps, chain crates, or neon signs arms a visible `0.75–0.85s` floor danger ring & `!` badge (fair damage to both enemies and careless players + staggered chain reactions). Hitting parked cars triggers a `4.5s` **`HONK!`** car alarm that lures nearby thugs away from you.
 
 ---
 
@@ -86,14 +94,14 @@
 - **Roguelike Dino Tower (10 Floors):** Pick between branching room cards (*Combat Arena*, *Elite Gauntlet*, *Treasure Vault*, *Hazard Gauntlet*, *Mystery Rift*, *Garage Campfire Rest*, and *Floor 10 Tower Apex Boss*).
 - **Nemesis Bounty & 20s Bounty Hunter Assassin:** Enemies that KO you return promoted in later stages with a golden crown and **Gold Bounty**; defeat surprise **Bounty Hunter** ambushes within `20s` for a guaranteed **Mythic Weapon** (`Mythic Blade` / `Mythic Cannon`)!
 - **Enemy Team-Up Synergies:** Watch out for *Brute Grabbers* hurling *Bomber Dinos* at you and *Field Medics* buffing *Shield Phalanx* armor!
-- **Settings (`O`), Shaders, Zoom & Run History (`R`):** Switch between **`CPS-2 CRISP`**, **`CRT`**, and **`SYNTHWAVE NEON`** shader presets, toggle **Dynamic Camera Micro-Zoom**, toggle **1-Line Tactical Tips**, open the **Drag-and-Drop Mobile Touch Layout Editor**, inspect your **Last 10 Runs** (`R`), and backup saves via **`ROOK10-...`** codes or JSON backup (`Shift+B` / `Shift+I`).
+- **Settings (`O`), Quality Tiers, Accessibility & Save Safety:** Switch **`QUALITY TIER`** (`AUTO` / `HIGH` / `BALANCED` / `LOW`, scaling sprite cache `260`/`160`/`96` + particles), toggle **`REDUCED FLASH`** (auto-detected on first run via `prefers-reduced-motion: reduce`), pick shader presets (`CPS-2 CRISP`, `CRT`, `SYNTHWAVE NEON`), toggle Camera Zoom & Tactical Tips, open the Drag-and-Drop Touch Layout Editor, inspect Run History (`R`), and rely on non-blocking autosave indicators + corrupt-save rolling snapshot recovery (`ROOK10`/`ROOK9`/`ROOK8` compatible).
 
 ---
 
 ## Mobile Landscape, Portrait & Gamepad
 
-- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, top smart row (**`ACT`**, **`STN`**, **`STRK`**, **`TNT`**), 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and top-right pills (`VOL`, `FULL`, `II`) — all targets strictly `>= 44×44px`!
-- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner, full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK`/`TNT` + `VOL`/`FULL`/`II` on top row; thumbstick + 6 buttons below).
+- **Landscape Mode (`844×390`+):** Full-height `100dvh` 16:9 arcade view with notch safe-area margins, left 8-way thumbstick, bottom smart row (**`ACT`**, **`STN`**, **`STRK`**, **`TNT`**) clear of Momentum/Tip bars, 6-button right cluster (`HIT`, `JUMP`, `DASH`, `SPEC`, `BLK`, `HVY`), and right-margin utility pills (`VOL`, `FULL`, `II`, `CITY`) — all 14 buttons strictly `>= 48×48px` with zero clipping!
+- **Portrait Mode (`390×844` — Playable!):** Compact non-blocking top rotate banner (`LANDSCAPE` button `>= 48px`), full-width 16:9 canvas, and clean 2-row docked **Arcade Gamepad Deck** below (`ACT`/`STN`/`STRK`/`TNT` + `VOL`/`FULL`/`II`/`CITY` on top rows; thumbstick + 6 buttons below) — all 15 buttons strictly `>= 48×48px`!
 - **Left-Handed Controls:** Settings → `LEFT-HANDED` mirrors stick and buttons in one tap and still works with the layout editor.
 - **Drag-and-Drop Touch Layout Editor (`#27`):** Open from **Settings → `TOUCH LAYOUT`**, drag the thumbstick, smart row, or button cluster anywhere you prefer, and tap **`SAVE & DONE`** (saved per Save Slot!).
 - **Gamepad API:** Left Stick / D-Pad move, `X`/`B` Light, `RB` Heavy/Charge, `LB` Block/Parry/Reflect, `A` Jump/2×Jump/Tech Roll, `Y` Special/EX, `L3` Stance, `R3` Lock-On, `LT` Action/Mount/Execute/Shop Van/Switch/Sign, `RT` Super, `LB+RB` AI Striker, `Select` Taunt, `Start` Pause. Menus use D-Pad/Stick, `A` confirm, and `B` back.

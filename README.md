@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Arcade Graphics Edition (v14.0.0)
+# ROOK: DINO STREETS — Gameplay Depth & Portrait Fix Edition (v15.0.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -13,6 +13,26 @@ Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + W
 ![Controls](https://img.shields.io/badge/controls-keyboard%20%2B%20mobile%20touch%20%2B%20gamepad-purple)
 
 </div>
+
+---
+
+## What's new in v15.0.0 — Gameplay Depth & Portrait Fix Edition
+
+- **Zero-overlap Portrait, Landscape & Desktop HUD + Strict `>= 48×48px` Touch Targets:** Fixed Player HUD / Stage Header collision (12px gap), R-O-O-K vs Combo overlap, Contracts vs Escort pill overlap, and mobile landscape smart-button coverage over Tip & Momentum bars; every mobile button across `390×844` portrait (15/15) and `844×390` landscape (14/14) is strictly `>= 48×48px` with zero clipping.
+- **Complete v14 Sprite & Portrait Coverage:** Eliminated every remaining legacy sprite/portrait fallback across KO Replay, Ending Gallery, Title Boss Preview, Story Cutscenes, Raptor Chase riders, AI Strikers, Chase T-Rex, Kai Stampede, Time Attack Ghost, and City Hub portraits.
+- **5 Hero-Unique EX Specials & Enhanced Supers:** Distinct gameplay effects per hero — **Rook** (*EX Hurricane Rush* vortex lunge + burn + ground-bounce), **Jack** (*EX Seismic Quake* armor shatter + stun + enhanced Cadillac Strike), **Hanna** (*EX 6-Kunai Fan* piercing poison), **Cyber-Rook** (*EX EMP Dome* + Orbital Beam projectile vaporizer + shock stun), and **Kai** (*EX Venom Pack* whip pull + fixed *Pack Stampede* raptor wave).
+- **Telegraphed Interactive Stage Hazards:** Existing barrels, gas pumps, chain crates, and falling neon signs now arm with a pulsing floor blast ring, countdown arc, `!` icon, and sound telegraph (fair damage to enemies & careless players + staggered chain reactions); hitting parked cars blares a 4.5s `HONK!` alarm that lures nearby thugs.
+- **Mount Depth:** Live **Mount Stamina** meter in the HUD scaled by Sanctuary trust (`100 + trust × 0.6`), low-stamina warning, safe auto-dismount, `0.75s` dismount i-frames, and unique per-mount special attacks (**Raptor Pounce Spin**, **Stego Thagomizer Quake**, **Dilo Acid Barrage** spawning enemy-damaging acid pools).
+- **Boss Phase-2 Telegraphed Signature Patterns:** Every main boss gains a real telegraphed Phase-2 move with fair dodge/jump/sidestep counterplay and a punish recovery window (*Cleaver Whirlwind Charge*, *Steam Boiler Vent*, *Bio-Spore Nova*, *Jurassic Tremor Roar*, *Shadow Blitz Barrage*).
+- **Accessibility, Low-End Performance Tiers & Save Safety:** First-run `prefers-reduced-motion: reduce` auto-detection + strict `reducedFlash`, hardware (`hardwareConcurrency`/`deviceMemory`) + FPS hysteresis quality tier (`AUTO`/`HIGH`/`BALANCED`/`LOW`, cache budgets `260`/`160`/`96`) with Settings override, subtle non-blocking autosave pill (`SAVED · SLOT N`), and corrupt-slot JSON detection offering non-blocking rolling snapshot recovery (100% `ROOK10`/`ROOK9`/`ROOK8` compatible).
+
+### Visual Comparison — Before (`v14.0.0`) vs After (`v15.0.0`)
+
+![Portrait 390x844 Before vs After v15.0.0](assets/v15-qa/before-after-portrait.png)
+
+![Landscape 844x390 Before vs After v15.0.0](assets/v15-qa/before-after-landscape.png)
+
+![Desktop 1280x720 Before vs After v15.0.0](assets/v15-qa/before-after-desktop.png)
 
 ---
 
@@ -63,7 +83,7 @@ python3 -m http.server 8000
 
 ---
 
-## Features (v14.0.0 Arcade Graphics Edition)
+## Features (v15.0.0 Gameplay Depth & Portrait Fix Edition)
 
 **v13.1.0:** Polish & Gameplay Integration — removes every blocking `window.alert()` (replaced by in-hub comic portrait dialogue cards + non-blocking toasts), hides the `#v13-hud` badge by default with an inline `DONE` button in edit mode, lifts the Momentum HUD bar above bottom strips and moves the Mission/Escort pill below the stage header/boss bars, replaces placeholder civilian/barricade circles with animated pixel-art sprites and breakable crate barricades, wires Sanctuary mount rescue/trust bonuses (+HP / +DMG) and Safehouse district bonuses (Garage shop discount, Clinic starting shield, Market heal/food boost, real request gold), spawns hittable in-arena boss machinery switches (`COOLANT VALVE`, `POWER GRID`, `BLAST DOOR`) with the Arena Challenge gold reward, and adds **Momentum Overdrive** at 100% momentum (guard-break aura + 20% attack speed + 1 free EX Special + smooth drain).
 
