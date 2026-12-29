@@ -24,10 +24,12 @@
       ctx.globalAlpha=.24;ctx.strokeStyle='#f8fafc';ctx.lineWidth=2;ctx.strokeRect(24+drift,22,W-48,H-44);ctx.globalAlpha=1;
       V.stats.storyPanels++;
     }
+    const reducedFlash=!!(R.Settings&&R.Settings.data&&R.Settings.data.reducedFlash);
     if(world.state==='bossDialogue'||world.bossActive){
-      const pulse=.5+.5*Math.sin(t*4.2);glow(W*.76,H*.42,160,'rgba(248,70,90,ALPHA)',.15+pulse*.09);
-      ctx.fillStyle='rgba(255,40,60,'+(.025+pulse*.025)+')';ctx.fillRect(0,0,W,H);
-      if(world.state==='bossDialogue'){
+      const pulse=reducedFlash?0:(.5+.5*Math.sin(t*4.2));
+      glow(W*.76,H*.42,160,'rgba(248,70,90,ALPHA)',reducedFlash?.08:(.15+pulse*.09));
+      if(!reducedFlash){ctx.fillStyle='rgba(255,40,60,'+(.025+pulse*.025)+')';ctx.fillRect(0,0,W,H);}
+      if(world.state==='bossDialogue'&&!reducedFlash){
         for(let i=0;i<3;i++){const radius=34+((t*118+i*62)%210);ctx.globalAlpha=Math.max(0,.22-radius/310);ctx.strokeStyle=i===0?'#fecaca':'#fb7185';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(W*.76,H*.44,radius,radius*.48,0,0,Math.PI*2);ctx.stroke();}
         ctx.globalAlpha=1;
       }
@@ -68,8 +70,8 @@
       if(C.executionReady){const hasObj=!!(world.v13Mission&&!world.v13Mission.done);ctx.textAlign='center';ctx.font='bold 12px monospace';ctx.fillStyle='#fde68a';ctx.fillText('BOSS BREAK — FINISHER WINDOW',W/2,hasObj?142:114);}
     }
     if(world.state==='victory'||world.state==='gameover'){
-      const pulse=.5+.5*Math.sin(t*2.8);ctx.globalAlpha=.12+pulse*.07;ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
-      const count=q==='high'?28:12;
+      const pulse=reducedFlash?0:(.5+.5*Math.sin(t*2.8));ctx.globalAlpha=reducedFlash?.08:(.12+pulse*.07);ctx.fillStyle=world.state==='victory'?'#facc15':'#ef4444';ctx.fillRect(0,0,W,H);ctx.globalAlpha=1;
+      const count=reducedFlash?6:(q==='high'?28:12);
       for(let i=0;i<count;i++){
         const x=(i*71+t*(world.state==='victory'?24:9))%W;
         const y=(i*43+t*(world.state==='victory'?48:26))%H;

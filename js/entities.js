@@ -289,8 +289,11 @@ window.ROOK = window.ROOK || {};
   }
 
   function setFlash(val) {
-    const mult = R.Settings && R.Settings.data && R.Settings.data.reducedFlash ? 0.18 : 1.0;
-    R.World.flash = Math.max(R.World.flash, val * mult);
+    if (R.Settings && R.Settings.data && R.Settings.data.reducedFlash) {
+      R.World.flash = 0;
+      return;
+    }
+    R.World.flash = Math.max(R.World.flash, val);
   }
 
   function triggerChromatic(dur) {

@@ -5884,7 +5884,7 @@ window.ROOK = window.ROOK || {};
       drawMedalToasts();
     }
 
-    if (Wd.flash > 0 && !Wd.photoMode) {
+    if (Wd.flash > 0 && !Wd.photoMode && !(R.Settings && R.Settings.data && R.Settings.data.reducedFlash)) {
       ctx.fillStyle = 'rgba(255,244,214,' + (Wd.flash * 0.55).toFixed(2) + ')';
       ctx.fillRect(0, 0, W, H);
     }
