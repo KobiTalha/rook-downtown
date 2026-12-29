@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v14.0.0 CITY & SANCTUARY EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v15.0.0 GAMEPLAY DEPTH & PORTRAIT FIX EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '14.0.0';
+  R.VERSION = '15.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -327,19 +327,51 @@ window.ROOK = window.ROOK || {};
 
   R.Settings = (() => {
     let cur = null;
+    function detectReducedMotion() {
+      try {
+        return !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      } catch (_) {
+        return false;
+      }
+    }
     function load() {
+      const base = Object.assign({}, DEFAULT_SETTINGS, {
+        keys: Object.assign({}, DEFAULT_SETTINGS.keys),
+        gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons)
+      });
       try {
         const raw = R.store.get('rook_dino_settings', null);
-        if (!raw) return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons) });
+        if (!raw) {
+          if (detectReducedMotion()) {
+            base.reducedFlash = true;
+            base.cameraZoom = false;
+            base.shakeIntensity = 0.35;
+            base.autoReducedMotion = true;
+          }
+          return base;
+        }
         const d = JSON.parse(raw);
-        return Object.assign({}, DEFAULT_SETTINGS, d, { keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons, d.gamepadButtons || {}) });
+        return Object.assign(base, d, {
+          keys: Object.assign({}, DEFAULT_SETTINGS.keys, d.keys || {}),
+          gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons, d.gamepadButtons || {})
+        });
       } catch (_) {
-        return Object.assign({}, DEFAULT_SETTINGS, { keys: Object.assign({}, DEFAULT_SETTINGS.keys), gamepadButtons: Object.assign({}, DEFAULT_SETTINGS.gamepadButtons) });
+        if (detectReducedMotion()) {
+          base.reducedFlash = true;
+          base.cameraZoom = false;
+          base.shakeIntensity = 0.35;
+        }
+        return base;
       }
     }
     cur = load();
     return {
       get data() {
+        return cur;
+      },
+      detectReducedMotion,
+      reload() {
+        cur = load();
         return cur;
       },
       save() {

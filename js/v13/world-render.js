@@ -71,14 +71,14 @@
   list.sort((a,b)=>a.z-b.z).forEach(o=>o.d());
   // Clinic shield tag under the hero
   if(p&&p.safehouseShield>0&&p.maxSafehouseShield>0){const x=p.x-cam;hpBar(ctx,x,p.z+6,34,p.safehouseShield/p.maxSafehouseShield,'#67e8f9');}
-  // Objective pill: below the top-centre stage header (y 8..52) and below boss bars (to ~98) when a boss is up.
-  if(W.v13Mission&&!W.v13Mission.done){const m=W.v13Mission,vw=R.W||960,y=(W.bossActive||W.bossRef)?106:58,w=260,x0=vw/2-w/2;
+  // Objective pill: below top-centre stage header (y 8..52) and below boss HP+part bars (to ~102) when a boss is up.
+  if(W.v13Mission&&!W.v13Mission.done){const m=W.v13Mission,vw=R.W||960,hasBoss=!!(W.bossActive||W.roadBoss||(W.bossRef&&W.bossRef.hp>0)),y=hasBoss?108:58,w=260,x0=vw/2-w/2;
    const label=m.type==='escort'?'ESCORT '+(m.name||'')+' '+Math.round(m.progress/m.goal*100)+'%':m.type==='protection'?'PROTECT CIVILIANS '+m.remaining+' LEFT':'OBJECTIVE '+(m.index+1)+'/'+m.steps.length+' '+((m.steps[m.index]||{}).label||'');
    const ratio=m.type==='escort'?m.progress/m.goal:m.type==='protection'?Math.min(1,m.progress/75):m.index/m.steps.length;
-   ctx.fillStyle='rgba(3,7,18,.82)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y,w,20,6);else ctx.rect(x0,y,w,20);ctx.fill();ctx.strokeStyle='#22c55e';ctx.lineWidth=1;ctx.stroke();
+   ctx.fillStyle='rgba(3,7,18,.84)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,y,w,20,6);else ctx.rect(x0,y,w,20);ctx.fill();ctx.strokeStyle='#22c55e';ctx.lineWidth=1;ctx.stroke();
    px(ctx,x0+6,y+15,w-12,2,'#14532d');px(ctx,x0+6,y+15,Math.round((w-12)*Math.max(0,Math.min(1,ratio))),2,'#4ade80');
    ctx.fillStyle='#bbf7d0';ctx.font='bold 10px monospace';ctx.textAlign='center';let s=label;while(ctx.measureText(s).width>w-14&&s.length>4)s=s.slice(0,-2);ctx.fillText(s,vw/2,y+12);}
   ctx.restore();
  };
- V.worldRender={active:true,version:'14.0.0'};
+ V.worldRender={active:true,version:'15.0.0'};
 })(window.ROOK);

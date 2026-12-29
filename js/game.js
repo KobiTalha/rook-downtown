@@ -1057,11 +1057,12 @@
           } else if (row === 4) {
             R.Settings.set('autoCombo', !cfg.autoCombo);
           } else if (row === 5) {
-            const qList = ['auto', 'high', 'low'];
+            const qList = ['auto', 'high', 'balanced', 'low'];
             const qi = Math.max(0, qList.indexOf(cfg.lowQuality || 'auto'));
             const nextQ = qList[(qi + stepDir + qList.length) % qList.length];
             R.Settings.set('lowQuality', nextQ);
-            R.Settings.set('showFps', !cfg.showFps);
+            R.Settings.set('showFps', nextQ !== 'auto' ? true : !cfg.showFps);
+            if (R.V14 && R.V14.perf) R.V14.perf.setMode(nextQ);
           } else if (row === 6) {
             R.Settings.set('colorblind', !cfg.colorblind);
           } else if (row === 7) {
@@ -2325,10 +2326,12 @@
             } else if (i === 4) {
               R.Settings.set('autoCombo', !cfg.autoCombo);
             } else if (i === 5) {
-              const qList = ['auto', 'high', 'low'];
+              const qList = ['auto', 'high', 'balanced', 'low'];
               const qi = Math.max(0, qList.indexOf(cfg.lowQuality || 'auto'));
-              R.Settings.set('lowQuality', qList[(qi + 1) % qList.length]);
-              R.Settings.set('showFps', !cfg.showFps);
+              const nextQ = qList[(qi + 1) % qList.length];
+              R.Settings.set('lowQuality', nextQ);
+              R.Settings.set('showFps', nextQ !== 'auto' ? true : !cfg.showFps);
+              if (R.V14 && R.V14.perf) R.V14.perf.setMode(nextQ);
             } else if (i === 6) {
               R.Settings.set('colorblind', !cfg.colorblind);
             } else if (i === 7) {
@@ -3253,13 +3256,13 @@
     fpsFrames++;
     if (fpsAccum >= 0.45) {
       Wd.fps = Math.round(fpsFrames / fpsAccum);
-      const qPref = (R.Settings && R.Settings.data && R.Settings.data.lowQuality) || 'auto';
-      if (qPref === 'low') {
-        Wd.lowQualityActive = true;
-      } else if (qPref === 'high') {
-        Wd.lowQualityActive = false;
+      if (R.V14 && R.V14.perf && R.V14.perf.sample) {
+        R.V14.perf.sample(Wd.fps, fpsAccum);
       } else {
-        if (Wd.fps < 42) {
+        const qPref = (R.Settings && R.Settings.data && R.Settings.data.lowQuality) || 'auto';
+        if (qPref === 'low') Wd.lowQualityActive = true;
+        else if (qPref === 'high') Wd.lowQualityActive = false;
+        else if (Wd.fps < 42) {
           Wd.lowFpsTimer = (Wd.lowFpsTimer || 0) + fpsAccum;
           if (Wd.lowFpsTimer >= 2.0) Wd.lowQualityActive = true;
         } else {

@@ -289,8 +289,11 @@ window.ROOK = window.ROOK || {};
   }
 
   function setFlash(val) {
-    const mult = R.Settings && R.Settings.data && R.Settings.data.reducedFlash ? 0.18 : 1.0;
-    R.World.flash = Math.max(R.World.flash, val * mult);
+    if (R.Settings && R.Settings.data && R.Settings.data.reducedFlash) {
+      R.World.flash = 0;
+      return;
+    }
+    R.World.flash = Math.max(R.World.flash, val);
   }
 
   function triggerChromatic(dur) {
@@ -2214,18 +2217,19 @@ window.ROOK = window.ROOK || {};
             forceCrit: true,
             elem: 'burn',
             groundBounce: true,
-            armorDmg: 80,
+            armorDmg: 85,
             styleTag: 'super'
           });
         }
       }
       if (Wd.bonusCar && !Wd.bonusCar.wrecked) damageBonusCar(Math.round(70 * mult), Wd.bonusCar.x);
     } else if (p.hero.id === 'jack') {
-      // CADILLAC STRIKE: summons Jack's turbo Cadillac ripping across screen!
-      Wd.superFX.push({ kind: 'cadillac', x: Wd.camX - 110, z: p.z, vx: 980, t: 0, life: 1.35, hitIds: Object.create(null), dmg: Math.round(82 * mult) });
+      // CADILLAC STRIKE: turbo Cadillac rips across screen — high armor break + road-shock stun + scorch!
+      Wd.superFX.push({ kind: 'cadillac', x: Wd.camX - 110, z: p.z, vx: 980, t: 0, life: 1.35, hitIds: Object.create(null), dmg: Math.round(86 * mult), stunDur: 1.6, armorDmg: 115 });
+      for (let i = -1; i <= 2; i++) spawnCrack(p.x + i * 110, p.z + 10, 34);
       R.Audio.engineRev();
     } else if (p.hero.id === 'hanna') {
-      // BLADE STORM: 10 piercing golden-cyan blades sweeping both directions!
+      // BLADE STORM: 10 piercing venomous cyan-gold blades sweeping both directions!
       Wd.superFX.push({ kind: 'bladeStorm', x: p.x, z: p.z, t: 0, life: 0.72 });
       for (let k = -2; k <= 2; k++) {
         for (const dir of [-1, 1]) {
@@ -2238,33 +2242,26 @@ window.ROOK = window.ROOK || {};
             vx: dir * 780,
             vz: k * 14,
             vy: 0,
-            damage: Math.round(54 * mult),
+            damage: Math.round(56 * mult),
             pierce: true,
             knockdown: true,
+            elem: 'poison',
             color: '#38bdf8',
             life: 0.85
           });
         }
       }
     } else if (p.hero.id === 'kai') {
-      // #27 KAI: PACK STAMPEDE — summons dual Triceratops + spirit raptors charging across lanes!
+      // #27 KAI: PACK STAMPEDE — summons dual Triceratops + spirit raptor pack charging across lanes!
       spawnTriceratops(clamp(p.z - 45, Z_MIN + 16, Z_MAX - 16));
       spawnTriceratops(clamp(p.z + 45, Z_MIN + 16, Z_MAX - 16));
-      Wd.superFX.push({ kind: 'meteor', x: p.x, z: p.z, t: 0, life: 0.72 });
-      for (const e of Wd.enemies) {
-        if (e.state === 'dead') continue;
-        if (Math.abs(e.x - p.x) < 420) {
-          damageEnemy(e, Math.round(62 * mult), p.facing * 320, 390, true, e.x, e.z - 54, {
-            forceCrit: true,
-            elem: 'poison',
-            armorDmg: 75,
-            styleTag: 'super'
-          });
-        }
-      }
+      Wd.superFX.push({ kind: 'stampede', x: Wd.camX - 40, z: p.z, vx: 680, t: 0, life: 1.45, hitIds: Object.create(null), dmg: Math.round(68 * mult), elem: 'poison', armorDmg: 85 });
+      R.Audio.roar();
     } else {
-      // CYBER-ROOK: ORBITAL PLASMA BEAM sweeping across screen!
-      Wd.superFX.push({ kind: 'orbitalBeam', x: p.x + p.facing * 120, z: p.z, vx: p.facing * 360, t: 0, life: 0.92, hitIds: Object.create(null), dmg: Math.round(86 * mult) });
+      // CYBER-ROOK: ORBITAL PLASMA BEAM — vaporizes enemy projectiles + shock + 120 armor melt!
+      Wd.projectiles = (Wd.projectiles || []).filter((pr) => pr.from !== 'enemy');
+      Wd.superFX.push({ kind: 'orbitalBeam', x: p.x + p.facing * 120, z: p.z, vx: p.facing * 380, t: 0, life: 0.96, hitIds: Object.create(null), dmg: Math.round(88 * mult), armorDmg: 120, stunDur: 1.5 });
+      R.Audio.taserShock();
     }
     return true;
   }
@@ -3112,7 +3109,7 @@ window.ROOK = window.ROOK || {};
         const mDef = (R.MOUNT_TYPES && R.MOUNT_TYPES[mk]) || { name: 'VELOCIRAPTOR', color: '#4ade80' };
         const mHp = mk === 'stego' ? 5 : 3;
         Wd.mounts.splice(i, 1);
-        p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp };
+        p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp, stamina: 100, maxStamina: 100, lowWarned: false };
         v13Hook('onMount', p, mk);
         p.mountKind = mk;
         p.weapon = null;
@@ -3360,7 +3357,7 @@ window.ROOK = window.ROOK || {};
       popup(pr.x, pr.z - 92, 'HYDRO BLAST!', '#38bdf8', 2.4);
       burst(pr.x, pr.z - 22, 26, ['#38bdf8', '#bae6fd', '#ffffff'], 280, 0.55, 5, 420);
     } else if (pr.type === 'neonSign') {
-      // #21 Falling Neon Sign shocks all nearby enemies!
+      // #21 Falling Neon Sign shocks nearby enemies + careless players inside the telegraphed drop zone!
       R.Audio.taserShock();
       setShake(10);
       spawnCrack(pr.x, pr.z, 36);
@@ -3371,9 +3368,12 @@ window.ROOK = window.ROOK || {};
           damageEnemy(e, 46, (e.x >= pr.x ? 1 : -1) * 200, 260, true, e.x, e.z - 48, { elem: 'shock', stunDur: 2.0, styleTag: 'env' });
         }
       }
+      if (Wd.player && Wd.player.invuln <= 0 && Wd.player.y < 38 && Math.abs(Wd.player.x - pr.x) < 110 && Math.abs(Wd.player.z - pr.z) < 52) {
+        damagePlayer(12, Wd.player.x >= pr.x ? 1 : -1, false, null);
+      }
       spawnPickup(pr.x, pr.z, pr.drop);
     } else if (pr.type === 'gasPump' || pr.type === 'chainCrate' || pr.type === 'flameBarrel') {
-      // #21 Destructible Environment Chain Reactions!
+      // #21 Destructible Environment Chain Reactions (fair damage to enemies & careless players + staggered chain arming!)
       const rad = pr.type === 'gasPump' ? 195 : 160;
       const dmg = pr.type === 'gasPump' ? 68 : 50;
       const lbl = pr.type === 'gasPump' ? 'GAS PUMP BLAST!!' : pr.type === 'chainCrate' ? 'CHAIN BLAST!' : 'BOOM!';
@@ -3383,13 +3383,26 @@ window.ROOK = window.ROOK || {};
           applyStatusToEnemy(e, 'burn');
         }
       }
+      if (Wd.player && Wd.player.invuln <= 0 && Wd.player.y < 38 && Math.abs(Wd.player.x - pr.x) < rad * 0.78 && Math.abs(Wd.player.z - pr.z) < 58) {
+        damagePlayer(14, Wd.player.x >= pr.x ? 1 : -1, false, null);
+      }
       spawnPickup(pr.x, pr.z, pr.drop);
       if ((depth || 0) < 3) {
         let chained = false;
         for (const other of Wd.props) {
-          if (other !== pr && !other._broken && other.hp > 0 && Math.abs(other.x - pr.x) < rad + 40 && Math.abs(other.z - pr.z) < 90) {
+          if (other !== pr && !other._broken && other.hp > 0 && Math.abs(other.x - pr.x) < rad + 50 && Math.abs(other.z - pr.z) < 92) {
             chained = true;
-            breakProp(other, (depth || 0) + 1);
+            if (other.type === 'flameBarrel' || other.type === 'gasPump' || other.type === 'chainCrate' || other.type === 'neonSign') {
+              if (!other.armed) {
+                other.armed = true;
+                other.armMax = 0.38;
+                other.armT = 0.38;
+                other.armDepth = (depth || 0) + 1;
+                other.wobble = 0.38;
+              }
+            } else {
+              breakProp(other, (depth || 0) + 1);
+            }
           }
         }
         if (chained) {
@@ -3417,6 +3430,21 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  function armHazardProp(pr, fuseSec, depth) {
+    if (!pr || pr._broken || pr.armed) return false;
+    pr.armed = true;
+    pr.armMax = fuseSec;
+    pr.armT = fuseSec;
+    pr.armDepth = depth || 0;
+    pr.armBeepT = 0.22;
+    pr.hp = Math.max(1, pr.hp);
+    pr.wobble = 0.35;
+    R.Audio.clang();
+    showTacticalTip('hazard_telegraph');
+    popup(pr.x, pr.z - 98, pr.type === 'neonSign' ? 'SIGN FALLING!' : 'ARMED! MOVE!', '#facc15', 1.65, 'status', 3);
+    return true;
+  }
+
   function hitPropsInRange(x, z, reach, facing) {
     const Wd = R.World;
     let hitAny = false;
@@ -3427,17 +3455,30 @@ window.ROOK = window.ROOK || {};
       const dz = Math.abs(pr.z - z);
       if (dz <= Z_HIT_DEPTH + 18 && ((facing > 0 && dx >= -halfW && dx <= reach + halfW * 0.6) || (facing < 0 && dx <= halfW && dx >= -reach - halfW * 0.6))) {
         pr.hp--;
-        pr.wobble = 0.22;
+        pr.wobble = 0.24;
         hitAny = true;
         hitSpark(pr.x, pr.z - 32, pr.hp <= 0);
-        if (pr.hp <= 0) {
+        if (pr.type === 'parkedCar' && pr.hp > 0) {
+          pr.alarmT = 4.5;
+          pr.alarmBeepT = 0;
+          R.Audio.clang();
+          showTacticalTip('hazard_telegraph');
+          popup(pr.x, pr.z - 102, 'CAR ALARM! LURING THUGS!', '#fde047', 1.75, 'status', 3);
+        } else if (pr.hp <= 0 && (pr.type === 'flameBarrel' || pr.type === 'gasPump' || pr.type === 'chainCrate' || pr.type === 'neonSign')) {
+          if (!pr.armed) {
+            armHazardProp(pr, pr.type === 'neonSign' ? 0.75 : 0.85, 0);
+          } else {
+            // Hitting an already-armed hazard detonates it early!
+            pr.armT = 0.04;
+          }
+        } else if (pr.hp <= 0) {
           breakProp(pr, 0);
         } else {
           R.Audio.clang();
         }
       }
     }
-    Wd.props = Wd.props.filter((pr) => pr.hp > 0 && !pr._broken);
+    Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
     return hitAny;
   }
 
@@ -4055,9 +4096,11 @@ window.ROOK = window.ROOK || {};
     }
     if (p.state === 'hurt' || p.state === 'down' || p.state === 'special') return;
 
-    // #13 EX SPECIAL (+ v13.1 Momentum Overdrive free EX Special with 0 Rage cost!)
+    // #13 EX SPECIAL (+ v13.1 Momentum Overdrive free EX + v15.0 5 Hero-Unique EX Mechanics!)
     const freeEx = !!(R.V12 && R.V12.combat && R.V12.combat.freeExReady && !p.mountedRaptor);
     const useEx = !!(freeEx || (isEx && p.rage >= 50 && p.rage < 100 && !p.mountedRaptor));
+    let exLabel = 'EX ' + p.hero.specialName;
+    let exColor = '#fde047';
     if (useEx) {
       if (freeEx) {
         R.V12.combat.consumeFreeEx();
@@ -4068,15 +4111,125 @@ window.ROOK = window.ROOK || {};
       R.Audio.exBurst();
       unlockMedal('ex_master');
       if (R.Audio.announcerCall) R.Audio.announcerCall('super');
-      spawnShockwave(p.x, p.z, 210, '#fde047', 0, 'player');
-      for (const e of Wd.enemies) {
-        if (e.state !== 'dead' && Math.abs(e.x - p.x) < 210 && Math.abs(e.z - p.z) < 88) {
-          damageEnemy(e, Math.round(48 * playerDamageMult(p)), (e.x >= p.x ? 1 : -1) * 360, 420, true, e.x, e.z - 52, {
-            forceCrit: true,
-            heavy: true,
-            armorDmg: 65,
-            styleTag: 'ex'
-          });
+      const mult = playerDamageMult(p);
+      const hid = p.hero.id;
+      if (hid === 'rook') {
+        // ROOK: EX HURRICANE RUSH — forward blazing lunge, pulls foes in + burn + ground-bounce!
+        exLabel = 'EX HURRICANE RUSH';
+        exColor = '#fb923c';
+        p.vx = (p.facing || 1) * 420;
+        spawnShockwave(p.x + (p.facing || 1) * 48, p.z, 215, '#fb923c', 0, 'player');
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - (p.x + (p.facing || 1) * 40)) < 215 && Math.abs(e.z - p.z) < 92) {
+            e.x = R.lerp(e.x, p.x + (p.facing || 1) * 72, 0.45);
+            damageEnemy(e, Math.round(52 * mult), (p.facing || 1) * 320, 410, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              elem: 'burn',
+              groundBounce: true,
+              armorDmg: 65,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'jack') {
+        // JACK: EX SEISMIC QUAKE — earth-shattering slam, 3 ground cracks, high launch + 100 armor break + 1.4s stun!
+        exLabel = 'EX SEISMIC QUAKE';
+        exColor = '#facc15';
+        spawnShockwave(p.x, p.z, 240, '#facc15', 0, 'player');
+        for (let i = -1; i <= 1; i++) spawnCrack(p.x + i * 78, p.z + Math.abs(i) * 10, 38);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 240 && Math.abs(e.z - p.z) < 98) {
+            e.stunT = Math.max(e.stunT || 0, 1.4);
+            damageEnemy(e, Math.round(56 * mult), (e.x >= p.x ? 1 : -1) * 260, 520, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              armorDmg: 100,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'hanna') {
+        // HANNA: EX 6-KUNAI FAN — fires 6 piercing venomous kunai both directions (540px range)!
+        exLabel = 'EX 6-KUNAI FAN';
+        exColor = '#38bdf8';
+        p.vx = -(p.facing || 1) * 140;
+        spawnShockwave(p.x, p.z, 145, '#38bdf8', 0, 'player');
+        for (const dir of [-1, 1]) {
+          for (let k = -1; k <= 1; k++) {
+            Wd.projectiles.push({
+              from: 'player',
+              kind: 'bullet',
+              x: p.x + dir * 20,
+              z: clamp(p.z + k * 24, Z_MIN + 8, Z_MAX - 8),
+              y: 50,
+              vx: dir * 740,
+              vz: k * 18,
+              vy: 0,
+              damage: Math.round(38 * mult),
+              pierce: true,
+              knockdown: true,
+              elem: 'poison',
+              color: '#38bdf8',
+              life: 0.75
+            });
+          }
+        }
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 130 && Math.abs(e.z - p.z) < 76) {
+            damageEnemy(e, Math.round(32 * mult), (e.x >= p.x ? 1 : -1) * 300, 340, true, e.x, e.z - 50, {
+              forceCrit: true,
+              elem: 'poison',
+              armorDmg: 45,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else if (hid === 'cyber') {
+        // CYBER-ROOK: EX EMP CHAIN DOME — 260px shock dome, 2.0s stun + vaporizes enemy projectiles!
+        exLabel = 'EX EMP DOME';
+        exColor = '#22d3ee';
+        spawnShockwave(p.x, p.z, 265, '#22d3ee', 0, 'player');
+        R.Audio.taserShock();
+        let clearedProj = 0;
+        Wd.projectiles = (Wd.projectiles || []).filter((pr) => {
+          if (pr.from === 'enemy' && Math.abs(pr.x - p.x) < 280) {
+            clearedProj++;
+            burst(pr.x, pr.z - (pr.y || 40), 6, ['#22d3ee', '#fde047'], 160, 0.25, 3, 20);
+            return false;
+          }
+          return true;
+        });
+        if (clearedProj > 0) popup(p.x, p.z - 142, 'EMP CLEARED ' + clearedProj + ' SHOTS!', '#22d3ee', 1.45, 'status', 3);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 265 && Math.abs(e.z - p.z) < 96) {
+            e.stunT = Math.max(e.stunT || 0, 2.0);
+            damageEnemy(e, Math.round(46 * mult), (e.x >= p.x ? 1 : -1) * 280, 360, true, e.x, e.z - 54, {
+              forceCrit: true,
+              heavy: true,
+              elem: 'shock',
+              armorDmg: 85,
+              styleTag: 'ex'
+            });
+          }
+        }
+      } else {
+        // KAI: EX VENOM PACK — 280px forward whip pull/poison + charging spirit raptor wave!
+        exLabel = 'EX VENOM PACK';
+        exColor = '#4ade80';
+        const f = p.facing || 1;
+        spawnShockwave(p.x + f * 90, p.z, 220, '#4ade80', 0, 'player');
+        Wd.superFX.push({ kind: 'stampede', x: p.x - f * 40, z: p.z, vx: f * 640, t: 0, life: 0.92, hitIds: Object.create(null), dmg: Math.round(44 * mult), elem: 'poison', armorDmg: 65 });
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && ((e.x - p.x) * f > -40) && Math.abs(e.x - p.x) < 280 && Math.abs(e.z - p.z) < 92) {
+            e.x = R.lerp(e.x, p.x + f * 90, 0.38);
+            damageEnemy(e, Math.round(42 * mult), f * 260, 380, true, e.x, e.z - 52, {
+              forceCrit: true,
+              elem: 'poison',
+              armorDmg: 60,
+              styleTag: 'ex'
+            });
+          }
         }
       }
     } else {
@@ -4089,26 +4242,101 @@ window.ROOK = window.ROOK || {};
       if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
       p.grabTarget = null;
     }
+    let mountSpecLabel = 'RAPTOR POUNCE SPIN';
+    let mountSpecColor = '#4ade80';
+    if (p.mountedRaptor) {
+      const mk = p.mountedRaptor.kind || 'raptor';
+      const mult = playerDamageMult(p);
+      p.mountedRaptor.stamina = Math.max(0, (p.mountedRaptor.stamina != null ? p.mountedRaptor.stamina : 100) - 18);
+      if (mk === 'stego') {
+        // STEGO: THAGOMIZER QUAKE — seismic spike wave + 3 ground cracks + 90 armor break + 1.5s stun!
+        mountSpecLabel = 'THAGOMIZER QUAKE';
+        mountSpecColor = '#f59e0b';
+        spawnShockwave(p.x, p.z, 235, '#f59e0b', 0, 'player');
+        for (let i = -1; i <= 1; i++) spawnCrack(p.x + i * 74, p.z + Math.abs(i) * 8, 36);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 235 && Math.abs(e.z - p.z) < 96) {
+            e.stunT = Math.max(e.stunT || 0, 1.5);
+            damageEnemy(e, Math.round(52 * mult), (e.x >= p.x ? 1 : -1) * 320, 420, true, e.x, e.z - 52, {
+              heavy: true,
+              armorDmg: 90,
+              styleTag: 'mount'
+            });
+          }
+        }
+      } else if (mk === 'dilo') {
+        // DILO: ACID BARRAGE — 3-way toxic acid spit + 2 player-owned bubbling acid pools that poison foes!
+        mountSpecLabel = 'ACID BARRAGE';
+        mountSpecColor = '#a3e635';
+        const f = p.facing || 1;
+        spawnShockwave(p.x + f * 40, p.z, 150, '#a3e635', 0, 'player');
+        for (let k = -1; k <= 1; k++) {
+          Wd.projectiles.push({
+            from: 'player',
+            kind: 'bullet',
+            x: p.x + f * 32,
+            z: clamp(p.z + k * 24, Z_MIN + 8, Z_MAX - 8),
+            y: 48,
+            vx: f * 620,
+            vz: k * 28,
+            vy: 0,
+            damage: Math.round(34 * mult),
+            pierce: false,
+            knockdown: true,
+            elem: 'poison',
+            color: '#a3e635',
+            life: 0.72
+          });
+        }
+        for (let k = 1; k <= 2; k++) {
+          if (Wd.acidPools.length > 7) Wd.acidPools.shift();
+          Wd.acidPools.push({
+            from: 'player',
+            x: clamp(p.x + f * (95 * k), Wd.camX + 40, Wd.camX + W - 40),
+            z: clamp(p.z + (k === 1 ? -14 : 14), Z_MIN + 10, Z_MAX - 10),
+            r: 50,
+            t: 0,
+            life: 5.5,
+            hitCd: 0
+          });
+        }
+      } else {
+        // RAPTOR: POUNCE SPIN — 360 leaping tail slash with high juggle!
+        mountSpecLabel = 'RAPTOR POUNCE SPIN';
+        mountSpecColor = '#4ade80';
+        p.vx = (p.facing || 1) * 260;
+        spawnShockwave(p.x, p.z, 185, '#4ade80', 0, 'player');
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 185 && Math.abs(e.z - p.z) < 86) {
+            damageEnemy(e, Math.round(42 * mult), (e.x >= p.x ? 1 : -1) * 280, 440, true, e.x, e.z - 52, {
+              heavy: true,
+              armorDmg: 55,
+              styleTag: 'mount'
+            });
+          }
+        }
+      }
+    }
     p.blocking = false;
     p.tauntT = 0;
     p.state = 'special';
     p.stateT = useEx ? 0.58 : 0.52;
     p.hitDealt = false;
     p.invuln = useEx ? 0.85 : 0.68;
-    p.vy = useEx ? 310 : 260;
+    p.vy = useEx ? 310 : p.mountedRaptor ? 330 : 260;
     if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
     if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
-    Wd.dojoFrameData = { move: useEx ? 'EX SPECIAL' : p.mountedRaptor ? 'TAIL WHIP' : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 48 : 30 };
+    Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? mountSpecLabel : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : p.mountedRaptor ? 45 : 30 };
     if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
     R.Audio.special();
     if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'heavy');
     setShake(useEx ? 13 : 9);
     setFlash(useEx ? 0.28 : 0.18);
-    const specCol = useEx ? '#fde047' : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
+    const specCol = useEx ? exColor : p.mountedRaptor ? mountSpecColor : p.hero.palette.accent;
     spawnSlash(p.x + 20, p.z - 50, 1, useEx ? 84 : 68, specCol);
     spawnSlash(p.x - 20, p.z - 50, -1, useEx ? 84 : 68, specCol);
-    popup(p.x, p.z - 115, freeEx ? 'FREE EX ' + p.hero.specialName + '!!' : useEx ? 'EX ' + p.hero.specialName + '!!' : p.mountedRaptor ? 'RAPTOR TAIL WHIP!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
+    popup(p.x, p.z - 115, freeEx ? 'FREE ' + exLabel + '!!' : useEx ? exLabel + '!!' : p.mountedRaptor ? mountSpecLabel + '!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
     burst(p.x, p.z - 46, useEx ? 38 : 26, [specCol, '#fde047', '#fff'], 340, 0.48, 5.5, 80);
   }
 
@@ -4408,15 +4636,41 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (input.ragePressed) activateRage(p);
-    if (input.liftPressed) {
-      // #49 Reliable Raptor Mount Dismount when pressing E while holding Down or jumping!
-      if (p.mountedRaptor && (input.dz > 0.35 || p.y > 4)) {
-        Wd.mounts.push({ x: p.x - p.facing * 26, z: p.z });
+    // v15.0 Mount Stamina drain, low-stamina warning & safe auto-dismount with 0.75s i-frames!
+    const curMountStage = R.STAGES && R.STAGES[Wd.stageIdx];
+    if (p.mountedRaptor && (!curMountStage || curMountStage.mode !== 'raptorChase')) {
+      const m = p.mountedRaptor;
+      if (m.maxStamina == null) m.maxStamina = 100;
+      if (m.stamina == null) m.stamina = m.maxStamina;
+      const moving = Math.abs(input.dx) > 0.15 || Math.abs(input.dz) > 0.15;
+      m.stamina = Math.max(0, m.stamina - (moving ? 7.5 : 3.2) * dt);
+      if (m.stamina <= m.maxStamina * 0.25 && m.stamina > 0 && !m.lowWarned) {
+        m.lowWarned = true;
+        if (R.Audio && R.Audio.tick) R.Audio.tick();
+        popup(p.x, p.z - 124, 'MOUNT LOW STAMINA!', '#facc15', 1.8, 'status', 3);
+      }
+      if (m.stamina <= 0) {
+        const restKind = m.kind || 'raptor';
+        Wd.mounts.push({ x: clamp(p.x - p.facing * 36, Wd.camX + 48, Wd.camX + W - 48), z: p.z, kind: restKind });
         p.mountedRaptor = null;
         p.vy = 260;
+        p.invuln = Math.max(p.invuln, 0.75);
         R.Audio.jump();
-        popup(p.x, p.z - 118, 'DISMOUNTED!', '#4ade80', 2.0, 'status', 2);
+        popup(p.x, p.z - 124, 'MOUNT TIRED! DISMOUNT!', '#fde047', 2.0, 'status', 3);
+      }
+    }
+
+    if (input.ragePressed) activateRage(p);
+    if (input.liftPressed) {
+      // #49 & v15.0 Reliable Mount Dismount on E (with 0.75s safe i-frames and mount kind preserved!)
+      if (p.mountedRaptor) {
+        const restKind = p.mountedRaptor.kind || 'raptor';
+        Wd.mounts.push({ x: clamp(p.x - p.facing * 28, Wd.camX + 48, Wd.camX + W - 48), z: p.z, kind: restKind });
+        p.mountedRaptor = null;
+        p.vy = 260;
+        p.invuln = Math.max(p.invuln, 0.75);
+        R.Audio.jump();
+        popup(p.x, p.z - 118, 'DISMOUNTED! (I-FRAMES)', '#4ade80', 1.9, 'status', 2);
       } else if (
         !tryExecuteFinisher(p) &&
         !tryOpenShopVan(p) &&
@@ -5601,6 +5855,131 @@ window.ROOK = window.ROOK || {};
         }
       }
 
+      // v15.0 BOSS PHASE-2 REAL TELEGRAPHED PATTERNS (fair counterplay + punish recovery!)
+      if (e.def.boss && e.bossPhase >= 2 && e.state !== 'dead') {
+        if (e.state === 'p2Windup') {
+          e.stateT -= dt;
+          e.anim += dt * 10;
+          if (e.stateT <= 0) {
+            const p2k = e.p2Kind;
+            e.p2Telegraph = null;
+            if (p2k === 'cleaverCharge') {
+              e.state = 'p2Exec';
+              e.stateT = 0.62;
+              e.p2HitDealt = false;
+              R.Audio.dash();
+              setShake(6);
+            } else if (p2k === 'steamVent') {
+              // 3 spaced blast circles with guaranteed safe pockets between them!
+              const cx = clamp(p.x, Wd.camX + 200, Wd.camX + W - 200);
+              for (const off of [-170, 0, 170]) {
+                Wd.reticles.push({ x: clamp(cx + off, Wd.camX + 56, Wd.camX + W - 56), z: clamp(p.z + (off === 0 ? 0 : 18), Z_MIN + 18, Z_MAX - 16), t: 0, life: 0.85, dmg: 20, elem: 'burn' });
+              }
+              R.Audio.boom();
+              e.state = 'p2Recover';
+              e.stateT = 0.68;
+            } else if (p2k === 'bioSpore') {
+              // 3 spaced mutagenic spore zones spawning short-lived acid puddles!
+              for (const off of [-155, 0, 155]) {
+                Wd.reticles.push({ x: clamp(e.x + e.facing * 120 + off, Wd.camX + 60, Wd.camX + W - 60), z: clamp(p.z + (off === 0 ? -16 : 20), Z_MIN + 18, Z_MAX - 16), t: 0, life: 0.85, dmg: 18, elem: 'poison', spawnAcid: true });
+              }
+              R.Audio.roar();
+              e.state = 'p2Recover';
+              e.stateT = 0.72;
+            } else if (p2k === 'tremorRoar') {
+              // Low ground shockwave cleanly avoided by jumping (p.y > 24)!
+              spawnShockwave(e.x, e.z, 310, '#f97316', 22, 'enemy');
+              spawnCrack(e.x, e.z, 46);
+              R.Audio.roar();
+              setShake(10);
+              e.state = 'p2Recover';
+              e.stateT = 0.75;
+            } else {
+              // Shadow Blitz 3-lane energy fan with wide dodge corridors
+              for (const vz of [-78, 0, 78]) {
+                Wd.projectiles.push({
+                  from: 'enemy',
+                  kind: 'laser',
+                  x: e.x + e.facing * 42,
+                  z: e.z,
+                  y: 44,
+                  vx: e.facing * 440,
+                  vz,
+                  vy: 0,
+                  damage: 18,
+                  color: '#c084fc',
+                  life: 1.4
+                });
+              }
+              R.Audio.laser();
+              e.state = 'p2Recover';
+              e.stateT = 0.68;
+            }
+          }
+          continue;
+        }
+        if (e.state === 'p2Exec') {
+          e.stateT -= dt;
+          e.x = clamp(e.x + e.facing * 510 * dt, Wd.camX + 36, Wd.camX + W - 36);
+          e.anim += dt * 22;
+          if (!e.p2HitDealt && p && p.y < 36 && Math.abs(p.x - e.x) < 62 && Math.abs(p.z - e.z) < 28) {
+            e.p2HitDealt = true;
+            damagePlayer(Math.round(eDmg * 1.15), e.facing, true, e);
+          }
+          if (e.stateT <= 0) {
+            e.state = 'p2Recover';
+            e.stateT = 0.72;
+            popup(e.x, e.z - 122, 'OPEN! PUNISH!', '#4ade80', 1.4, 'status', 2);
+          }
+          continue;
+        }
+        if (e.state === 'p2Recover') {
+          e.stateT -= dt;
+          e.postAttackT = Math.max(e.postAttackT || 0, e.stateT);
+          if (e.stateT <= 0) {
+            e.state = 'approach';
+            e.aiT = 0.55;
+          }
+          continue;
+        }
+        if (e.state === 'approach' && e.stunT <= 0) {
+          e.p2MoveCd = (e.p2MoveCd != null ? e.p2MoveCd : 2.6) - dt;
+          if (e.p2MoveCd <= 0) {
+            e.p2MoveCd = rand(5.4, 6.8);
+            e.facing = p.x >= e.x ? 1 : -1;
+            e.state = 'p2Windup';
+            R.Audio.clashHit();
+            if (e.type === 'boss_vice' || e.type === 'boss_slisa') {
+              e.p2Kind = 'cleaverCharge';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'lane', x1: e.x, x2: clamp(e.x + e.facing * 320, Wd.camX + 36, Wd.camX + W - 36), z: e.z, halfZ: 28, color: '#ef4444', label: 'SIDESTEP! WHIRLWIND' };
+              popup(e.x, e.z - 134, 'CLEAVER WHIRLWIND!', '#ef4444', 1.85, 'status', 3);
+            } else if (e.type === 'boss_conductor') {
+              e.p2Kind = 'steamVent';
+              e.stateT = 0.78;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 95, color: '#fb923c', label: 'BOILER VENT!' };
+              popup(e.x, e.z - 134, 'STEAM BOILER VENT!', '#fb923c', 1.85, 'status', 3);
+            } else if (e.type === 'boss_fessenden') {
+              e.p2Kind = 'bioSpore';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 105, color: '#a3e635', label: 'BIO-SPORE NOVA!' };
+              popup(e.x, e.z - 134, 'BIO-SPORE NOVA!', '#a3e635', 1.85, 'status', 3);
+            } else if (e.type === 'boss_rex' || e.type === 'boss_apex' || e.type === 'boss_secret') {
+              e.p2Kind = 'tremorRoar';
+              e.stateT = 0.85;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 300, color: '#f97316', label: 'JUMP! TREMOR WAVE' };
+              popup(e.x, e.z - 142, 'JURASSIC TREMOR! JUMP!', '#f97316', 1.9, 'status', 3);
+            } else {
+              e.p2Kind = 'blitzBarrage';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'fan', x: e.x, z: e.z, dir: e.facing, color: '#c084fc', label: 'BLITZ BARRAGE!' };
+              popup(e.x, e.z - 134, 'SHADOW BLITZ BARRAGE!', '#c084fc', 1.85, 'status', 3);
+            }
+            continue;
+          }
+        }
+      }
+
       const freezeMult = e.status && e.status.freeze > 0 ? 0.45 : 1.0;
       const ngSpd = Wd.ngPlus ? 1.12 : 1.0;
       e.commandBuffT = Math.max(0, (e.commandBuffT || 0) - dt);
@@ -5969,8 +6348,9 @@ window.ROOK = window.ROOK || {};
       }
 
       e.aiT -= dt;
-      const tgt = e.factionTarget || p;
-      const desiredDist = e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      const alarmCar = !e.def.boss && Wd.props && Wd.props.find((pr) => pr.type === 'parkedCar' && pr.alarmT > 0 && Math.abs(pr.x - e.x) < 360);
+      const tgt = alarmCar || e.factionTarget || p;
+      const desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
       const targetX = tgt.x + e.flankSide * desiredDist;
       const targetZ = clamp(tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
       const dx = targetX - e.x;
@@ -5988,7 +6368,7 @@ window.ROOK = window.ROOK || {};
       const distX = Math.abs(tgt.x - e.x);
       const distZ = Math.abs(tgt.z - e.z);
       const attackRange = isFlyer ? 240 : e.def.reach + (e.def.pounce || e.def.flamer ? 95 : 10);
-      if (e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
+      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
         e.state = 'telegraph';
         e.stateT = e.def.boss ? 0.36 / speedMult : 0.44;
       } else if (e.aiT <= -1.2) {
@@ -6550,12 +6930,23 @@ window.ROOK = window.ROOK || {};
 
     Wd.projectiles = Wd.projectiles.filter((pr) => pr.life > 0 && pr.x > Wd.camX - 120 && pr.x < Wd.camX + W + 120);
 
-    // #26 Tick Bubbling Acid Pools on ground!
+    // #26 & v15.0 Tick Bubbling Acid Pools on ground (enemy acid hurts player; player Dilo acid hurts enemies!)
     if (Wd.acidPools && Wd.acidPools.length > 0) {
       for (const ap of Wd.acidPools) {
         ap.t += dt;
         ap.hitCd = Math.max(0, (ap.hitCd || 0) - dt);
-        if (p && p.y <= 8 && ap.hitCd <= 0 && Math.abs(p.x - ap.x) < ap.r && Math.abs(p.z - ap.z) < ap.r * 0.55) {
+        if (ap.from === 'player') {
+          if (ap.hitCd <= 0) {
+            let hitAny = false;
+            for (const e of Wd.enemies) {
+              if (e.state !== 'dead' && e.y <= 10 && Math.abs(e.x - ap.x) < ap.r + 14 && Math.abs(e.z - ap.z) < ap.r * 0.6) {
+                damageEnemy(e, 14, (e.x >= ap.x ? 1 : -1) * 70, 0, false, e.x, e.z - 32, { elem: 'poison', styleTag: 'mount' });
+                hitAny = true;
+              }
+            }
+            if (hitAny) ap.hitCd = 0.65;
+          }
+        } else if (p && p.y <= 8 && ap.hitCd <= 0 && Math.abs(p.x - ap.x) < ap.r && Math.abs(p.z - ap.z) < ap.r * 0.55) {
           ap.hitCd = 0.75;
           damagePlayer(8, p.x >= ap.x ? 1 : -1, false, null, 'poison');
         }
@@ -7560,16 +7951,17 @@ window.ROOK = window.ROOK || {};
     for (const fx of Wd.superFX) {
       fx.t += dt;
       if (fx.vx) fx.x += fx.vx * dt;
-      if ((fx.kind === 'cadillac' || fx.kind === 'orbitalBeam') && Wd.state === 'playing') {
-        const hitW = fx.kind === 'cadillac' ? 110 : 88;
+      if ((fx.kind === 'cadillac' || fx.kind === 'orbitalBeam' || fx.kind === 'stampede') && Wd.state === 'playing') {
+        const hitW = fx.kind === 'cadillac' ? 115 : fx.kind === 'stampede' ? 130 : 92;
         for (const e of Wd.enemies) {
           if (e.state === 'dead' || (fx.hitIds && fx.hitIds[e.id])) continue;
           if (Math.abs(e.x - fx.x) < hitW) {
             if (fx.hitIds) fx.hitIds[e.id] = true;
+            if (fx.stunDur) e.stunT = Math.max(e.stunT || 0, fx.stunDur);
             damageEnemy(e, fx.dmg || 80, (fx.vx >= 0 ? 1 : -1) * 380, 400, true, e.x, e.z - 54, {
               forceCrit: true,
-              elem: fx.kind === 'orbitalBeam' ? 'shock' : 'burn',
-              armorDmg: 90,
+              elem: fx.elem || (fx.kind === 'orbitalBeam' ? 'shock' : fx.kind === 'stampede' ? 'poison' : 'burn'),
+              armorDmg: fx.armorDmg || 90,
               styleTag: 'super'
             });
             R.Audio.smash();
@@ -7603,7 +7995,11 @@ window.ROOK = window.ROOK || {};
         R.Audio.boom();
         setShake(11);
         spawnCrack(rt.x, rt.z, 34);
-        burst(rt.x, rt.z - 22, 30, rt.elem === 'freeze' ? ['#67e8f9', '#22d3ee', '#ffffff'] : ['#ef4444', '#f97316', '#fde047', '#ffffff'], 320, 0.55, 6, 200);
+        burst(rt.x, rt.z - 22, 30, rt.elem === 'freeze' ? ['#67e8f9', '#22d3ee', '#ffffff'] : rt.elem === 'poison' ? ['#a3e635', '#4ade80', '#ffffff'] : ['#ef4444', '#f97316', '#fde047', '#ffffff'], 320, 0.55, 6, 200);
+        if (rt.spawnAcid) {
+          if (Wd.acidPools.length > 6) Wd.acidPools.shift();
+          Wd.acidPools.push({ x: rt.x, z: rt.z, r: 42, t: 0, life: 4.2, hitCd: 0 });
+        }
         if (Wd.player && Wd.state === 'playing') {
           const p = Wd.player;
           if (Math.abs(p.x - rt.x) < 58 && Math.abs(p.z - rt.z) < 32 && p.y < 60) {
@@ -7621,7 +8017,35 @@ window.ROOK = window.ROOK || {};
     }
     Wd.reticles = Wd.reticles.filter((rt) => rt.t < rt.life);
 
-    for (const pr of Wd.props) if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
+    let anyPropDetonated = false;
+    for (const pr of Wd.props) {
+      if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
+      if (pr.armed && !pr._broken) {
+        pr.armT = (pr.armT || 0) - dt;
+        pr.wobble = Math.max(pr.wobble || 0, 0.14);
+        pr.armBeepT = (pr.armBeepT || 0) - dt;
+        if (pr.armBeepT <= 0 && pr.armT > 0) {
+          pr.armBeepT = Math.max(0.11, pr.armT * 0.35);
+          if (R.Audio && R.Audio.tick) R.Audio.tick();
+          burst(pr.x, pr.z - 46, 4, pr.type === 'neonSign' ? ['#22d3ee', '#fde047'] : ['#fb923c', '#fde047'], 120, 0.22, 3, 60);
+        }
+        if (pr.armT <= 0) {
+          breakProp(pr, pr.armDepth || 0);
+          anyPropDetonated = true;
+        }
+      }
+      if (pr.alarmT > 0) {
+        pr.alarmT = Math.max(0, pr.alarmT - dt);
+        pr.alarmBeepT = (pr.alarmBeepT || 0) - dt;
+        if (pr.alarmBeepT <= 0) {
+          pr.alarmBeepT = 0.45;
+          if (R.Audio && R.Audio.tick) R.Audio.tick();
+        }
+      }
+    }
+    if (anyPropDetonated) {
+      Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
+    }
     if (Wd.bonusCar) {
       if (Wd.bonusCar.wobble > 0) Wd.bonusCar.wobble = Math.max(0, Wd.bonusCar.wobble - dt);
       if (Wd.bonusCar.flash > 0) Wd.bonusCar.flash = Math.max(0, Wd.bonusCar.flash - dt);

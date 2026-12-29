@@ -1052,7 +1052,7 @@ window.ROOK = window.ROOK || {};
         g.strokeRect(14, 14, 732, 392);
         g.fillStyle = '#fde047';
         g.font = 'bold 30px monospace';
-        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '14.0.0'), 38, 64);
+        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '15.0.0'), 38, 64);
         g.fillStyle = badgeObj.color;
         g.fillRect(540, 32, 184, 38);
         g.fillStyle = '#090d1f';
@@ -1482,7 +1482,8 @@ window.ROOK = window.ROOK || {};
     danger_zone: 'TIP: DANGER ZONE (<20% HP) — +15% CRIT CHANCE & FASTER GUARD REGEN ACTIVE!',
     striker: 'TIP: PRESS B (OR STRK BUTTON) TO CALL YOUR AI STRIKER ASSIST ON COOLDOWN!',
     low_g: 'TIP: STEP ON CYAN LOW-G PADS TO SOAR OVER ORBITAL LASER GRIDS!',
-    baby_rescue: 'TIP: TOUCH FLEEING BABY DINOS TO RESCUE THEM — 8+ RESCUES EARNS +1UP!'
+    baby_rescue: 'TIP: TOUCH FLEEING BABY DINOS TO RESCUE THEM — 8+ RESCUES EARNS +1UP!',
+    hazard_telegraph: 'TIP: HIT BARRELS/SIGNS TO ARM HAZARDS (DODGE THE RING!) · HIT CARS TO LURE THUGS!'
   };
 
   R.TacticalTips = {

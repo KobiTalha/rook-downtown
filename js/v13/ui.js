@@ -19,6 +19,9 @@
   #v13-hub .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
   #v13-hub button,#v13-hub input{font:inherit}
   #v13-hub button{min-height:42px;padding:8px 12px;background:#17243b;color:#e2e8f0;border:1px solid #475569;border-radius:8px;cursor:pointer}
+  body.touch #v13-hub button{min-height:48px;min-width:48px}
+  #v13-hub .hub-title-wrap{display:flex;align-items:center;gap:10px}
+  #v13-hero-bust{width:42px;height:42px;border-radius:8px;border:2px solid #facc15;background:#090d1a;image-rendering:pixelated;flex:0 0 auto}
   #v13-hub button:hover{border-color:#7dd3fc}
   #v13-hub button:focus-visible{outline:3px solid #facc15;outline-offset:2px}
   #v13-hub .active{background:#075985;border-color:#38bdf8}
@@ -45,7 +48,7 @@
   root.id = 'v13-hub';
   root.setAttribute('aria-label', 'ROOK City Hub');
   root.innerHTML =
-    '<h2><span>ROOK · CITY HUB</span><button id="v13-close" type="button">CLOSE ✕</button></h2>' +
+    '<h2><span class="hub-title-wrap"><canvas id="v13-hero-bust" width="64" height="64"></canvas><span>ROOK · CITY HUB</span></span><button id="v13-close" type="button">CLOSE ✕</button></h2>' +
     '<div class="muted" id="v13-sub">LOCAL PROFILE · SINGLE PLAYER · F6 TO OPEN/CLOSE</div>' +
     '<div id="v13-toast" role="status" aria-live="polite"></div>' +
     '<div id="v13-comic" aria-live="polite">' +
@@ -102,11 +105,35 @@
     }, 3600);
   }
 
+  function drawActiveHeroHeaderPortrait() {
+    const cv = el('v13-hero-bust');
+    if (!cv || !R.V14 || !R.V14.portraits || !R.V14.portraits.getHeroPortraitCanvas) return;
+    const g = cv.getContext('2d');
+    const hero = (R.World && R.World.player && R.World.player.hero) || (R.HEROES && R.HEROES[(R.World && R.World.heroIdx) || 0]) || (R.HEROES && R.HEROES[0]);
+    if (!hero) return;
+    const pal = R.getHeroPalette ? R.getHeroPalette(hero, (R.World && R.World.skinIdx) || 0) : hero.palette;
+    const bmp = R.V14.portraits.getHeroPortraitCanvas(hero, pal, 'idle');
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.drawImage(bmp, 0, 0, cv.width, cv.height);
+    cv.style.borderColor = (pal && pal.accent) || '#facc15';
+  }
+
   function drawNpcPortrait(npcId) {
     const cv = el('v13-portrait');
     if (!cv) return;
     const g = cv.getContext('2d');
     const meta = NPC_META[npcId] || NPC_META.jack;
+    const matchedHero = R.HEROES && R.HEROES.find((h) => h.id === npcId);
+    if (matchedHero && R.V14 && R.V14.portraits && R.V14.portraits.getHeroPortraitCanvas) {
+      const pal = R.getHeroPalette ? R.getHeroPalette(matchedHero, 0) : matchedHero.palette;
+      const bmp = R.V14.portraits.getHeroPortraitCanvas(matchedHero, pal, 'idle');
+      g.clearRect(0, 0, 68, 68);
+      g.drawImage(bmp, 0, 0, 68, 68);
+      g.strokeStyle = meta.accent;
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, 66, 66);
+      return;
+    }
     const p = meta.pal;
     g.clearRect(0, 0, 68, 68);
     g.fillStyle = '#0b1329';
@@ -114,27 +141,32 @@
     g.strokeStyle = meta.accent;
     g.lineWidth = 2;
     g.strokeRect(3, 3, 62, 62);
-    // Shoulders & jacket
+    // Detailed shaded portrait for non-hero City Hub NPC (Mara)
     g.fillStyle = p.jacket;
     g.fillRect(14, 42, 40, 22);
+    g.fillStyle = 'rgba(0,0,0,0.22)';
+    g.fillRect(14, 42, 10, 22);
     g.fillStyle = p.shirt;
     g.fillRect(27, 44, 14, 20);
-    // Neck & head
     g.fillStyle = p.skin;
     g.fillRect(28, 35, 12, 9);
     g.fillRect(20, 16, 28, 22);
-    // Hair / cap
+    g.fillStyle = 'rgba(0,0,0,0.14)';
+    g.fillRect(20, 32, 28, 6);
     g.fillStyle = p.hair;
     g.fillRect(18, 11, 32, 8);
-    g.fillRect(18, 16, 5, 10);
+    g.fillRect(18, 16, 5, 12);
+    g.fillRect(45, 16, 5, 12);
     g.fillStyle = p.accent;
     g.fillRect(20, 17, 28, 3);
-    // Eyes & grin
-    g.fillStyle = '#090d16';
-    g.fillRect(26, 24, 4, 4);
-    g.fillRect(38, 24, 4, 4);
     g.fillStyle = '#ffffff';
-    g.fillRect(30, 32, 8, 2);
+    g.fillRect(24, 24, 6, 4);
+    g.fillRect(38, 24, 6, 4);
+    g.fillStyle = '#090d16';
+    g.fillRect(26, 24, 3, 4);
+    g.fillRect(40, 24, 3, 4);
+    g.fillStyle = '#ffffff';
+    g.fillRect(29, 32, 10, 2);
   }
 
   function showComicDialog(npcId, dialog) {
@@ -159,6 +191,7 @@
   };
 
   function render() {
+    drawActiveHeroHeaderPortrait();
     const goldNow = R.World && typeof R.World.gold === 'number' ? R.World.gold : 0;
     const sub = el('v13-sub');
     if (sub) sub.textContent = 'LOCAL PROFILE · SINGLE PLAYER · GOLD ' + goldNow + 'G · F6 TO OPEN/CLOSE';

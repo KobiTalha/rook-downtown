@@ -1213,7 +1213,8 @@ window.ROOK = window.ROOK || {};
       scale: 1.75,
       colors: { body: '#b91c1c', bodyDark: '#7f1d1d', belly: '#fca5a5', stripe: '#450a0a', eye: '#fde047' }
     };
-    drawDinosaur(ctx, { type: 'chase_rex', def: rexDef, anim: t * 14, state: 'charge', flash: 0 }, null);
+    const dinoFn = (R.Sprites && R.Sprites.drawDinosaur) || drawDinosaur;
+    dinoFn(ctx, { type: 'boss_rex', def: rexDef, anim: t * 14, state: 'charge', flash: 0 }, null);
     ctx.restore();
   }
 
@@ -1294,10 +1295,11 @@ window.ROOK = window.ROOK || {};
         scale: 1.08,
         colors: { body: '#22c55e', bodyDark: '#14532d', belly: '#bef264', stripe: '#fde047', eye: '#38bdf8' }
       };
+      const dinoFn = (R.Sprites && R.Sprites.drawDinosaur) || drawDinosaur;
       for (let i = 0; i < 3; i++) {
         ctx.save();
         ctx.translate(baseX - i * 86, fx.z + (i - 1) * 34);
-        drawDinosaur(ctx, { type: 'pack', def: packDef, anim: fx.t * 22 + i * 2, state: 'charge', flash: 0 }, null);
+        dinoFn(ctx, { type: 'raptor', def: packDef, anim: fx.t * 22 + i * 2, state: 'charge', flash: 0 }, null);
         ctx.restore();
       }
     }
@@ -1681,7 +1683,9 @@ window.ROOK = window.ROOK || {};
     ctx.restore();
     ctx.save();
     ctx.scale(st.facing || 1, 1);
-    drawFighter(ctx, st.hero.palette, {
+    const fighterFn = (R.Sprites && R.Sprites.drawFighter) || drawFighter;
+    fighterFn(ctx, st.hero.palette, {
+      heroId: st.hero.id,
       anim: t * 18,
       state: st.phase === 'strike' ? 'special' : 'dash',
       comboStep: 3,
