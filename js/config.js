@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v15.0.0 GAMEPLAY DEPTH & PORTRAIT FIX EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v16.0.0 ARCADE FEEL & BALANCE EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '15.0.0';
+  R.VERSION = '16.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -306,6 +306,7 @@ window.ROOK = window.ROOK || {};
     textScale: 1,
     toggleBlock: false,
     soundCaptions: false,
+    difficulty: 'normal',
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',
@@ -450,12 +451,41 @@ window.ROOK = window.ROOK || {};
     return def[role] || '#fde047';
   };
 
-  // Difficulty Presets
+  // v16.0.0 4 Balanced Difficulty Presets (persisted in R.Settings + save)
   R.DIFFICULTIES = [
-    { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.7, lives: 5, scoreMult: 0.85, color: '#4ade80' },
-    { id: 'arcade', name: 'ARCADE', enemyHp: 1.0, enemyDmg: 1.0, lives: 3, scoreMult: 1.0, color: '#fde047' },
-    { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
+    { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.65, aggression: 0.78, maxAttackers: 1, spawnMult: 0.85, lives: 5, scoreMult: 0.85, goldMult: 1.0, exGainMult: 1.2, heroDmgMult: 1.1, color: '#4ade80' },
+    { id: 'normal', name: 'NORMAL', enemyHp: 1.0, enemyDmg: 0.95, aggression: 1.0, maxAttackers: 2, spawnMult: 1.0, lives: 3, scoreMult: 1.0, goldMult: 1.0, exGainMult: 1.05, heroDmgMult: 1.0, color: '#38bdf8' },
+    { id: 'hard', name: 'HARD', enemyHp: 1.25, enemyDmg: 1.25, aggression: 1.22, maxAttackers: 3, spawnMult: 1.15, lives: 3, scoreMult: 1.35, goldMult: 1.25, exGainMult: 1.18, heroDmgMult: 1.06, color: '#ef4444' },
+    { id: 'arcade', name: 'ARCADE', enemyHp: 1.12, enemyDmg: 1.15, aggression: 1.12, maxAttackers: 2, spawnMult: 1.1, lives: 3, scoreMult: 1.25, goldMult: 1.15, exGainMult: 1.0, heroDmgMult: 1.0, color: '#fde047' }
   ];
+
+  R.getDifficultyIndex = function (idOrIdx) {
+    if (typeof idOrIdx === 'number' && Number.isFinite(idOrIdx)) {
+      return Math.max(0, Math.min(R.DIFFICULTIES.length - 1, Math.floor(idOrIdx)));
+    }
+    const id = String(idOrIdx || 'normal').toLowerCase();
+    // Backward compatibility with v15 'maniac' -> 'hard'
+    const mapped = id === 'maniac' ? 'hard' : id;
+    const idx = R.DIFFICULTIES.findIndex((d) => d.id === mapped);
+    return idx >= 0 ? idx : 1;
+  };
+
+  R.setDifficulty = function (idOrIdx) {
+    const idx = R.getDifficultyIndex(idOrIdx);
+    const d = R.DIFFICULTIES[idx] || R.DIFFICULTIES[1];
+    if (R.World) R.World.diffIdx = idx;
+    if (R.Settings && R.Settings.set) R.Settings.set('difficulty', d.id);
+    return d;
+  };
+
+  // v16.0.0 Telegraphed Elite Enemy Variants (distinct icon + outline pattern, never color-only!)
+  R.ELITE_MODIFIERS = {
+    armored: { id: 'armored', name: 'ARMORED', badge: 'SHLD', icon: 'hex', color: '#93c5fd', stroke: '#e0f2fe', hpMult: 1.45, armorAdd: 80, speedMult: 0.94, goldMult: 2.6, drop: { kind: 'weapon', id: 'katana' }, counter: 'HEAVY / EX SHATTERS ARMOR' },
+    swift: { id: 'swift', name: 'SWIFT', badge: 'FAST', icon: 'chevron', color: '#fde047', stroke: '#fef9c3', hpMult: 1.25, armorAdd: 35, speedMult: 1.26, goldMult: 2.5, drop: { kind: 'item', id: 'goldbar' }, counter: 'PARRY / SWEEP EXTENDS STUN' },
+    vampiric: { id: 'vampiric', name: 'VAMPIRIC', badge: 'LEECH', icon: 'diamond', color: '#f472b6', stroke: '#fbcfe8', hpMult: 1.35, armorAdd: 45, speedMult: 1.05, goldMult: 2.8, drop: { kind: 'item', id: 'steak' }, counter: 'BLOCK DENIES HEAL' },
+    explosive: { id: 'explosive', name: 'EXPLOSIVE', badge: 'BOMB', icon: 'tri', color: '#fb923c', stroke: '#ffedd5', hpMult: 1.32, armorAdd: 40, speedMult: 1.04, goldMult: 2.8, drop: { kind: 'item', id: 'goldbar' }, counter: 'CLEAR BLAST RING ON KO' }
+  };
+  R.ELITE_MOD_KEYS = Object.keys(R.ELITE_MODIFIERS);
 
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [

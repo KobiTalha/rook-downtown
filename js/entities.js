@@ -20,8 +20,8 @@ window.ROOK = window.ROOK || {};
     stageIdx: 0,
     heroIdx: 0,
     skinIdx: 0,
-    modeIdx: 0, // 0=arcade, 1=bossrush, 2=endless, 3=daily, 4=dojo
-    diffIdx: 1, // 0=easy, 1=arcade, 2=maniac
+    modeIdx: 0, // 0=arcade, 1=story, ...
+    diffIdx: R.getDifficultyIndex ? R.getDifficultyIndex(R.Settings && R.Settings.data && R.Settings.data.difficulty) : 1, // 0=easy, 1=normal, 2=hard, 3=arcade
     score: 0,
     gold: 0,
     hi: Number(R.store.get('rook_dino_hi', '0')) || 0,
@@ -439,8 +439,9 @@ window.ROOK = window.ROOK || {};
 
   function addGold(amount, x, y) {
     if (!amount) return;
-    const mult = R.CharmLoadout && R.CharmLoadout.has('midas') ? 1.4 : 1.0;
-    const val = Math.round(amount * mult);
+    const charmMult = R.CharmLoadout && R.CharmLoadout.has('midas') ? 1.4 : 1.0;
+    const diffMult = (getDiff() && getDiff().goldMult) || 1.0;
+    const val = Math.max(1, Math.round(amount * charmMult * diffMult));
     R.World.gold += val;
     if (x != null && y != null) popup(x, y, '+' + val + 'G', '#facc15', 1.65, 'status', 2);
   }
@@ -627,6 +628,59 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  // v16.0.0 Zero-GC Particle Object Pool + In-Place Array Compaction
+  const particlePool = [];
+  const PARTICLE_POOL_MAX = 600;
+  let particleCursor = 0;
+
+  function acquireParticle(x, y, vx, vy, life, size, color, grav, shape, rot, vr) {
+    const pt = particlePool.length > 0 ? particlePool.pop() : {};
+    pt.x = x;
+    pt.y = y;
+    pt.vx = vx;
+    pt.vy = vy;
+    pt.t = 0;
+    pt.life = life;
+    pt.size = size;
+    pt.color = color;
+    pt.grav = grav;
+    pt.shape = shape;
+    pt.rot = rot;
+    pt.vr = vr;
+    return pt;
+  }
+
+  function pushPooledParticle(parts, budget, x, y, vx, vy, life, size, color, grav, shape, rot, vr) {
+    if (parts.length >= budget) {
+      // Overwrite ring slot in O(1) instead of O(n) parts.shift()!
+      const slot = parts[particleCursor % parts.length];
+      particleCursor = (particleCursor + 1) % parts.length;
+      if (slot) {
+        slot.x = x; slot.y = y; slot.vx = vx; slot.vy = vy;
+        slot.t = 0; slot.life = life; slot.size = size; slot.color = color;
+        slot.grav = grav; slot.shape = shape; slot.rot = rot; slot.vr = vr;
+        return;
+      }
+    }
+    parts.push(acquireParticle(x, y, vx, vy, life, size, color, grav, shape, rot, vr));
+  }
+
+  function compactInPlace(arr, keepFn, recyclePool, poolMax) {
+    if (!arr || !arr.length) return arr;
+    let w = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const item = arr[i];
+      if (keepFn(item)) {
+        if (w !== i) arr[w] = item;
+        w++;
+      } else if (recyclePool && recyclePool.length < (poolMax || PARTICLE_POOL_MAX)) {
+        recyclePool.push(item);
+      }
+    }
+    arr.length = w;
+    return arr;
+  }
+
   function burst(x, y, n, colors, speed, life, size, grav, shape) {
     const Wd = R.World;
     const parts = Wd.particles;
@@ -634,24 +688,21 @@ window.ROOK = window.ROOK || {};
     const budget = Wd.particleBudget || 560;
     const scaleN = budget <= 80 ? 0.35 : budget <= 160 ? 0.55 : budget <= 300 ? 0.75 : 1.0;
     const count = Math.max(1, Math.round(n * scaleN));
+    const gVal = grav == null ? 680 : grav;
+    const shVal = shape || 'rect';
     for (let i = 0; i < count; i++) {
-      if (parts.length >= budget) parts.shift();
       const a = rand(0, TAU);
       const s = rand(speed * 0.25, speed);
-      parts.push({
-        x,
-        y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s - speed * 0.22,
-        t: 0,
-        life: rand(life * 0.55, life),
-        size: rand(size * 0.55, size),
-        color: colors[irand(0, colors.length - 1)],
-        grav: grav == null ? 680 : grav,
-        shape: shape || 'rect',
-        rot: rand(0, TAU),
-        vr: rand(-11, 11)
-      });
+      pushPooledParticle(
+        parts, budget,
+        x, y,
+        Math.cos(a) * s,
+        Math.sin(a) * s - speed * 0.22,
+        rand(life * 0.55, life),
+        rand(size * 0.55, size),
+        colors[irand(0, colors.length - 1)],
+        gVal, shVal, rand(0, TAU), rand(-11, 11)
+      );
     }
   }
 
@@ -661,40 +712,32 @@ window.ROOK = window.ROOK || {};
     const budget = Wd.particleBudget || 560;
     if (budget <= 90 && Math.random() < 0.5) return;
     for (let i = 0; i < n; i++) {
-      if (parts.length >= budget) parts.shift();
-      parts.push({
-        x: x + rand(-14, 14),
-        y: z + rand(-3, 3),
-        vx: rand(-55, 55),
-        vy: rand(-34, -8),
-        t: 0,
-        life: rand(0.28, 0.55),
-        size: rand(4, 10),
-        color: 'rgba(203,190,170,',
-        grav: -35,
-        shape: 'dust',
-        rot: 0,
-        vr: 0
-      });
+      pushPooledParticle(
+        parts, budget,
+        x + rand(-14, 14),
+        z + rand(-3, 3),
+        rand(-55, 55),
+        rand(-34, -8),
+        rand(0.28, 0.55),
+        rand(4, 10),
+        'rgba(203,190,170,',
+        -35, 'dust', 0, 0
+      );
     }
   }
 
   function hitSpark(x, y, heavy) {
-    const parts = R.World.particles;
-    parts.push({
-      x,
-      y,
-      vx: 0,
-      vy: 0,
-      t: 0,
-      life: heavy ? 0.2 : 0.14,
-      size: heavy ? 34 : 22,
-      color: heavy ? '#fde047' : '#ffffff',
-      grav: 0,
-      shape: 'star',
-      rot: rand(0, TAU),
-      vr: 0
-    });
+    const Wd = R.World;
+    const parts = Wd.particles;
+    const budget = Wd.particleBudget || 560;
+    pushPooledParticle(
+      parts, budget,
+      x, y, 0, 0,
+      heavy ? 0.2 : 0.14,
+      heavy ? 34 : 22,
+      heavy ? '#fde047' : '#ffffff',
+      0, 'star', rand(0, TAU), 0
+    );
     burst(
       x,
       y,
@@ -766,6 +809,7 @@ window.ROOK = window.ROOK || {};
     const sk = R.SkillTree ? R.SkillTree.getBonuses(hero.id) : { maxHp: 0, powerMult: 1, rageMult: 1, critAdd: 0, guardAdd: 0 };
     const hm = R.HeroMastery ? R.HeroMastery.get(hero.id) : { dmgBonus: 0, rageBonus: 0, rank: 1 };
     const bulwark = R.CharmLoadout && R.CharmLoadout.has('bulwark') ? 1.4 : 1.0;
+    const diff = getDiff();
     const maxHp = hero.maxHp + (sk.maxHp || 0);
     const maxGuard = Math.round((100 + (sk.guardAdd || 0)) * bulwark);
     return {
@@ -787,9 +831,9 @@ window.ROOK = window.ROOK || {};
       tauntT: 0,
       rage: R.CharmLoadout && R.CharmLoadout.has('fury') ? 50 : 0,
       rageT: 0,
-      rageMult: (sk.rageMult || 1.0) + (hm.rageBonus || 0),
+      rageMult: ((sk.rageMult || 1.0) + (hm.rageBonus || 0)) * (diff.exGainMult || 1.0),
       critAdd: sk.critAdd || 0,
-      powerBonus: (sk.powerMult || 1.0) + (hm.dmgBonus || 0),
+      powerBonus: ((sk.powerMult || 1.0) + (hm.dmgBonus || 0)) * (diff.heroDmgMult || 1.0),
       phoenixLeft: R.CharmLoadout && R.CharmLoadout.has('phoenix') ? 1 : 0,
       carrying: null,
       mountedRaptor: null,
@@ -844,23 +888,37 @@ window.ROOK = window.ROOK || {};
     const diff = getDiff();
     if (R.Codex && typeId !== 'dummy') R.Codex.markSeen(typeId);
 
-    // #12 Rare Golden / Silver Elite variants (higher chance in NG+ & Night Remix!)
+    // #12 & v16.0.0 Telegraphed Elite Enemy Variants (Armored, Swift, Vampiric, Explosive)
+    // Spawns from mid-game (stage >= 2 or wave >= 2 or Endless/Tower/NG+) with active cap <= 2 for 60 FPS clarity!
     let elite = forceElite || null;
+    let eliteMod = (elite && R.ELITE_MODIFIERS && R.ELITE_MODIFIERS[elite]) ? elite : null;
     if (!elite && !def.boss && !def.dummy && getMode().id !== 'dojo') {
-      const roll = Math.random();
-      const nightBoost = Wd.stageRemixIdx === 1 ? 0.08 : 0;
-      const goldChance = (Wd.ngPlus ? 0.14 : 0.05) + nightBoost * 0.4;
-      const silverChance = (Wd.ngPlus ? 0.24 : 0.09) + nightBoost * 0.6;
-      if (roll < goldChance) elite = 'gold';
-      else if (roll < goldChance + silverChance) elite = 'silver';
+      let activeElites = 0;
+      for (let i = 0; i < Wd.enemies.length; i++) {
+        const oe = Wd.enemies[i];
+        if (oe && oe.state !== 'dead' && oe.hp > 0 && oe.elite) activeElites++;
+      }
+      const modeId = getMode().id;
+      const midGameReady = (Wd.stageIdx >= 1) || (Wd.zonesCleared >= 1) || modeId === 'endless' || modeId === 'tower' || Wd.ngPlus;
+      if (activeElites < 2 && midGameReady) {
+        const roll = Math.random();
+        const nightBoost = Wd.stageRemixIdx === 1 ? 0.06 : 0;
+        const diffBoost = diff.id === 'hard' ? 0.06 : diff.id === 'arcade' ? 0.03 : 0;
+        const eliteChance = (Wd.ngPlus ? 0.24 : 0.14) + nightBoost + diffBoost;
+        if (roll < eliteChance && R.ELITE_MOD_KEYS && R.ELITE_MOD_KEYS.length) {
+          eliteMod = R.ELITE_MOD_KEYS[irand(0, R.ELITE_MOD_KEYS.length - 1)];
+          elite = eliteMod;
+        }
+      }
     }
+    const modDef = eliteMod && R.ELITE_MODIFIERS ? R.ELITE_MODIFIERS[eliteMod] : null;
 
     const isRush = getMode().id === 'bossrush' || getMode().id === 'bossrushex';
     const bm = isRush && Wd.bossMods ? Wd.bossMods : {};
     const ngHp = Wd.ngPlus ? 1.28 : 1.0;
-    const eliteHp = elite === 'gold' ? 1.65 : elite === 'silver' ? 1.38 : 1.0;
+    const eliteHp = modDef ? modDef.hpMult : elite === 'gold' ? 1.65 : elite === 'silver' ? 1.38 : 1.0;
     const scaledHp = Math.max(20, Math.round(def.hp * diff.enemyHp * (hpScale || 1) * ngHp * eliteHp));
-    const baseArmor = def.armorMax || (elite ? 55 : 0);
+    const baseArmor = (def.armorMax || 0) + (modDef ? modDef.armorAdd : elite ? 55 : 0);
     const armorMax = def.boss && bm.armor ? Math.round(baseArmor * 1.6) : baseArmor;
     const isFlyer = !!(def.flyer || def.flying);
     const hasPart = !!(def.partName && (def.boss || def.turretBoss));
@@ -883,6 +941,7 @@ window.ROOK = window.ROOK || {};
       type: typeId,
       def,
       elite,
+      eliteMod,
       rivalHero: def.rival && Wd.player ? Wd.player.hero : null,
       x,
       z: clamp(z, Z_MIN + 8, Z_MAX - 8),
@@ -895,7 +954,7 @@ window.ROOK = window.ROOK || {};
       maxHp: scaledHp,
       armor: armorMax,
       maxArmor: armorMax,
-      speedMod: def.boss && bm.speed ? 1.3 : 1.0,
+      speedMod: (def.boss && bm.speed ? 1.3 : 1.0) * (modDef ? modDef.speedMult : 1.0),
       staggerBrokenT: 0,
       parryOpenT: 0,
       postAttackT: 0,
@@ -2123,9 +2182,9 @@ window.ROOK = window.ROOK || {};
     if (R.Stats && mode.id !== 'dojo') R.Stats.recordRun(Wd.player.hero.name);
     showTacticalTip('striker');
 
-    // #47 Interactive First-Run Tutorial (activates automatically on first Arcade run!)
-    if (mode.id === 'arcade' && R.TutorialState && !R.TutorialState.isDone()) {
-      Wd.tutorial = { step: 0, done: [false, false, false, false, false], stepT: 0, finished: false };
+    // #47 & v16.0.0 Interactive 8-Step First-Run Tutorial (activates once on first Arcade/Story run; never blocks returning players!)
+    if ((mode.id === 'arcade' || mode.id === 'story') && R.TutorialState && !R.TutorialState.isDone()) {
+      Wd.tutorial = { step: 0, total: 8, done: [false, false, false, false, false, false, false, false], stepT: 0, finished: false, timer: 0 };
     } else {
       Wd.tutorial = null;
     }
@@ -2416,6 +2475,17 @@ window.ROOK = window.ROOK || {};
       dmg = Math.max(1, Math.round(dmg * guardMult));
       popup(e.x, e.z - 108, e.def.counterfighter ? 'COUNTER GUARD!' : 'DUMMY BLOCK!', '#38bdf8', 1.2);
     }
+    // v16.0.0 Elite Variant Fair Counters: Armored (Heavy/EX shatters) & Swift (Sweep extends stun)
+    if (e.eliteMod === 'armored' && !o.fromEnemy) {
+      if (e.armor > 0 && !o.heavy && !o.forceCrit && o.styleTag !== 'throw' && o.styleTag !== 'super') {
+        dmg = Math.max(2, Math.round(dmg * 0.72));
+      } else if (o.heavy || o.styleTag === 'throw' || o.styleTag === 'super') {
+        o.armorDmg = (o.armorDmg || 24) + 45;
+      }
+    } else if (e.eliteMod === 'swift' && !o.fromEnemy && (o.sweep || o.parryCounter)) {
+      e.stunT = Math.max(e.stunT || 0, 1.8);
+      popup(e.x, e.z - 114, 'SWIFT TRIPPED!', '#fde047', 1.85, 'status', 3);
+    }
 
     // #27 Disguised Mimic wakes up immediately on hit!
     if (e.mimicHidden) {
@@ -2663,7 +2733,8 @@ window.ROOK = window.ROOK || {};
         popup(e.x, e.z - 144, 'MYTHIC WEAPON DROPPED!!', '#fde047', 2.4, 'ko', 4);
       }
 
-      const eliteMult = e.elite === 'gold' ? 4.0 : e.elite === 'silver' ? 2.5 : 1.0;
+      const eliteModDef = e.eliteMod && R.ELITE_MODIFIERS ? R.ELITE_MODIFIERS[e.eliteMod] : null;
+      const eliteMult = eliteModDef ? eliteModDef.goldMult : e.elite === 'gold' ? 4.0 : e.elite === 'silver' ? 2.5 : 1.0;
       const pts = Math.round(e.def.score * eliteMult);
       const gold = Math.round((e.def.gold || 25) * eliteMult);
       addScore(pts);
@@ -2671,8 +2742,16 @@ window.ROOK = window.ROOK || {};
       spawnDecal(e.x, e.z, 'scorch', e.def.boss ? 54 : 26);
       if (e.elite) {
         unlockMedal('elite_hunter');
-        popup(e.x, e.z - e.y - 115, e.elite.toUpperCase() + ' ELITE KO!', e.elite === 'gold' ? '#fde047' : '#e2e8f0', 2.2, 'ko', 4);
-        if (e.elite === 'gold') spawnPickup(e.x, e.z, { kind: 'item', id: 'lore' });
+        const eCol = eliteModDef ? eliteModDef.color : e.elite === 'gold' ? '#fde047' : '#e2e8f0';
+        const eTitle = eliteModDef ? eliteModDef.name + ' ELITE KO!' : e.elite.toUpperCase() + ' ELITE KO!';
+        popup(e.x, e.z - e.y - 115, eTitle, eCol, 2.2, 'ko', 4);
+        if (eliteModDef && eliteModDef.drop) spawnPickup(e.x, e.z, eliteModDef.drop);
+        else if (e.elite === 'gold') spawnPickup(e.x, e.z, { kind: 'item', id: 'lore' });
+        // Explosive Elite: spawns fair 0.95s telegraphed blast ring that hurts careless players AND nearby foes!
+        if (e.eliteMod === 'explosive') {
+          Wd.reticles.push({ x: e.x, z: e.z, t: 0, life: 0.95, dmg: 22, elem: 'burn' });
+          popup(e.x, e.z - 135, 'VOLATILE BLAST!!', '#fb923c', 2.0, 'status', 3);
+        }
       } else {
         popup(e.x, e.z - e.y - 95, e.def.boss ? 'BOSS K.O.!!' : 'KO! +' + pts, '#fde047', e.def.boss ? 2.3 : 1.9, 'ko', 4);
       }
@@ -2687,7 +2766,7 @@ window.ROOK = window.ROOK || {};
         if (R.Audio.crowdCheer) R.Audio.crowdCheer(1.8);
         unlockMedal('bosskill');
         if (e.type === 'boss_rival') unlockMedal('rival_slayer');
-        if (getDiff().id === 'maniac') unlockMedal('maniac');
+        if (getDiff().id === 'maniac' || getDiff().id === 'hard') unlockMedal('maniac');
         spawnCrack(e.x, e.z, 48);
         if (Wd.replayBuf.length >= 10 && getMode().id !== 'dojo') {
           Wd.replayPlay = {
@@ -2781,11 +2860,15 @@ window.ROOK = window.ROOK || {};
         addStyle(38, 'parry');
         addScore(450);
         if (attacker && attacker.state !== 'dead') {
-          attacker.parryOpenT = 2.2;
+          attacker.parryOpenT = attacker.eliteMod === 'swift' ? 2.8 : 2.2;
           attacker.state = 'hurt';
-          attacker.stateT = 0.9;
+          attacker.stateT = attacker.eliteMod === 'swift' ? 1.6 : 0.9;
           attacker.vx = -Math.sign(attacker.x - p.x || 1) * -140;
           if (attacker.armor > 0) attacker.armor = Math.max(0, attacker.armor - 45);
+          if (attacker.eliteMod === 'vampiric') {
+            attacker.armor = Math.max(0, (attacker.armor || 0) - 30);
+            popup(attacker.x, attacker.z - 118, 'LEECH DENIED!', '#38bdf8', 1.8, 'status', 3);
+          }
         }
         burst(p.x + p.facing * 18, p.z - 54, 24, ['#38bdf8', '#fde047', '#ffffff'], 300, 0.35, 5, 80);
         popup(p.x, p.z - 126, 'TIMED PARRY!!', '#fde047', 2.75);
@@ -2891,6 +2974,11 @@ window.ROOK = window.ROOK || {};
     const finalDmg = typeof v13Left === 'number' ? v13Left : scaledDmg;
     if (finalDmg <= 0) { p.flash = 0.12; p.invuln = Math.max(p.invuln, 0.35); return; }
     p.hp -= finalDmg;
+    if (attacker && attacker.eliteMod === 'vampiric' && attacker.state !== 'dead' && attacker.hp > 0) {
+      const leech = Math.max(6, Math.round(attacker.maxHp * 0.12));
+      attacker.hp = Math.min(attacker.maxHp, attacker.hp + leech);
+      popup(attacker.x, attacker.z - 114, 'LEECH +' + leech, '#f472b6', 1.6, 'status', 2);
+    }
     if (R.StageContracts) R.StageContracts.noteDamage();
     p.flash = 0.25;
     Wd.stageHits++;
@@ -3117,7 +3205,7 @@ window.ROOK = window.ROOK || {};
         p.invuln = Math.max(p.invuln, 0.7);
         R.Audio.roar();
         unlockMedal('dinorider');
-        if (Wd.tutorial && Wd.tutorial.step === 4) Wd.tutorial.done[4] = true;
+        if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 7) Wd.tutorial.done[7] = true;
         burst(p.x, p.z - 40, 18, [mDef.color || '#4ade80', '#fde047', '#ffffff'], 230, 0.4, 5);
         popup(p.x, p.z - 122, mDef.name + ' MOUNT!', mDef.color || '#4ade80', 2.2, 'ko', 4);
         return true;
@@ -3551,6 +3639,7 @@ window.ROOK = window.ROOK || {};
         }
         burst(pk.x, pk.z - 18, 12, ['#fde047', '#4ade80', '#fff'], 170, 0.35, 4, 240);
         Wd.pickups.splice(i, 1);
+        if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 6) Wd.tutorial.done[6] = true;
         return true;
       }
     }
@@ -4325,7 +4414,7 @@ window.ROOK = window.ROOK || {};
     p.invuln = useEx ? 0.85 : 0.68;
     p.vy = useEx ? 310 : p.mountedRaptor ? 330 : 260;
     if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
-    if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
+    if (Wd.tutorial && !Wd.tutorial.finished && Wd.tutorial.step === 5) Wd.tutorial.done[5] = true;
     Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? mountSpecLabel : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : p.mountedRaptor ? 45 : 30 };
     if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
@@ -4353,24 +4442,52 @@ window.ROOK = window.ROOK || {};
     p.airDashT = Math.max(0, (p.airDashT || 0) - dt);
     if (Wd.executeAnimT > 0) Wd.executeAnimT = Math.max(0, Wd.executeAnimT - dt);
 
-    // #47 Interactive Tutorial movement / attack / dash step tracking
+    // #47 & v16.0.0 Interactive 8-Step Tutorial (advances ONLY when player performs each real action!)
     if (Wd.tutorial && !Wd.tutorial.finished) {
-      if (Wd.tutorial.step === 0 && (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2)) Wd.tutorial.done[0] = true;
-      if (Wd.tutorial.step === 1 && (input.attackPressed || input.heavyPressed)) Wd.tutorial.done[1] = true;
-      if (Wd.tutorial.step === 2 && (input.dashPressed || p.dashing)) Wd.tutorial.done[2] = true;
-      if (Wd.tutorial.done[Wd.tutorial.step]) {
-        Wd.tutorial.stepT = (Wd.tutorial.stepT || 0) + dt;
-        if (Wd.tutorial.stepT > 0.55) {
-          Wd.tutorial.step++;
-          Wd.tutorial.stepT = 0;
+      const tut = Wd.tutorial;
+      tut.timer = (tut.timer || 0) + dt;
+      if (tut.step === 0 && (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2)) tut.done[0] = true;
+      if (tut.step === 1 && input.attackPressed) tut.done[1] = true;
+      if (tut.step === 2 && input.heavyPressed) tut.done[2] = true;
+      if (tut.step === 3 && (input.dashPressed || p.dashing)) tut.done[3] = true;
+      if (tut.step === 4 && (input.blockHeld || p.blocking || (Wd.time - (p.blockStartT || -10)) < 0.25)) tut.done[4] = true;
+      if (tut.step === 5 && (input.specialPressed || input.ragePressed || p.state === 'special')) tut.done[5] = true;
+      if (tut.done[tut.step]) {
+        tut.stepT = (tut.stepT || 0) + dt;
+        if (tut.stepT > 0.45) {
+          tut.step++;
+          tut.stepT = 0;
           R.Audio.confirm();
-          if (Wd.tutorial.step === 4 && Wd.mounts.length === 0) {
-            Wd.mounts.push({ x: clamp(p.x + 120, Wd.camX + 90, Wd.camX + W - 90), z: p.z });
+          // Grant meter on EX/Super step so player can practice EX right away
+          if (tut.step === 5 && p.rage < 60) p.rage = 60;
+          // Spawn a nearby training weapon pickup for Step 6 (Pickup)
+          if (tut.step === 6) {
+            const hasNearPk = Wd.pickups.some((pk) => Math.abs(pk.x - p.x) < 220);
+            if (!hasNearPk) {
+              Wd.pickups.push({
+                kind: 'weapon',
+                id: 'pipe',
+                x: clamp(p.x + 92, Wd.camX + 70, Wd.camX + W - 70),
+                z: p.z,
+                y: 0,
+                vy: 0,
+                vx: 0,
+                t: 0,
+                life: 30
+              });
+            }
           }
-          if (Wd.tutorial.step >= 5) {
-            Wd.tutorial.finished = true;
+          // Spawn a nearby Velociraptor mount for Step 7 (Mount)
+          if (tut.step === 7) {
+            const hasNearMount = Wd.mounts.some((m) => Math.abs(m.x - p.x) < 260);
+            if (!hasNearMount) {
+              Wd.mounts.push({ x: clamp(p.x + 110, Wd.camX + 90, Wd.camX + W - 90), z: p.z, kind: 'raptor' });
+            }
+          }
+          if (tut.step >= 8) {
+            tut.finished = true;
             if (R.TutorialState) R.TutorialState.markDone();
-            popup(p.x, p.z - 125, 'TUTORIAL COMPLETE! +500', '#4ade80', 2.2, 'ko', 4);
+            popup(p.x, p.z - 125, 'TRAINING COMPLETE! +500', '#4ade80', 2.2, 'ko', 4);
             addScore(500);
           }
         }
@@ -4676,6 +4793,7 @@ window.ROOK = window.ROOK || {};
         !tryOpenShopVan(p) &&
         !tryActivateSwitch(p) &&
         !tryMountRaptor(p, true) &&
+        !tryPickup(p) &&
         !tryPullEnvWeapon(p) &&
         !tryLiftProp(p) &&
         !tryWeaponThrow(p)
@@ -4689,7 +4807,7 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (input.tapDir !== 0) {
+    if (input.tapDir) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
         // #11 AIR DASH when double-tapping midair!
         if (p.y > 10 && !p.airDashUsed && !p.mountedRaptor) {
@@ -5270,17 +5388,39 @@ window.ROOK = window.ROOK || {};
     const Wd = R.World;
     const p = Wd.player;
     const locked = !!(Wd.activeZone || getMode().id !== 'arcade');
+    const diff = getDiff();
+    const maxAttackers = Math.max(1, diff.maxAttackers || 2);
+    const aggr = diff.aggression || 1.0;
 
-    // #11 AI Director: assign alternating left/right surround slots to prevent clumping!
+    // v16.0.0 Beat-'Em-Up Attack-Token Director:
+    // Count active non-boss attackers (bosses are exempt but still telegraphed)
+    // and spread flank/Z-lanes so groups surround fairly without stacking or stunlocking.
+    let activeAttackers = 0;
     let slotIdx = 0;
-    for (const e of Wd.enemies) {
-      if (e.state !== 'dead' && !e.def.dummy) {
-        if (e.aiT > 0 && slotIdx % 2 === 0 && e.flankSide === 1 && Wd.enemies.length >= 3) {
-          e.flankSide = -1;
+    for (let i = 0; i < Wd.enemies.length; i++) {
+      const e = Wd.enemies[i];
+      if (!e || e.state === 'dead' || e.def.dummy) continue;
+      const attackingNow =
+        e.state === 'telegraph' || e.state === 'attack' || e.state === 'charge' ||
+        e.state === 'swoop' || e.state === 'sniperAim' || e.state === 'grabHold' || e.state === 'burrow';
+      if (!e.def.boss && attackingNow) {
+        activeAttackers++;
+        e.hasAttackToken = true;
+      } else {
+        e.hasAttackToken = false;
+      }
+      if (!e.def.boss && e.state === 'approach') {
+        // Alternate left/right flank sides & Z-lanes deterministically per squad slot
+        const desiredSide = slotIdx % 2 === 0 ? 1 : -1;
+        if (Wd.enemies.length >= 2 && e.slotAssignedSide !== desiredSide && e.aiT > 0.25) {
+          e.flankSide = desiredSide;
+          e.slotAssignedSide = desiredSide;
+          e.flankZ = (slotIdx % 3 - 1) * 32;
         }
         slotIdx++;
       }
     }
+    Wd.attackTokens = { used: activeAttackers, max: maxAttackers };
 
     for (const e of Wd.enemies) {
       e.flash = Math.max(0, e.flash - dt);
@@ -5288,6 +5428,7 @@ window.ROOK = window.ROOK || {};
       e.parryOpenT = Math.max(0, (e.parryOpenT || 0) - dt);
       e.postAttackT = Math.max(0, (e.postAttackT || 0) - dt);
       e.retreatT = Math.max(0, (e.retreatT || 0) - dt);
+      e.waitTauntT = Math.max(0, (e.waitTauntT || 0) - dt);
 
       // Regenerate enemy stagger armor after stagger-break ends
       if (e.maxArmor > 0 && e.staggerBrokenT <= 0 && e.armor <= 0 && e.state !== 'dead') {
@@ -6026,16 +6167,17 @@ window.ROOK = window.ROOK || {};
         }
       }
 
-      // #11 AI Director: Low-HP thugs call backup once OR retreat briefly!
-      if (!e.def.boss && !e.def.dino && !e.calledBackup && e.hp < e.maxHp * 0.32 && e.state === 'approach') {
-        e.calledBackup = true;
-        e.retreatT = 1.1;
-        if (Wd.enemies.length < 6 && Math.random() < 0.35 && getMode().id !== 'dojo') {
+      // #11 & v16.0.0 AI Director: Low-HP non-boss foes retreat/regroup briefly once (thugs may call backup)
+      if (!e.def.boss && !e.didRetreat && e.hp < e.maxHp * 0.28 && e.state === 'approach') {
+        e.didRetreat = true;
+        e.retreatT = 1.45;
+        if (!e.def.dino && !e.calledBackup && Wd.enemies.length < 6 && Math.random() < 0.35 && getMode().id !== 'dojo') {
+          e.calledBackup = true;
           const sx = e.x > Wd.camX + W * 0.5 ? Wd.camX + W + 40 : Wd.camX - 40;
           Wd.enemies.push(createEnemy('punk', sx, clamp(e.z + rand(-24, 24), Z_MIN + 12, Z_MAX - 12), 0.8));
           popup(e.x, e.z - 114, 'BACKUP!!', '#fbbf24', 1.85);
         } else {
-          popup(e.x, e.z - 110, 'FALL BACK!', '#94a3b8', 1.6);
+          popup(e.x, e.z - 110, e.def.dino ? 'REGROUP!' : 'FALL BACK!', '#94a3b8', 1.6);
         }
       }
 
@@ -6347,38 +6489,94 @@ window.ROOK = window.ROOK || {};
         continue;
       }
 
-      e.aiT -= dt;
+      e.aiT -= dt * aggr;
       const alarmCar = !e.def.boss && Wd.props && Wd.props.find((pr) => pr.type === 'parkedCar' && pr.alarmT > 0 && Math.abs(pr.x - e.x) < 360);
       const tgt = alarmCar || e.factionTarget || p;
-      const desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      const hasTokenSlot = e.def.boss || activeAttackers < maxAttackers;
+
+      // Waiting enemies without an attack token flank/circle at safe spacing or briefly taunt!
+      let desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 285 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      let circleZOff = 0;
+      if (!alarmCar && !e.def.boss && e.retreatT <= 0 && !hasTokenSlot) {
+        desiredDist = Math.max(desiredDist, 165 + ((e.id || 0) % 3) * 26);
+        circleZOff = Math.sin(Wd.time * 2.1 + (e.id || 0) * 1.7) * 34;
+        if (e.waitTauntT <= 0 && Math.random() < 0.008 * dt * 60 && Math.abs(tgt.x - e.x) < 260) {
+          e.waitTauntT = 0.72;
+          popup(e.x, e.z - 104, e.def.dino ? 'SNARL!' : 'COME ON!', '#fbbf24', 1.45);
+        }
+      }
+
       const targetX = tgt.x + e.flankSide * desiredDist;
-      const targetZ = clamp(tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
+      const targetZ = clamp(tgt.z + e.flankZ + circleZOff, Z_MIN + 10, Z_MAX - 10);
       const dx = targetX - e.x;
       const dz = targetZ - e.z;
-      const moveX = Math.abs(dx) > 12 ? Math.sign(dx) * e.def.speed * speedMult : 0;
-      const moveZ = Math.abs(dz) > 8 ? Math.sign(dz) * e.def.zSpeed * speedMult : 0;
+      const speedFactor = e.waitTauntT > 0 ? 0 : !hasTokenSlot && !e.def.boss ? 0.78 : 1.0;
+      const moveX = Math.abs(dx) > 12 ? Math.sign(dx) * e.def.speed * speedMult * speedFactor : 0;
+      const moveZ = Math.abs(dz) > 8 ? Math.sign(dz) * e.def.zSpeed * speedMult * speedFactor : 0;
 
       e.x += moveX * dt;
       e.z = clamp(e.z + moveZ * dt, Z_MIN + 8, Z_MAX - 8);
       e.facing = tgt.x >= e.x ? 1 : -1;
-      e.anim += dt * (isFlyer ? 12 : moveX !== 0 || moveZ !== 0 ? 9.5 : 3.5);
+      e.anim += dt * (e.waitTauntT > 0 ? 6 : isFlyer ? 12 : moveX !== 0 || moveZ !== 0 ? 9.5 : 3.5);
 
       if (locked) e.x = clamp(e.x, Wd.camX - 24, Wd.camX + W + 24);
 
       const distX = Math.abs(tgt.x - e.x);
       const distZ = Math.abs(tgt.z - e.z);
       const attackRange = isFlyer ? 240 : e.def.reach + (e.def.pounce || e.def.flamer ? 95 : 10);
-      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
-        e.state = 'telegraph';
-        e.stateT = e.def.boss ? 0.36 / speedMult : 0.44;
+      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && e.waitTauntT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
+        if (e.def.boss || activeAttackers < maxAttackers) {
+          e.state = 'telegraph';
+          e.stateT = e.def.boss ? 0.36 / speedMult : 0.44 / Math.max(0.8, Math.min(1.25, aggr));
+          if (!e.def.boss) {
+            activeAttackers++;
+            e.hasAttackToken = true;
+            Wd.attackTokens.used = activeAttackers;
+          }
+        } else {
+          // No token free: shift flank/lane smoothly instead of dogpiling
+          e.flankZ = clamp((e.flankZ || 0) + (Math.random() < 0.5 ? -30 : 30), -48, 48);
+          e.aiT = rand(0.32, 0.65);
+        }
       } else if (e.aiT <= -1.2) {
         e.flankSide = Math.random() < 0.5 ? -1 : 1;
-        e.flankZ = rand(-22, 22);
-        e.aiT = rand(0.4, 0.9);
+        e.flankZ = rand(-34, 34);
+        e.aiT = rand(0.35, 0.85) / aggr;
       }
     }
 
-    Wd.enemies = Wd.enemies.filter((e) => !(e.state === 'dead' && e.stateT <= 0));
+    // v16.0.0 Anti-Stacking Separation Force: keep enemies clearly separated & readable
+    const enList = Wd.enemies;
+    for (let i = 0; i < enList.length; i++) {
+      const a = enList[i];
+      if (!a || a.state === 'dead' || a.state === 'knockdown' || a.def.dummy) continue;
+      for (let j = i + 1; j < enList.length; j++) {
+        const b = enList[j];
+        if (!b || b.state === 'dead' || b.state === 'knockdown' || b.def.dummy) continue;
+        const sepX = b.x - a.x;
+        const sepZ = b.z - a.z;
+        const minX = 48;
+        const minZ = 24;
+        if (Math.abs(sepX) < minX && Math.abs(sepZ) < minZ) {
+          const pushX = (sepX >= 0 ? 1 : -1) * (minX - Math.abs(sepX)) * 3.2 * dt;
+          const pushZ = (sepZ >= 0 ? 1 : -1) * (minZ - Math.abs(sepZ)) * 2.6 * dt;
+          if (!a.def.boss) {
+            a.x -= pushX * 0.5;
+            a.z = clamp(a.z - pushZ * 0.5, Z_MIN + 8, Z_MAX - 8);
+          }
+          if (!b.def.boss) {
+            b.x += pushX * 0.5;
+            b.z = clamp(b.z + pushZ * 0.5, Z_MIN + 8, Z_MAX - 8);
+          }
+          if (locked) {
+            a.x = clamp(a.x, Wd.camX - 24, Wd.camX + W + 24);
+            b.x = clamp(b.x, Wd.camX - 24, Wd.camX + W + 24);
+          }
+        }
+      }
+    }
+
+    compactInPlace(Wd.enemies, (e) => !(e.state === 'dead' && e.stateT <= 0));
   }
 
   /* ------------------------------------------------------------------------
@@ -7370,7 +7568,22 @@ window.ROOK = window.ROOK || {};
           z.triggered = true;
           Wd.activeZone = z;
           const chosenList = z.branchSpawns && Wd.branchChosen && z.branchSpawns[Wd.branchChosen] ? z.branchSpawns[Wd.branchChosen] : z.spawns;
-          Wd.zoneQueue = chosenList.map((s) => Object.assign({}, s));
+          const q = chosenList.map((s) => Object.assign({}, s));
+          const diffNow = getDiff();
+          if (diffNow && !z.boss && !z.midBoss && q.length >= 3) {
+            if ((diffNow.spawnMult || 1) < 0.92 && q.length >= 4) {
+              // Easy: remove 1 non-boss extra mob from dense waves
+              const trimIdx = q.findIndex((s) => !(R.ENEMY_TYPES[s.type] && R.ENEMY_TYPES[s.type].boss));
+              if (trimIdx >= 0) q.splice(trimIdx, 1);
+            } else if ((diffNow.spawnMult || 1) >= 1.12 && q.length <= 6) {
+              // Hard / Arcade: add 1 extra flanker scaled safely with slight delay
+              const sample = q.find((s) => !(R.ENEMY_TYPES[s.type] && R.ENEMY_TYPES[s.type].boss)) || q[0];
+              if (sample) {
+                q.push(Object.assign({}, sample, { side: sample.side === 'left' ? 'right' : 'left', delay: (sample.delay || 0.6) + 0.95 }));
+              }
+            }
+          }
+          Wd.zoneQueue = q;
           if (z.elevator) {
             Wd.elevatorActive = true;
             popup(Wd.camX + W / 2, 138, 'CARGO ELEVATOR ASCENDING!!', '#38bdf8', 2.8);
@@ -7918,7 +8131,8 @@ window.ROOK = window.ROOK || {};
       Wd.worldEvents = Wd.worldEvents.filter((ev) => ev.t < ev.life && ev.x < W + 240);
     }
 
-    for (const pt of Wd.particles) {
+    for (let i = 0; i < Wd.particles.length; i++) {
+      const pt = Wd.particles[i];
       pt.t += dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
@@ -7929,24 +8143,25 @@ window.ROOK = window.ROOK || {};
         pt.size += 12 * dt;
       }
     }
-    Wd.particles = Wd.particles.filter((pt) => pt.t < pt.life);
+    compactInPlace(Wd.particles, (pt) => pt.t < pt.life, particlePool, PARTICLE_POOL_MAX);
 
     // #1 Lock each popup strictly inside its 48px lane slot (max 10px gentle rise — ZERO overlap possible!)
-    for (const pp of Wd.popups) {
+    for (let i = 0; i < Wd.popups.length; i++) {
+      const pp = Wd.popups[i];
       pp.t += dt;
       pp.y = (pp.baseY != null ? pp.baseY : pp.y) - Math.min(10, pp.t * 13);
     }
-    Wd.popups = Wd.popups.filter((pp) => pp.t < pp.life);
+    compactInPlace(Wd.popups, (pp) => pp.t < pp.life);
     flushPopupQueue();
 
-    for (const sl of Wd.slashes) sl.t += dt;
-    Wd.slashes = Wd.slashes.filter((sl) => sl.t < sl.life);
+    for (let i = 0; i < Wd.slashes.length; i++) Wd.slashes[i].t += dt;
+    compactInPlace(Wd.slashes, (sl) => sl.t < sl.life);
 
-    for (const cr of Wd.cracks) cr.t += dt;
-    Wd.cracks = Wd.cracks.filter((cr) => cr.t < cr.life);
+    for (let i = 0; i < Wd.cracks.length; i++) Wd.cracks[i].t += dt;
+    compactInPlace(Wd.cracks, (cr) => cr.t < cr.life);
 
-    for (const wb of Wd.wallBounces) wb.t += dt;
-    Wd.wallBounces = Wd.wallBounces.filter((wb) => wb.t < wb.life);
+    for (let i = 0; i < Wd.wallBounces.length; i++) Wd.wallBounces[i].t += dt;
+    compactInPlace(Wd.wallBounces, (wb) => wb.t < wb.life);
 
     for (const fx of Wd.superFX) {
       fx.t += dt;
@@ -7973,7 +8188,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.superFX = Wd.superFX.filter((fx) => fx.t < fx.life);
+    compactInPlace(Wd.superFX, (fx) => fx.t < fx.life);
 
     for (const sw of Wd.shockwaves) {
       sw.t += dt;
@@ -7987,7 +8202,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.shockwaves = Wd.shockwaves.filter((sw) => sw.t < sw.life);
+    compactInPlace(Wd.shockwaves, (sw) => sw.t < sw.life);
 
     for (const rt of Wd.reticles) {
       rt.t += dt;
@@ -8015,7 +8230,7 @@ window.ROOK = window.ROOK || {};
         }
       }
     }
-    Wd.reticles = Wd.reticles.filter((rt) => rt.t < rt.life);
+    compactInPlace(Wd.reticles, (rt) => rt.t < rt.life);
 
     let anyPropDetonated = false;
     for (const pr of Wd.props) {
@@ -8044,7 +8259,7 @@ window.ROOK = window.ROOK || {};
       }
     }
     if (anyPropDetonated) {
-      Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
+      compactInPlace(Wd.props, (pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
     }
     if (Wd.bonusCar) {
       if (Wd.bonusCar.wobble > 0) Wd.bonusCar.wobble = Math.max(0, Wd.bonusCar.wobble - dt);
@@ -8186,9 +8401,10 @@ window.ROOK = window.ROOK || {};
     Wd.camZoom = R.lerp(Wd.camZoom || 1.0, Wd.camZoomTarget || 1.0, clamp(dt * 9, 0, 1));
 
     // #23 Tick Smears, Brass Shell Casings & Persistent Decals!
-    for (const sm of Wd.smears) sm.t += dt;
-    Wd.smears = Wd.smears.filter((sm) => sm.t < sm.life);
-    for (const cs of Wd.casings) {
+    for (let i = 0; i < Wd.smears.length; i++) Wd.smears[i].t += dt;
+    compactInPlace(Wd.smears, (sm) => sm.t < sm.life);
+    for (let i = 0; i < Wd.casings.length; i++) {
+      const cs = Wd.casings[i];
       cs.t += dt;
       cs.x += cs.vx * dt;
       cs.y += cs.vy * dt;
@@ -8200,9 +8416,9 @@ window.ROOK = window.ROOK || {};
       }
       cs.rot += cs.vr * dt;
     }
-    Wd.casings = Wd.casings.filter((cs) => cs.t < cs.life);
-    for (const dc of Wd.decals) dc.t += dt;
-    Wd.decals = Wd.decals.filter((dc) => dc.t < dc.life);
+    compactInPlace(Wd.casings, (cs) => cs.t < cs.life);
+    for (let i = 0; i < Wd.decals.length; i++) Wd.decals[i].t += dt;
+    compactInPlace(Wd.decals, (dc) => dc.t < dc.life);
 
     // #29 Tick One-Line First-Encounter Tactical Tip
     if (Wd.activeTipT > 0) {
@@ -8210,12 +8426,20 @@ window.ROOK = window.ROOK || {};
       if (Wd.activeTipT <= 0) Wd.activeTip = null;
     }
 
-    // #25 Adaptive Multi-Layer WebAudio Sync!
+    // #25 & v16.0.0 Dynamic Multi-Layer WebAudio Sync (explore / combat / boss / tension)!
     if (R.Audio.setAdaptiveState) {
+      let hasAliveFoe = false;
+      for (let i = 0; i < Wd.enemies.length; i++) {
+        const e = Wd.enemies[i];
+        if (e && e.state !== 'dead' && e.hp > 0 && !e.def.dummy) { hasAliveFoe = true; break; }
+      }
       R.Audio.setAdaptiveState({
         combo: Wd.combo || 0,
         lowHp: !!Wd.dangerZone,
-        bossPhase2: !!(Wd.bossRef && (Wd.bossRef.desperation || Wd.bossRef.bossPhase >= 2 || (Wd.bossRef.titanParts && Wd.bossRef.titanParts.core.exposed)))
+        inCombat: hasAliveFoe || !!Wd.activeZone,
+        bossActive: !!Wd.bossActive,
+        bossPhase2: !!(Wd.bossRef && (Wd.bossRef.desperation || Wd.bossRef.bossPhase >= 2 || (Wd.bossRef.titanParts && Wd.bossRef.titanParts.core.exposed))),
+        stageTheme: (st && st.theme) || 'downtown'
       });
     }
 
@@ -8451,9 +8675,18 @@ window.ROOK = window.ROOK || {};
       R.Audio.select();
     },
     startTutorial() {
-      R.World.modeIdx = 0;
+      const arcadeIdx = (R.MODES || []).findIndex((m) => m.id === 'arcade');
+      R.World.modeIdx = arcadeIdx >= 0 ? arcadeIdx : 0;
       if (R.TutorialState) R.TutorialState.reset();
       startNewGame(R.World.heroIdx, 0);
+      loadStage(0);
+      R.World.state = 'playing';
+      R.World.tutorial = { step: 0, total: 8, done: [false, false, false, false, false, false, false, false], stepT: 0, finished: false, timer: 0, replayMode: true };
+      if (R.World.player) {
+        const p = R.World.player;
+        R.World.enemies.push(createEnemy('dummy', clamp(p.x + 150, 260, W - 120), p.z, 1));
+      }
+      R.Audio.confirm();
     },
     toggleDojoHitboxes() {
       R.World.dojoHitboxes = !R.World.dojoHitboxes;

@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
-   ROOK: DINO STREETS — v15.0.0 SAVE SAFETY & NON-BLOCKING RECOVERY
+   ROOK: DINO STREETS — v16.0.0 SAVE SAFETY, RECOVERY & EXPORT/IMPORT MODAL
    - Subtle non-blocking autosave indicator pill (never blocks input)
    - Corrupt-slot JSON detection on boot and slot switches
    - Non-blocking recovery banner restoring from rolling V13 snapshots
@@ -36,7 +36,30 @@
   #v15-recovery button{min-height:42px;min-width:48px;padding:8px 12px;border-radius:8px;border:1.5px solid #64748b;background:#1e293b;color:#f8fafc;font:bold 11px monospace;cursor:pointer}
   body.touch #v15-recovery button{min-height:48px;min-width:48px}
   #v15-recovery .rec-primary{background:#15803d;border-color:#4ade80;color:#ffffff}
-  #v15-recovery .rec-warn{background:#991b1b;border-color:#f87171;color:#ffffff}`;
+  #v15-recovery .rec-warn{background:#991b1b;border-color:#f87171;color:#ffffff}
+  #v16-save-backdrop{position:fixed;inset:0;z-index:10010;background:rgba(2,6,23,.82);display:none;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  #v16-save-backdrop.show{display:flex}
+  #v16-save-modal{width:min(94vw,560px);max-height:90dvh;overflow-y:auto;background:#0b1224;color:#f8fafc;border:2px solid #38bdf8;border-radius:14px;padding:14px 16px;font:12px/1.45 monospace;box-shadow:0 24px 70px rgba(0,0,0,.85);display:flex;flex-direction:column;gap:10px}
+  #v16-save-modal .sm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  #v16-save-modal .sm-title{color:#fde047;font-weight:900;font-size:14px;letter-spacing:.06em}
+  #v16-save-modal .sm-tabs{display:flex;gap:8px;flex-wrap:wrap}
+  #v16-save-modal button{min-height:48px;min-width:48px;padding:8px 14px;border-radius:9px;border:1.5px solid #475569;background:#1e293b;color:#f8fafc;font:bold 11px monospace;cursor:pointer;letter-spacing:.04em}
+  #v16-save-modal button:disabled{opacity:.42;cursor:not-allowed}
+  #v16-save-modal .sm-tab.active{background:#0369a1;border-color:#38bdf8;color:#ffffff}
+  #v16-save-modal .sm-primary{background:#15803d;border-color:#4ade80;color:#ffffff}
+  #v16-save-modal .sm-danger{background:#b91c1c;border-color:#f87171;color:#ffffff}
+  #v16-save-modal .sm-info{color:#cbd5e1;font-size:11px}
+  #v16-save-modal textarea{width:100%;box-sizing:border-box;min-height:94px;max-height:160px;resize:vertical;background:#020617;color:#a7f3d0;border:1.5px solid #334155;border-radius:8px;padding:8px 10px;font:11px/1.35 monospace;word-break:break-all}
+  #v16-save-modal .sm-preview{background:#0f172a;border:1.5px solid #22c55e;border-radius:10px;padding:10px 12px;display:none;flex-direction:column;gap:6px}
+  #v16-save-modal .sm-preview.show{display:flex}
+  #v16-save-modal .sm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:11px}
+  #v16-save-modal .sm-k{color:#94a3b8}
+  #v16-save-modal .sm-v{color:#fde047;font-weight:900}
+  #v16-save-modal .sm-err{display:none;background:rgba(127,29,29,.88);border:1.5px solid #f87171;color:#fee2e2;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:700}
+  #v16-save-modal .sm-err.show{display:block}
+  #v16-save-modal .sm-ok{display:none;background:rgba(6,78,59,.9);border:1.5px solid #4ade80;color:#d1fae5;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:700}
+  #v16-save-modal .sm-ok.show{display:block}
+  #v16-save-modal .sm-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}`;
   document.head.appendChild(style);
 
   const pill = document.createElement('div');
@@ -54,6 +77,284 @@
     '<div class="rec-msg" id="v15-rec-msg"></div>' +
     '<div class="rec-actions" id="v15-rec-actions"></div>';
   document.body.appendChild(banner);
+
+  // v16.0.0 Non-blocking Save Code Export / Import Modal (zero native dialogs)
+  const backdrop = document.createElement('div');
+  backdrop.id = 'v16-save-backdrop';
+  backdrop.setAttribute('aria-hidden', 'true');
+  backdrop.innerHTML =
+    '<div id="v16-save-modal" role="dialog" aria-modal="true" aria-labelledby="v16-sm-title">' +
+      '<div class="sm-top">' +
+        '<div class="sm-title" id="v16-sm-title">LOCAL SAVE CODE · SLOT 1</div>' +
+        '<button type="button" id="v16-sm-close" aria-label="Close save modal">CLOSE</button>' +
+      '</div>' +
+      '<div class="sm-tabs">' +
+        '<button type="button" class="sm-tab active" id="v16-tab-export">EXPORT CODE</button>' +
+        '<button type="button" class="sm-tab" id="v16-tab-import">IMPORT CODE</button>' +
+      '</div>' +
+      '<div id="v16-pane-export">' +
+        '<div class="sm-info" id="v16-export-summary">Local-only save code (100% offline, zero cloud/network).</div>' +
+        '<textarea id="v16-export-text" readonly aria-label="Exported save code"></textarea>' +
+        '<div class="sm-ok" id="v16-export-ok" role="status"></div>' +
+        '<div class="sm-actions">' +
+          '<button type="button" id="v16-btn-download">DOWNLOAD JSON</button>' +
+          '<button type="button" class="sm-primary" id="v16-btn-copy">COPY CODE</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="v16-pane-import" style="display:none">' +
+        '<div class="sm-info">Paste a ROOK10 / ROOK9 / ROOK8 save code (or ROOK_LOCAL_BACKUP JSON). Validate &amp; preview before overwriting active slot.</div>' +
+        '<textarea id="v16-import-text" placeholder="Paste ROOK10-XXXX-... code here" aria-label="Save code to import"></textarea>' +
+        '<div class="sm-err" id="v16-import-err" role="alert"></div>' +
+        '<div class="sm-ok" id="v16-import-ok" role="status"></div>' +
+        '<div class="sm-preview" id="v16-import-preview" aria-live="polite">' +
+          '<div style="color:#4ade80;font-weight:900;font-size:12px">VERIFIED SAVE PREVIEW</div>' +
+          '<div class="sm-grid" id="v16-preview-grid"></div>' +
+          '<div class="sm-info" id="v16-preview-warn" style="color:#fde047"></div>' +
+        '</div>' +
+        '<div class="sm-actions">' +
+          '<button type="button" id="v16-btn-validate">VALIDATE &amp; PREVIEW</button>' +
+          '<button type="button" class="sm-danger" id="v16-btn-apply" disabled>OVERWRITE ACTIVE SLOT</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(backdrop);
+
+  const smTitle = document.getElementById('v16-sm-title');
+  const smClose = document.getElementById('v16-sm-close');
+  const tabExport = document.getElementById('v16-tab-export');
+  const tabImport = document.getElementById('v16-tab-import');
+  const paneExport = document.getElementById('v16-pane-export');
+  const paneImport = document.getElementById('v16-pane-import');
+  const exportSummary = document.getElementById('v16-export-summary');
+  const exportText = document.getElementById('v16-export-text');
+  const exportOk = document.getElementById('v16-export-ok');
+  const btnCopy = document.getElementById('v16-btn-copy');
+  const btnDownload = document.getElementById('v16-btn-download');
+  const importText = document.getElementById('v16-import-text');
+  const importErr = document.getElementById('v16-import-err');
+  const importOk = document.getElementById('v16-import-ok');
+  const importPreview = document.getElementById('v16-import-preview');
+  const previewGrid = document.getElementById('v16-preview-grid');
+  const previewWarn = document.getElementById('v16-preview-warn');
+  const btnValidate = document.getElementById('v16-btn-validate');
+  const btnApply = document.getElementById('v16-btn-apply');
+
+  let validatedImportCode = null;
+  let modalMode = 'export';
+
+  function clearImportFeedback() {
+    validatedImportCode = null;
+    if (btnApply) btnApply.disabled = true;
+    if (importErr) { importErr.textContent = ''; importErr.classList.remove('show'); }
+    if (importOk) { importOk.textContent = ''; importOk.classList.remove('show'); }
+    if (importPreview) importPreview.classList.remove('show');
+  }
+
+  function refreshExportPane() {
+    if (!R.SaveManager || !exportText) return;
+    const slot = R.SaveManager.getActiveSlot();
+    const code = R.SaveManager.exportCode();
+    exportText.value = code || '';
+    const info = R.SaveManager.previewCode ? R.SaveManager.previewCode(code) : null;
+    if (smTitle) smTitle.textContent = 'LOCAL SAVE CODE · SLOT ' + slot;
+    if (exportSummary && info && info.ok) {
+      exportSummary.textContent =
+        'SLOT ' + slot + ' · HERO ' + info.hero + ' · ' + info.stageLabel +
+        ' · COINS ' + info.coins + 'G · HI ' + info.score + ' · v' + info.gameVersion +
+        ' (' + info.keys + ' keys, local-only)';
+    }
+    if (exportOk) { exportOk.textContent = ''; exportOk.classList.remove('show'); }
+  }
+
+  function setModalMode(mode) {
+    modalMode = mode === 'import' ? 'import' : 'export';
+    const isExp = modalMode === 'export';
+    if (tabExport) tabExport.classList.toggle('active', isExp);
+    if (tabImport) tabImport.classList.toggle('active', !isExp);
+    if (paneExport) paneExport.style.display = isExp ? '' : 'none';
+    if (paneImport) paneImport.style.display = isExp ? 'none' : '';
+    const slot = R.SaveManager ? R.SaveManager.getActiveSlot() : 1;
+    if (smTitle) smTitle.textContent = 'LOCAL SAVE CODE · SLOT ' + slot;
+    if (isExp) {
+      refreshExportPane();
+    } else {
+      clearImportFeedback();
+      if (importText) setTimeout(() => { try { importText.focus(); } catch (_) {} }, 30);
+    }
+  }
+
+  function openCodeModal(mode) {
+    setModalMode(mode || 'export');
+    backdrop.classList.add('show');
+    backdrop.setAttribute('aria-hidden', 'false');
+    if (R.World) R.World._saveModalOpen = true;
+    return true;
+  }
+
+  function closeCodeModal() {
+    backdrop.classList.remove('show');
+    backdrop.setAttribute('aria-hidden', 'true');
+    if (R.World) R.World._saveModalOpen = false;
+  }
+
+  function renderPreviewCard(info) {
+    if (!previewGrid || !importPreview) return;
+    const rows = [
+      ['HERO', info.hero],
+      ['STAGE', info.stageLabel],
+      ['COINS', info.coins + ' G'],
+      ['HI-SCORE', String(info.score)],
+      ['VERSION', info.gameVersion + ' (' + info.format + ')'],
+      ['DIFFICULTY', info.difficulty],
+      ['MEDALS', String(info.medals)],
+      ['DATA KEYS', info.keys + ' keys (Slot ' + info.slot + ')']
+    ];
+    previewGrid.replaceChildren();
+    rows.forEach(([k, v]) => {
+      const cell = document.createElement('div');
+      const sk = document.createElement('span');
+      sk.className = 'sm-k';
+      sk.textContent = k + ': ';
+      const sv = document.createElement('span');
+      sv.className = 'sm-v';
+      sv.textContent = v;
+      cell.appendChild(sk);
+      cell.appendChild(sv);
+      previewGrid.appendChild(cell);
+    });
+    const activeSlot = R.SaveManager ? R.SaveManager.getActiveSlot() : 1;
+    if (previewWarn) {
+      previewWarn.textContent = 'Ready to overwrite active Slot ' + activeSlot + '. Existing data in Slot ' + activeSlot + ' will be replaced.';
+    }
+    importPreview.classList.add('show');
+  }
+
+  function runValidatePreview() {
+    clearImportFeedback();
+    if (!R.SaveManager || !R.SaveManager.previewCode) return { ok: false, err: 'SAVE MANAGER UNAVAILABLE' };
+    const raw = importText ? importText.value : '';
+    const info = R.SaveManager.previewCode(raw);
+    if (!info || !info.ok) {
+      if (importErr) {
+        importErr.textContent = 'INVALID SAVE CODE: ' + ((info && info.err) || 'UNKNOWN ERROR');
+        importErr.classList.add('show');
+      }
+      if (R.Audio && R.Audio.hurt) R.Audio.hurt();
+      return info || { ok: false, err: 'INVALID CODE' };
+    }
+    validatedImportCode = raw;
+    renderPreviewCard(info);
+    if (btnApply) btnApply.disabled = false;
+    if (R.Audio && R.Audio.select) R.Audio.select();
+    return info;
+  }
+
+  function runApplyImport() {
+    if (!validatedImportCode || !R.SaveManager) return { ok: false, err: 'VALIDATE FIRST' };
+    const res = R.SaveManager.importCode(validatedImportCode);
+    if (res && res.ok) {
+      if (importErr) importErr.classList.remove('show');
+      if (importOk) {
+        importOk.textContent = 'IMPORTED INTO SLOT ' + res.slot + ' (' + res.keys + ' keys · ' + res.hero + ' · STAGE ' + res.stage + ')!';
+        importOk.classList.add('show');
+      }
+      if (R.World) {
+        R.World.saveCodeMsg = 'IMPORTED INTO SLOT ' + res.slot + '!';
+        R.World.saveCodeMsgT = 4.0;
+        if (R.Leaderboard && R.Leaderboard.load) R.World.leaderboard = R.Leaderboard.load();
+      }
+      if (R.Audio && R.Audio.buy) R.Audio.buy();
+      validatedImportCode = null;
+      if (btnApply) btnApply.disabled = true;
+      return res;
+    }
+    if (importErr) {
+      importErr.textContent = 'IMPORT FAILED: ' + ((res && (res.err || res.reason)) || 'CORRUPT CODE');
+      importErr.classList.add('show');
+    }
+    if (R.Audio && R.Audio.hurt) R.Audio.hurt();
+    return res || { ok: false, err: 'IMPORT FAILED' };
+  }
+
+  if (tabExport) tabExport.onclick = () => setModalMode('export');
+  if (tabImport) tabImport.onclick = () => setModalMode('import');
+  if (smClose) smClose.onclick = closeCodeModal;
+  backdrop.addEventListener('click', (ev) => { if (ev.target === backdrop) closeCodeModal(); });
+
+  if (btnCopy) {
+    btnCopy.onclick = () => {
+      if (!exportText || !exportText.value) return;
+      const code = exportText.value;
+      try { exportText.focus(); exportText.select(); } catch (_) {}
+      let copied = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+          copied = true;
+        }
+      } catch (_) {}
+      if (!copied) {
+        try { document.execCommand('copy'); copied = true; } catch (_) {}
+      }
+      if (exportOk) {
+        exportOk.textContent = 'SAVE CODE COPIED (' + code.length + ' chars). Store it safely offline!';
+        exportOk.classList.add('show');
+      }
+      if (R.World) {
+        R.World.saveCodeMsg = 'SAVE CODE COPIED (' + code.slice(0, 14) + '...)';
+        R.World.saveCodeMsgT = 3.5;
+      }
+      pulse('SAVE CODE COPIED');
+      if (R.Audio && R.Audio.confirm) R.Audio.confirm();
+    };
+  }
+
+  if (btnDownload) {
+    btnDownload.onclick = () => {
+      if (!R.SaveManager || !R.SaveManager.exportBackup) return;
+      try {
+        const backup = R.SaveManager.exportBackup();
+        const blob = new Blob([backup], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'rook-v16-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        if (exportOk) {
+          exportOk.textContent = 'JSON BACKUP DOWNLOADED FOR SLOT ' + R.SaveManager.getActiveSlot() + '!';
+          exportOk.classList.add('show');
+        }
+        pulse('JSON BACKUP SAVED');
+        if (R.Audio && R.Audio.confirm) R.Audio.confirm();
+      } catch (_) {
+        pulse('BACKUP DOWNLOAD FAILED', true);
+      }
+    };
+  }
+
+  if (btnValidate) btnValidate.onclick = runValidatePreview;
+  if (btnApply) btnApply.onclick = runApplyImport;
+  if (importText) {
+    importText.addEventListener('input', () => {
+      validatedImportCode = null;
+      if (btnApply) btnApply.disabled = true;
+    });
+  }
+
+  // Stop canvas hotkeys while save modal is open, allow Escape to close
+  window.addEventListener('keydown', (e) => {
+    if (!backdrop.classList.contains('show')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeCodeModal();
+      return;
+    }
+    e.stopImmediatePropagation();
+  }, true);
 
   let pillTimer = 0;
   let lastCorrupt = [];
@@ -266,15 +567,20 @@
   }, 150);
 
   R.V15 = Object.assign(R.V15 || {}, {
-    version: '15.0.0',
+    version: '16.0.0',
     saveSafety: {
-      version: '15.0.0',
+      version: '16.0.0',
       inspectSlot,
       checkAndOfferRecovery,
       recoverFromSnapshot,
       resetCorruptKeys,
       pulse,
       hideBanner,
+      openCodeModal,
+      closeCodeModal,
+      validateImport: runValidatePreview,
+      applyImport: runApplyImport,
+      isModalOpen: () => backdrop.classList.contains('show'),
       isBannerOpen: () => banner.classList.contains('show')
     }
   });

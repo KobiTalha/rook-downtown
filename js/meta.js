@@ -559,6 +559,7 @@ window.ROOK = window.ROOK || {};
   const SAVE_SCHEMA_VER = 10;
   const SLOT_KEYS = [
     'rook_dino_hi', 'rook_dino_board', 'rook_dino_medals', 'rook_dino_stats',
+    'rook_dino_settings',
     'rook_unlock_cyber', 'rook_unlock_kai', 'rook_v7_cleared', 'rook_v7_skills',
     'rook_v7_charms', 'rook_v7_palettes', 'rook_v7_achievements', 'rook_v7_lore',
     'rook_v7_seen', 'rook_v7_timeattack', 'rook_v8_stage_records',
@@ -566,8 +567,28 @@ window.ROOK = window.ROOK || {};
     'rook_v8_weekly_claimed', 'rook_v8_endings', 'rook_v8_tutorial_done',
     'rook_v8_voice_pack', 'rook_v8_schema',
     'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs', 'rook_v9_tips_seen', 'rook_v9_touch_layout',
-    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend'
+    'rook_v9_custom_runs', 'rook_v9_ta_splits', 'rook_v9_tower_best', 'rook_v9_suspend',
+    'rook_v13_gold-bank', 'rook_v13_sanctuary', 'rook_v13_safehouse',
+    'rook_v13_boss-arena', 'rook_v13_boss-records', 'rook_v13_weapon-upgrades',
+    'rook_v13_controls', 'rook_v13_mission-history', 'rook_v13_hero-stats'
   ];
+  const JSON_VALIDATED_KEYS = new Set([
+    'rook_dino_board', 'rook_dino_medals', 'rook_dino_stats', 'rook_dino_settings',
+    'rook_v7_skills', 'rook_v7_charms', 'rook_v7_palettes', 'rook_v7_achievements',
+    'rook_v7_lore', 'rook_v7_seen', 'rook_v7_timeattack', 'rook_v8_stage_records',
+    'rook_v8_hero_mastery', 'rook_v8_weapon_mastery', 'rook_v8_profile',
+    'rook_v8_endings', 'rook_v9_story', 'rook_v9_nemesis', 'rook_v9_runs',
+    'rook_v9_tips_seen', 'rook_v9_touch_layout', 'rook_v9_custom_runs',
+    'rook_v9_ta_splits', 'rook_v9_suspend',
+    'rook_v13_sanctuary', 'rook_v13_safehouse', 'rook_v13_boss-arena',
+    'rook_v13_boss-records', 'rook_v13_weapon-upgrades', 'rook_v13_controls',
+    'rook_v13_mission-history', 'rook_v13_hero-stats'
+  ]);
+  const LEGACY_PRESERVED_KEYS = new Set([
+    'rook_dino_settings', 'rook_v13_gold-bank', 'rook_v13_sanctuary', 'rook_v13_safehouse',
+    'rook_v13_boss-arena', 'rook_v13_boss-records', 'rook_v13_weapon-upgrades',
+    'rook_v13_controls', 'rook_v13_mission-history', 'rook_v13_hero-stats'
+  ]);
 
   function calcChecksum(str) {
     let h = 2166136261;
@@ -578,8 +599,173 @@ window.ROOK = window.ROOK || {};
     return ((h >>> 0) % 999983).toString(36).toUpperCase().padStart(4, '0');
   }
 
+  function safeParseJson(raw) {
+    if (typeof raw !== 'string' || !raw) return null;
+    try { return JSON.parse(raw); } catch (_) { return null; }
+  }
+
+  function resolveHeroLabel(heroIdOrIdx) {
+    const heroes = Array.isArray(R.HEROES) ? R.HEROES : [];
+    if (typeof heroIdOrIdx === 'number' && heroes[heroIdOrIdx]) return heroes[heroIdOrIdx].name;
+    if (typeof heroIdOrIdx === 'string' && heroIdOrIdx) {
+      const low = heroIdOrIdx.toLowerCase();
+      const hit = heroes.find((h) => h.id === low || h.name.toLowerCase() === low);
+      return hit ? hit.name : heroIdOrIdx.toUpperCase();
+    }
+    return 'ROOK';
+  }
+
+  function buildExportMeta(data) {
+    const Wd = R.World;
+    const story = safeParseJson(data.rook_v9_story);
+    const suspend = safeParseJson(data.rook_v9_suspend);
+    const runs = safeParseJson(data.rook_v9_runs);
+    const stats = safeParseJson(data.rook_dino_stats);
+    const settings = safeParseJson(data.rook_dino_settings);
+    const bank = parseInt(data['rook_v13_gold-bank'] || '0', 10) || 0;
+    const liveGold = Wd && typeof Wd.gold === 'number' && Wd.gold > 0 ? Math.floor(Wd.gold) : 0;
+    const suspendGold = suspend && typeof suspend.gold === 'number' ? Math.floor(suspend.gold) : 0;
+    const statGold = stats && typeof stats.gold === 'number' ? Math.floor(stats.gold) : 0;
+    const coins = Math.max(liveGold, suspendGold, bank, statGold);
+
+    let hero = 'ROOK';
+    if (Wd && typeof Wd.selectedHero === 'number') hero = resolveHeroLabel(Wd.selectedHero);
+    else if (suspend && suspend.hero != null) hero = resolveHeroLabel(suspend.hero);
+    else if (story && story.heroId) hero = resolveHeroLabel(story.heroId);
+    else if (Array.isArray(runs) && runs[0] && runs[0].hero) hero = resolveHeroLabel(runs[0].hero);
+
+    let stageNum = 1;
+    if (Wd && Wd.state && Wd.state !== 'title' && Wd.state !== 'select' && typeof Wd.stageIdx === 'number') {
+      stageNum = Math.max(1, Wd.stageIdx + 1);
+    } else if (suspend && typeof suspend.stageIdx === 'number') {
+      stageNum = Math.max(1, suspend.stageIdx + 1);
+    } else if (story && typeof story.unlockedNode === 'number') {
+      stageNum = Math.max(1, story.unlockedNode + 1);
+    }
+    const clearedCount = story && Array.isArray(story.clearedNodes) ? story.clearedNodes.length : 0;
+    const difficulty = (settings && settings.difficulty ? String(settings.difficulty) : 'normal').toUpperCase();
+
+    return {
+      gameVersion: (R.V14 && R.V14.version) || '16.0.0',
+      hero,
+      stage: stageNum,
+      cleared: clearedCount,
+      coins,
+      difficulty
+    };
+  }
+
+  function unwrapRawCode(rawStr) {
+    if (typeof rawStr !== 'string') return { ok: false, err: 'EMPTY CODE' };
+    const trimmed = rawStr.trim();
+    if (!trimmed) return { ok: false, err: 'EMPTY CODE' };
+    if (trimmed.length > 524288) return { ok: false, err: 'CODE TOO LARGE' };
+    if (trimmed[0] === '{') {
+      let backup;
+      try { backup = JSON.parse(trimmed); } catch (_) { return { ok: false, err: 'INVALID BACKUP JSON' }; }
+      if (!backup || backup.format !== 'ROOK_LOCAL_BACKUP' || backup.backupVersion !== 1 || typeof backup.saveCode !== 'string') {
+        return { ok: false, err: 'UNRECOGNIZED BACKUP FORMAT' };
+      }
+      return { ok: true, code: backup.saveCode.trim(), fromBackup: true };
+    }
+    return { ok: true, code: trimmed, fromBackup: false };
+  }
+
+  function parseAndValidateCode(rawStr) {
+    const unwrapped = unwrapRawCode(rawStr);
+    if (!unwrapped.ok) return unwrapped;
+    const trimmed = unwrapped.code;
+    const m = trimmed.match(/^ROOK(8|9|10)-([A-Z0-9]{4})-([A-Za-z0-9+/=]+)$/);
+    if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK10-... / ROOK9-... / ROOK8-...)' };
+    const prefixVer = parseInt(m[1], 10);
+    const sum = m[2];
+    const b64 = m[3];
+    if (calcChecksum(b64) !== sum) return { ok: false, err: 'CHECKSUM MISMATCH — CODE CORRUPTED OR INCOMPLETE' };
+    let obj;
+    try {
+      const jsonStr = decodeURIComponent(escape(atob(b64)));
+      obj = JSON.parse(jsonStr);
+    } catch (_) {
+      return { ok: false, err: 'DECODE FAILED — MALFORMED SAVE CODE' };
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return { ok: false, err: 'CORRUPT SAVE PAYLOAD' };
+    }
+    if (typeof obj.v !== 'number' || !Number.isFinite(obj.v) || obj.v < 8) {
+      return { ok: false, err: 'INVALID SCHEMA VERSION' };
+    }
+    if (obj.v > SAVE_SCHEMA_VER) return { ok: false, err: 'NEWER SAVE VERSION V' + obj.v };
+    if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) {
+      return { ok: false, err: 'CORRUPT SAVE DATA MAP' };
+    }
+    const keys = Object.keys(obj.data);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      const val = obj.data[k];
+      if (typeof val !== 'string') {
+        return { ok: false, err: 'CORRUPT ENTRY FOR ' + k };
+      }
+      if (JSON_VALIDATED_KEYS.has(k) && val !== '') {
+        try { JSON.parse(val); } catch (_) {
+          return { ok: false, err: 'CORRUPT JSON IN ' + k };
+        }
+      }
+    }
+
+    const d = obj.data;
+    const meta = obj.meta && typeof obj.meta === 'object' ? obj.meta : null;
+    const story = safeParseJson(d.rook_v9_story);
+    const suspend = safeParseJson(d.rook_v9_suspend);
+    const runs = safeParseJson(d.rook_v9_runs);
+    const stats = safeParseJson(d.rook_dino_stats);
+    const medalsArr = safeParseJson(d.rook_dino_medals);
+    const settings = safeParseJson(d.rook_dino_settings);
+    const score = Number(d.rook_dino_hi || 0) || 0;
+    const bank = parseInt(d['rook_v13_gold-bank'] || '0', 10) || 0;
+    const coins = meta && typeof meta.coins === 'number'
+      ? Math.max(0, Math.floor(meta.coins))
+      : Math.max(bank, (suspend && suspend.gold) || 0, (stats && stats.gold) || 0);
+    const hero = (meta && meta.hero)
+      || (suspend && suspend.hero != null && resolveHeroLabel(suspend.hero))
+      || (story && story.heroId && resolveHeroLabel(story.heroId))
+      || (Array.isArray(runs) && runs[0] && runs[0].hero && resolveHeroLabel(runs[0].hero))
+      || 'ROOK';
+    const stageNum = (meta && typeof meta.stage === 'number' && meta.stage >= 1)
+      ? Math.floor(meta.stage)
+      : (suspend && typeof suspend.stageIdx === 'number'
+        ? suspend.stageIdx + 1
+        : (story && typeof story.unlockedNode === 'number' ? story.unlockedNode + 1 : 1));
+    const cleared = (meta && typeof meta.cleared === 'number')
+      ? Math.floor(meta.cleared)
+      : (story && Array.isArray(story.clearedNodes) ? story.clearedNodes.length : 0);
+    const difficulty = (meta && meta.difficulty)
+      || (settings && settings.difficulty ? String(settings.difficulty).toUpperCase() : 'NORMAL');
+
+    return {
+      ok: true,
+      code: trimmed,
+      fromBackup: unwrapped.fromBackup,
+      obj,
+      format: 'ROOK' + prefixVer,
+      schemaVersion: obj.v,
+      gameVersion: (meta && meta.gameVersion) || ('v' + obj.v + '.x'),
+      slot: obj.slot || 1,
+      hero: String(hero),
+      stage: stageNum,
+      stageLabel: 'STAGE ' + stageNum + (cleared > 0 ? ' (' + cleared + ' CLEARED)' : ''),
+      cleared,
+      coins,
+      score,
+      medals: Array.isArray(medalsArr) ? medalsArr.length : 0,
+      difficulty,
+      keys: keys.length,
+      exportedAt: obj.ts ? new Date(obj.ts).toISOString() : null
+    };
+  }
+
   R.SaveManager = {
     SCHEMA_VER: SAVE_SCHEMA_VER,
+    SLOT_KEYS: SLOT_KEYS.slice(),
     getActiveSlot() {
       return R.store && R.store.getSlot ? R.store.getSlot() : 1;
     },
@@ -610,8 +796,8 @@ window.ROOK = window.ROOK || {};
         const sk = JSON.parse(R.store.get('rook_v7_skills', '{}'));
         if (typeof sk.sp === 'number') sp = sk.sp;
       } catch (_) {}
-      if (R.store && R.store.setSlot) R.store.setSlot(prev);
       const towerBest = parseInt(R.store.get('rook_v9_tower_best', '0'), 10) || 0;
+      if (R.store && R.store.setSlot) R.store.setSlot(prev);
       return { slot, hi, ach, cleared, sp, towerBest };
     },
     getSlotSummaries() {
@@ -641,9 +827,33 @@ window.ROOK = window.ROOK || {};
         const v = R.store.get(k, null);
         if (v !== null && v !== '') data[k] = v;
       });
-      const payload = JSON.stringify({ v: SAVE_SCHEMA_VER, slot: this.getActiveSlot(), ts: Date.now(), data });
+      const meta = buildExportMeta(data);
+      const payload = JSON.stringify({ v: SAVE_SCHEMA_VER, slot: this.getActiveSlot(), ts: Date.now(), meta, data });
       const b64 = btoa(unescape(encodeURIComponent(payload)));
       return 'ROOK10-' + calcChecksum(b64) + '-' + b64;
+    },
+    previewCode(rawStr) {
+      const parsed = parseAndValidateCode(rawStr);
+      if (!parsed.ok) return { ok: false, err: parsed.err };
+      return {
+        ok: true,
+        code: parsed.code,
+        fromBackup: parsed.fromBackup,
+        format: parsed.format,
+        schemaVersion: parsed.schemaVersion,
+        gameVersion: parsed.gameVersion,
+        slot: parsed.slot,
+        hero: parsed.hero,
+        stage: parsed.stage,
+        stageLabel: parsed.stageLabel,
+        cleared: parsed.cleared,
+        coins: parsed.coins,
+        score: parsed.score,
+        medals: parsed.medals,
+        difficulty: parsed.difficulty,
+        keys: parsed.keys,
+        exportedAt: parsed.exportedAt
+      };
     },
     exportBackup() {
       const code = this.exportCode();
@@ -667,30 +877,52 @@ window.ROOK = window.ROOK || {};
       return this.importCode(backup.saveCode);
     },
     importCode(rawStr) {
-      if (!rawStr || typeof rawStr !== 'string') return { ok: false, err: 'EMPTY CODE' };
-      const trimmed = rawStr.trim();
-      const m = trimmed.match(/^ROOK(?:8|9|10)-([A-Z0-9]{4})-(.+)$/);
-      if (!m) return { ok: false, err: 'INVALID FORMAT (NEEDS ROOK10-...)' };
-      const sum = m[1];
-      const b64 = m[2];
-      if (calcChecksum(b64) !== sum) return { ok: false, err: 'CHECKSUM MISMATCH' };
-      try {
-        const jsonStr = decodeURIComponent(escape(atob(b64)));
-        const obj = JSON.parse(jsonStr);
-        if (!obj || typeof obj.v !== 'number' || !obj.data || typeof obj.data !== 'object') {
-          return { ok: false, err: 'CORRUPT SAVE PAYLOAD' };
+      const parsed = parseAndValidateCode(rawStr);
+      if (!parsed.ok) return { ok: false, err: parsed.err };
+      const obj = parsed.obj;
+      const isV16Full = !!(obj.meta && typeof obj.meta === 'object');
+      SLOT_KEYS.forEach((k) => {
+        if (Object.prototype.hasOwnProperty.call(obj.data, k)) {
+          R.store.set(k, obj.data[k]);
+        } else if (isV16Full || !LEGACY_PRESERVED_KEYS.has(k)) {
+          if (R.store.remove) R.store.remove(k);
+          else R.store.set(k, '');
         }
-        if (obj.v > SAVE_SCHEMA_VER) return { ok: false, err: 'NEWER SAVE VERSION V' + obj.v };
-        SLOT_KEYS.forEach((k) => {
-          if (Object.prototype.hasOwnProperty.call(obj.data, k)) {
-            R.store.set(k, obj.data[k]);
+      });
+      R.store.set('rook_v8_schema', String(SAVE_SCHEMA_VER));
+      // Sync live runtime state immediately without page reload
+      try {
+        if (R.Settings && R.Settings.reload) R.Settings.reload();
+        if (R.World) {
+          R.World.hi = Number(R.store.get('rook_dino_hi', '0')) || 0;
+          if (R.Leaderboard && R.Leaderboard.load) R.World.leaderboard = R.Leaderboard.load();
+          if (R.getDifficultyIndex) R.World.diffIdx = R.getDifficultyIndex();
+        }
+        if (R.V13) {
+          const V = R.V13;
+          if (V.bank && V.read) V.bank.amount = V.read('gold-bank', 0) || 0;
+          if (V.sanctuary && V.read) V.sanctuary.data = V.read('sanctuary', V.sanctuary.data);
+          if (V.safehouse && V.read) V.safehouse.data = V.read('safehouse', V.safehouse.data);
+          if (V.boss && V.read) {
+            V.boss.state = V.read('boss-arena', V.boss.state);
+            V.boss.records = V.read('boss-records', V.boss.records);
           }
-        });
-        R.store.set('rook_v8_schema', String(SAVE_SCHEMA_VER));
-        return { ok: true, slot: this.getActiveSlot(), keys: Object.keys(obj.data).length };
-      } catch (_) {
-        return { ok: false, err: 'DECODE FAILED' };
-      }
+          if (V.weapon && V.read) V.weapon.data = V.read('weapon-upgrades', V.weapon.data);
+          if (V.controls && V.read) V.controls.data = V.read('controls', V.controls.data);
+          if (V.missions && V.read) V.missions.history = V.read('mission-history', V.missions.history);
+          if (V.statsBoard && V.read) V.statsBoard.data = V.read('hero-stats', V.statsBoard.data);
+        }
+      } catch (_) {}
+      return {
+        ok: true,
+        slot: this.getActiveSlot(),
+        keys: parsed.keys,
+        hero: parsed.hero,
+        stage: parsed.stage,
+        coins: parsed.coins,
+        score: parsed.score,
+        version: parsed.gameVersion
+      };
     }
   };
   R.SaveManager.ensureMigrated();
@@ -1052,7 +1284,7 @@ window.ROOK = window.ROOK || {};
         g.strokeRect(14, 14, 732, 392);
         g.fillStyle = '#fde047';
         g.font = 'bold 30px monospace';
-        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '15.0.0'), 38, 64);
+        g.fillText('ROOK: DINO STREETS v' + (R.VERSION || '16.0.0'), 38, 64);
         g.fillStyle = badgeObj.color;
         g.fillRect(540, 32, 184, 38);
         g.fillStyle = '#090d1f';

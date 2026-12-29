@@ -1,4 +1,4 @@
-# Controls & Move List — ROOK: DINO STREETS (v15.0.0 Gameplay Depth & Portrait Fix Edition)
+# Controls & Move List — ROOK: DINO STREETS (v16.0.0 Arcade Feel & Balance Edition)
 
 ## Visual Reference
 
@@ -11,15 +11,14 @@
 ## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
 
 - **Gamepad remapping:** Open `SETTINGS`; on the right-side action row, **Shift+click** (or Shift+tap) cycles that action through controller buttons `0–15`. The active `GP` index is shown beside its keyboard binding. Defaults follow the common Xbox-style layout (including Action on `12` and Striker on `13`); menu confirm/cancel are configurable too.
-- **Screen shake:** The `SCREEN SHAKE` setting cycles `OFF → 35% → 65% → 100%`; it remains compatible with older saves that only stored the original on/off setting.
-
-- **Save Slots:** `E` exports a `ROOK10` save code; `I` imports a code. `Shift+B` downloads a portable JSON backup; `Shift+I` restores a pasted JSON backup. `ROOK8` and `ROOK9` save codes remain supported.
+- **Difficulty & Accessibility (`SETTINGS`):** Choose **Difficulty** (`EASY / NORMAL / HARD / ARCADE`, persisted across saves), toggle **HOLD TO ATTACK** (`ON/OFF`), set **TEXT SCALE** (`100% / 115% / 130%` with zero-overlap HUD fit), enable **LEFT-HANDED** touch mirroring (works in both portrait and landscape), adjust **SCREEN SHAKE** (`OFF → 35% → 65% → 100%`), toggle **REDUCED FLASH**, or launch **TRAINING TUTORIAL → REPLAY** to practice all 8 core moves anytime.
+- **Local Save Code Export / Import (`SAVE SLOTS` or City Hub `SAVE SLOTS` tab):** Press `E` or click **EXPORT CODE** to open the non-blocking local Save Code modal with a copyable `ROOK10-...` string and optional JSON backup download. Press `I` or click **IMPORT CODE** to paste any `ROOK10` / `ROOK9` / `ROOK8` code (or `ROOK_LOCAL_BACKUP` JSON), click **VALIDATE & PREVIEW** to inspect Hero, Stage, Coins, Hi-Score, and Version before confirming overwrite. Zero native dialogs, 100% offline/local, lossless round-trip.
 
 | Action | Default Keys |
 |---|---|
 | Move (8-way X/Z) / Steer Cadillac & Dino Mounts | `W A S D` or Arrow Keys (`↑ ↓ ← →`) |
 | Dash / Sprint / Air Dash / Dash-Cancel | `Shift` or double-tap `←`/`→` (`A`/`D`) |
-| Light Attack / Pick Up / Shoot / Divekick | `J`, `Z`, or `X` (hold when `AUTO-COMBO HOLD` is ON; **`Air ↓ + J` = Divekick!**) |
+| Light Attack / Pick Up / Shoot / Divekick | `J`, `Z`, or `X` (hold when `HOLD TO ATTACK` is ON; **`Air ↓ + J` = Divekick!**) |
 | Heavy / 3-Tier Charge / Directional Command Normals | Tap `U` Heavy/OTG · **Hold `U`** = 3-Tier Charge · **`→ + U` = Armored Tackle!** · **`↓ + U` = Sweep Knockdown!** |
 | Block, Timed Parry & Projectile Reflect | Hold `Q` to Block · Tap `Q` right before hit/shot to **PARRY & REFLECT PROJECTILES!** |
 | Air Launcher Uppercut | Hold `↑` (`W`) + Light Attack |
@@ -29,11 +28,11 @@
 | Single-Player AI Striker Assist | **`B`** (summons your chosen inactive hero on cooldown — 100% AI, single-player only!) |
 | Stance Switch (Speed ↔ Power) | `V` (Speed = faster movement/startup · Power = heavier strikes/armor break) |
 | Lock-On Target Switch | `Tab` (cycles lock-on reticle across active enemies) |
-| Action: Mount / Pickup-Swap Weapon / Pull Sign / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
+| Action: Mount / Pickup-Swap Weapon / Pull Sign / Shop Van / Execute | `E` (Mount/Dismount Raptor, Stego, or Dilo · Pick up ground weapons/items · Pull Signposts/Pipes · Open Shop Van · Execute low-HP Elites/Bosses) |
 | Grab Escape | Mash `J` / `Space` / `←`/`→` when clinched by a Brute Grabber |
 | Hero Cinematic Super / Rage Overdrive | `R` (at 100% Rage) |
 | Risky Taunt (+18 RAGE/sec, cancelable on hit) | `T` or mobile `TNT` |
-| Skip First-Run Tutorial | `Backspace` |
+| Skip Interactive 8-Step Tutorial | `Backspace` or click/tap the on-screen **`SKIP`** button (replay anytime in `SETTINGS → TRAINING TUTORIAL`) |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
 | Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · `4` Combo Trial · `5` Boss Practice · `6` Dummy Stand/Block/Attack · `7` Input Display · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
 | Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |

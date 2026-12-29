@@ -394,10 +394,20 @@ window.ROOK = window.ROOK || {};
     }
   };
 
-  // #25 Adaptive Multi-Layer Music State
+  // #25 & v16.0.0 Dynamic Multi-Layer Adaptive Music State + Transient Ducking
   let adaptiveCombo = 0;
   let adaptiveLowHp = false;
   let adaptiveBossP2 = false;
+  let adaptiveInCombat = false;
+  let adaptiveBoss = false;
+  let adaptiveStageTheme = 'downtown';
+  let adaptiveLayerName = 'explore';
+  let musicDuckGain = null;
+  let layerExploreGain = null;
+  let layerCombatGain = null;
+  let layerBossGain = null;
+  let layerTensionGain = null;
+  let duckUntil = 0;
 
   function pulseWave(duty) {
     const n = 32;
@@ -410,9 +420,38 @@ window.ROOK = window.ROOK || {};
   }
 
   function applyGains() {
-    if (master) master.gain.value = muted ? 0 : 0.9;
-    if (musicGain) musicGain.gain.value = bgmVol * 0.56;
-    if (sfxGain) sfxGain.gain.value = sfxVol * 0.96;
+    if (!ac) return;
+    const t = ac.currentTime;
+    if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, t, 0.02);
+    if (musicGain) musicGain.gain.setTargetAtTime(bgmVol * 0.56, t, 0.03);
+    if (sfxGain) sfxGain.gain.setTargetAtTime(sfxVol * 0.96, t, 0.02);
+  }
+
+  function applyLayerMix() {
+    adaptiveLayerName = adaptiveBoss ? 'boss' : adaptiveInCombat ? 'combat' : 'explore';
+    if (!ac || !layerExploreGain) return;
+    const t = ac.currentTime;
+    const exploreTgt = 1.0;
+    const combatTgt = adaptiveBoss ? 1.0 : adaptiveInCombat ? 1.0 : 0.18;
+    const bossTgt = adaptiveBoss ? (adaptiveBossP2 ? 1.08 : 0.92) : 0.0;
+    const tensionTgt = adaptiveLowHp ? 1.0 : (adaptiveBoss && adaptiveBossP2 ? 0.35 : 0.0);
+    layerExploreGain.gain.setTargetAtTime(exploreTgt, t, 0.16);
+    layerCombatGain.gain.setTargetAtTime(combatTgt, t, 0.16);
+    layerBossGain.gain.setTargetAtTime(bossTgt, t, 0.18);
+    layerTensionGain.gain.setTargetAtTime(tensionTgt, t, 0.14);
+  }
+
+  function duckMusic(depth, holdSec) {
+    if (!ac || !musicDuckGain || muted) return;
+    const t = ac.currentTime;
+    const d = R.clamp(depth == null ? 0.65 : depth, 0.2, 1.0);
+    const hold = R.clamp(holdSec == null ? 0.2 : holdSec, 0.05, 1.2);
+    try {
+      musicDuckGain.gain.cancelScheduledValues(t);
+      musicDuckGain.gain.setTargetAtTime(d, t, 0.02);
+      musicDuckGain.gain.setTargetAtTime(1.0, t + hold, 0.14);
+      duckUntil = Math.max(duckUntil, t + hold + 0.14);
+    } catch (_) {}
   }
 
   function init() {
@@ -432,10 +471,24 @@ window.ROOK = window.ROOK || {};
       musicGain = ac.createGain();
       musicGain.connect(master);
 
+      musicDuckGain = ac.createGain();
+      musicDuckGain.gain.value = 1.0;
+      musicDuckGain.connect(musicGain);
+
+      layerExploreGain = ac.createGain();
+      layerCombatGain = ac.createGain();
+      layerBossGain = ac.createGain();
+      layerTensionGain = ac.createGain();
+      layerExploreGain.connect(musicDuckGain);
+      layerCombatGain.connect(musicDuckGain);
+      layerBossGain.connect(musicDuckGain);
+      layerTensionGain.connect(musicDuckGain);
+
       sfxGain = ac.createGain();
       sfxGain.connect(master);
 
       applyGains();
+      applyLayerMix();
 
       noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
       const d = noiseBuf.getChannelData(0);
@@ -487,57 +540,80 @@ window.ROOK = window.ROOK || {};
     const i = s % 64;
     // #25 Adaptive Music: +2 semitone key shift during Boss Phase 2!
     const shift = adaptiveBossP2 ? 2 : 0;
+    const expDest = layerExploreGain || musicGain;
+    const cmbDest = layerCombatGain || musicGain;
+    const bosDest = layerBossGain || musicGain;
+    const tenDest = layerTensionGain || musicGain;
 
-    // Lead + Counter-Harmony + Bass + Arp
+    // EXPLORE LAYER (always active base: lead melody + bass groove)
     if (tr.lead[i] > 0) {
       const leadWave = tr.style === 'tribal' ? waveBrass : waveLead;
-      tone(mf(tr.lead[i] + shift), t, stepDur * 1.8, null, 0.13, leadWave, musicGain);
-      // #25 High-Combo Extra Octave Lead Layer (8+ combo)
+      tone(mf(tr.lead[i] + shift), t, stepDur * 1.8, null, 0.13, leadWave, expDest);
+      // High-Combo Extra Octave Lead Layer (8+ combo) on combat bus
       if (adaptiveCombo >= 8 && i % 2 === 0) {
-        tone(mf(tr.lead[i] + shift + 12), t, stepDur * 1.15, null, 0.055, waveSynth, musicGain);
+        tone(mf(tr.lead[i] + shift + 12), t, stepDur * 1.15, null, 0.055, waveSynth, cmbDest);
       }
-    }
-    if (tr.harmony && tr.harmony[i] > 0) {
-      tone(mf(tr.harmony[i] + shift), t, stepDur * 1.5, null, 0.065, waveSynth, musicGain);
-    }
-    if (tr.arp && tr.arp[i] > 0) {
-      tone(mf(tr.arp[i] + shift), t, stepDur * 0.88, null, adaptiveCombo >= 12 ? 0.068 : 0.048, waveSynth, musicGain);
     }
     if (tr.bass[i] > 0) {
       const bassType = tr.style === 'tribal' ? 'triangle' : 'sawtooth';
-      tone(mf(tr.bass[i] + 12 + shift), t, stepDur * 1.55, bassType, tr.style === 'tribal' ? 0.28 : 0.17, null, musicGain);
+      tone(mf(tr.bass[i] + 12 + shift), t, stepDur * 1.55, bassType, tr.style === 'tribal' ? 0.28 : 0.17, null, expDest);
     }
 
-    // #25 Danger Zone (<20% HP) Sub-Bass Heartbeat Pulse Layer
-    if (adaptiveLowHp && (s % 8 === 0 || s % 8 === 2)) {
-      tone(s % 8 === 0 ? 74 : 62, t, 0.14, 'sine', 0.26, null, musicGain, 34);
+    // COMBAT LAYER (harmony + arp + stage-specific motif accents!)
+    if (tr.harmony && tr.harmony[i] > 0) {
+      tone(mf(tr.harmony[i] + shift), t, stepDur * 1.5, null, 0.068, waveSynth, cmbDest);
     }
-
-    // Stage-tailored percussion!
-    if (tr.style === 'tribal') {
-      // Deep jungle tom rhythm
-      if (s % 4 === 0 || s % 16 === 6 || s % 16 === 14) {
-        tone(s % 8 === 0 ? 135 : 175, t, 0.11, 'sine', 0.28, null, musicGain, 52);
+    if (tr.arp && tr.arp[i] > 0) {
+      tone(mf(tr.arp[i] + shift), t, stepDur * 0.88, null, adaptiveCombo >= 12 ? 0.072 : 0.052, waveSynth, cmbDest);
+    }
+    // Per-stage combat motif variations (brass stabs / rock power-5ths / orbital sparkles / tribal fills)
+    if (adaptiveInCombat || adaptiveBoss) {
+      if (tr.style === 'funk' && (i % 16 === 6 || i % 16 === 14) && tr.lead[i] > 0) {
+        tone(mf(tr.lead[i] + shift - 5), t, stepDur * 0.7, null, 0.055, waveBrass, cmbDest);
+      } else if (tr.style === 'rock' && i % 8 === 0 && tr.bass[i] > 0) {
+        tone(mf(tr.bass[i] + 19 + shift), t, stepDur * 1.2, 'sawtooth', 0.06, null, cmbDest);
+      } else if (adaptiveStageTheme === 'orbital' || adaptiveStageTheme === 'zoo') {
+        if (i % 8 === 3 && tr.arp && tr.arp[i] > 0) {
+          tone(mf(tr.arp[i] + 12 + shift), t, stepDur * 0.65, 'triangle', 0.048, null, cmbDest);
+        }
       }
-      if (s % 8 === 4) noise(t, 0.09, 0.16, 1400, 'bandpass', musicGain);
-      if (s % 2 === 1) noise(t, 0.028, 0.05, 6200, 'highpass', musicGain);
+    }
+
+    // BOSS INTENSITY LAYER (driving octave pulse + double-kick snare accent)
+    if (adaptiveBoss && tr.bass[i] > 0 && i % 2 === 0) {
+      tone(mf(tr.bass[i] + 24 + shift), t, stepDur * 0.75, 'sawtooth', 0.075, null, bosDest);
+    }
+    if (adaptiveBoss && (s % 16 === 14 || s % 16 === 15)) {
+      noise(t, 0.07, 0.14, 2100, 'bandpass', bosDest);
+    }
+
+    // TENSION LAYER (Danger Zone <25% HP lub-dub heartbeat sub-bass pulse)
+    if (adaptiveLowHp && (s % 8 === 0 || s % 8 === 2)) {
+      tone(s % 8 === 0 ? 74 : 62, t, 0.14, 'sine', 0.28, null, tenDest, 34);
+    }
+
+    // Stage-tailored percussion routed across explore (base pulse) + combat (snare/fills)!
+    if (tr.style === 'tribal') {
+      if (s % 4 === 0 || s % 16 === 6 || s % 16 === 14) {
+        tone(s % 8 === 0 ? 135 : 175, t, 0.11, 'sine', 0.26, null, expDest, 52);
+      }
+      if (s % 8 === 4) noise(t, 0.09, 0.16, 1400, 'bandpass', cmbDest);
+      if (s % 2 === 1) noise(t, 0.028, 0.05, 6200, 'highpass', expDest);
     } else if (tr.style === 'train') {
-      // Rhythmic chugga-chugga rail percussion + punchy snare
-      if (s % 4 === 0) tone(130, t, 0.08, 'sine', 0.28, null, musicGain, 45);
-      if (s % 4 === 2) noise(t, 0.04, 0.12, 3400, 'bandpass', musicGain);
-      if (s % 16 === 4 || s % 16 === 12) noise(t, 0.12, 0.21, 1850, 'bandpass', musicGain);
-      noise(t, 0.02, 0.042, 7800, 'highpass', musicGain);
+      if (s % 4 === 0) tone(130, t, 0.08, 'sine', 0.26, null, expDest, 45);
+      if (s % 4 === 2) noise(t, 0.04, 0.12, 3400, 'bandpass', cmbDest);
+      if (s % 16 === 4 || s % 16 === 12) noise(t, 0.12, 0.2, 1850, 'bandpass', cmbDest);
+      noise(t, 0.02, 0.04, 7800, 'highpass', expDest);
     } else {
-      // Classic Capcom CPS-1 punchy kick/snare/hat
       if (s % 4 === 0 || (tr.style === 'boss' && s % 16 === 14)) {
-        tone(128, t, 0.09, 'sine', 0.28, null, musicGain, 42);
-        noise(t, 0.05, 0.14, 290, 'lowpass', musicGain);
+        tone(128, t, 0.09, 'sine', 0.26, null, expDest, 42);
+        noise(t, 0.05, 0.13, 290, 'lowpass', cmbDest);
       }
       if (s % 16 === 4 || s % 16 === 12) {
-        noise(t, 0.12, 0.19, 1750, 'bandpass', musicGain);
-        tone(215, t, 0.07, 'triangle', 0.12, null, musicGain, 90);
+        noise(t, 0.12, 0.19, 1750, 'bandpass', cmbDest);
+        tone(215, t, 0.07, 'triangle', 0.12, null, cmbDest, 90);
       }
-      if (s % 2 === 0 || adaptiveCombo >= 8) noise(t, 0.025, adaptiveCombo >= 8 ? 0.06 : 0.045, 7600, 'highpass', musicGain);
+      if (s % 2 === 0 || adaptiveCombo >= 8) noise(t, 0.025, adaptiveCombo >= 8 ? 0.06 : 0.042, 7600, 'highpass', expDest);
     }
   }
 
@@ -551,12 +627,16 @@ window.ROOK = window.ROOK || {};
     step = 0;
     nextTime = ac.currentTime + 0.05;
     timer = setInterval(() => {
-      if (!ac || currentTrack !== trackName) return;
+      if (!ac || currentTrack !== trackName || ac.state !== 'running') return;
+      // Mobile tab-resume crackle guard: never burst-schedule backlog after backgrounding!
+      if (nextTime < ac.currentTime - 0.16) nextTime = ac.currentTime + 0.04;
       const stepDur = 60 / (tr.bpm * tempoMult) / 4;
-      while (nextTime < ac.currentTime + 0.14) {
+      let guard = 0;
+      while (nextTime < ac.currentTime + 0.14 && guard < 6) {
         scheduleStep(tr, step, nextTime, stepDur);
         step++;
         nextTime += stepDur;
+        guard++;
       }
     }, 35);
   }
@@ -600,6 +680,7 @@ window.ROOK = window.ROOK || {};
   R.Audio = {
     init,
     playMusic,
+    duckMusic,
     setPan(pan) {
       currentPan = pan == null ? 0 : pan;
     },
@@ -615,8 +696,30 @@ window.ROOK = window.ROOK || {};
     setAdaptiveState(opts) {
       if (!opts) return;
       adaptiveCombo = Math.max(0, Number(opts.combo) || 0);
-      adaptiveLowHp = !!opts.lowHp;
-      adaptiveBossP2 = !!opts.bossPhase2;
+      const nextLow = !!opts.lowHp;
+      const nextP2 = !!opts.bossPhase2;
+      const nextCombat = opts.inCombat != null ? !!opts.inCombat : adaptiveInCombat;
+      const nextBoss = opts.bossActive != null ? !!opts.bossActive : adaptiveBoss;
+      if (opts.stageTheme) adaptiveStageTheme = String(opts.stageTheme);
+      const changed = nextLow !== adaptiveLowHp || nextP2 !== adaptiveBossP2 || nextCombat !== adaptiveInCombat || nextBoss !== adaptiveBoss;
+      adaptiveLowHp = nextLow;
+      adaptiveBossP2 = nextP2;
+      adaptiveInCombat = nextCombat;
+      adaptiveBoss = nextBoss;
+      if (changed) applyLayerMix();
+    },
+    getAdaptiveState() {
+      return {
+        layer: adaptiveLayerName,
+        combo: adaptiveCombo,
+        lowHp: adaptiveLowHp,
+        inCombat: adaptiveInCombat,
+        bossActive: adaptiveBoss,
+        bossPhase2: adaptiveBossP2,
+        stageTheme: adaptiveStageTheme,
+        ducking: !!(ac && ac.currentTime < duckUntil),
+        initialized: !!ac
+      };
     },
     get currentTrack() {
       return currentTrack;
@@ -733,22 +836,26 @@ window.ROOK = window.ROOK || {};
     },
     ko() {
       const t = now();
+      duckMusic(0.55, 0.38);
       tone(160, t, 0.3, 'sawtooth', 0.24, null, null, 38);
       noise(t, 0.28, 0.3, 850, 'lowpass');
     },
     roar() {
       const t = now();
+      duckMusic(0.5, 0.45);
       tone(165, t, 0.42, 'sawtooth', 0.26, null, null, 62);
       tone(118, t + 0.05, 0.38, 'square', 0.16, null, null, 48);
       noise(t, 0.36, 0.22, 720, 'bandpass');
     },
     smash() {
       const t = now();
+      duckMusic(0.78, 0.14);
       noise(t, 0.24, 0.3, 1200, 'lowpass');
       tone(140, t, 0.2, 'square', 0.18, null, null, 45);
     },
     boom() {
       const t = now();
+      duckMusic(0.62, 0.35);
       noise(t, 0.65, 0.42, 780, 'lowpass');
       tone(110, t, 0.55, 'triangle', 0.34, null, null, 28);
     },
@@ -822,12 +929,14 @@ window.ROOK = window.ROOK || {};
     },
     parry() {
       const t = now();
+      duckMusic(0.7, 0.18);
       tone(1046, t, 0.14, 'triangle', 0.2, null, null, 1568);
       tone(784, t + 0.03, 0.18, 'square', 0.12, null, null, 1175);
       noise(t, 0.08, 0.16, 4800, 'highpass');
     },
     koSlowMo() {
       const t = now();
+      duckMusic(0.38, 0.68);
       tone(150, t, 0.72, 'sawtooth', 0.28, null, null, 28);
       noise(t, 0.65, 0.35, 620, 'lowpass');
     },
@@ -867,6 +976,7 @@ window.ROOK = window.ROOK || {};
     },
     superMove() {
       const t = now();
+      duckMusic(0.42, 0.55);
       [262, 330, 392, 523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * 0.038, 0.28, 'sawtooth', 0.16, null, null, f * 1.12));
       noise(t, 0.45, 0.32, 1600, 'bandpass');
     },

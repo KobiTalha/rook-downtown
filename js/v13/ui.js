@@ -328,6 +328,20 @@
     } else if (current === 'SAVE SLOTS') {
       V.saveSlots.compare().forEach((d) => c.appendChild(row('SLOT ' + d.slot + (d.active ? ' · ACTIVE' : ''), 'HI ' + d.score + ' · ACH ' + d.achievements + ' · SP ' + d.skillPoints)));
       c.appendChild(
+        row('Export local save code (copyable, offline)', 'EXPORT CODE', () => {
+          if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+            R.V15.saveSafety.openCodeModal('export');
+          }
+        })
+      );
+      c.appendChild(
+        row('Import save code with preview (ROOK10/9/8)', 'IMPORT CODE', () => {
+          if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+            R.V15.saveSafety.openCodeModal('import');
+          }
+        })
+      );
+      c.appendChild(
         row('Create rolling snapshot', 'SAVE NOW', () => {
           const snap = V.saveSlots.saveNow('manual');
           showToast(snap ? 'Snapshot saved to local slot ' + snap.slot + '.' : 'Snapshot capture failed.', !snap);

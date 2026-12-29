@@ -71,9 +71,20 @@
   }
 
   function fitCanvas() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
+    const stage = document.getElementById('stage');
+    const touchOn = document.body && document.body.classList.contains('touch');
+    const rawDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = (stage && stage.clientWidth) || Math.min(window.innerWidth || W, W);
+    // Native 960x540 arcade canvas is already supersampled on mobile touch displays (<=690px CSS);
+    // keep desktop Retina crisp up to 2x while avoiding 2.25x-4x mobile fill-rate waste.
+    const needed = touchOn ? 1 : Math.max(1, Math.min(rawDpr, (cssW * rawDpr) / W));
+    const dpr = Math.round(needed * 4) / 4;
+    const cw = Math.round(W * dpr);
+    const ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) {
+      canvas.width = cw;
+      canvas.height = ch;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
@@ -106,8 +117,8 @@
   }
 
   applyTouchClass();
-  fitCanvas();
   layout();
+  fitCanvas();
 
   // #38 Auto-select Randomizer mode if launched via ?seed=XXXXXX share link!
   if (R.Randomizer && R.Randomizer.fromUrl) {
@@ -116,8 +127,8 @@
   }
 
   const relayout = () => {
-    fitCanvas();
     layout();
+    fitCanvas();
   };
   window.addEventListener('resize', relayout);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', relayout);
@@ -273,10 +284,15 @@
     R.Audio.select();
   }
 
-  // #10 Save Code Export/Import Helpers
+  // #10 & v16 #8 Save Code Export/Import Helpers (zero native dialogs)
   function triggerExportSaveCode() {
     const Wd = R.World;
     if (!R.SaveManager) return;
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('export');
+      R.Audio.confirm();
+      return;
+    }
     const code = R.SaveManager.exportCode();
     if (!code) {
       Wd.saveCodeMsg = 'EXPORT FAILED!';
@@ -294,23 +310,10 @@
   }
 
   function triggerImportSaveCode() {
-    const Wd = R.World;
     if (!R.SaveManager) return;
-    let raw = '';
-    try {
-      raw = window.prompt('Paste your ROOK10 save code (ROOK10-XXXX-...). ROOK8/ROOK9 codes still import:') || '';
-    } catch (_) {}
-    if (!raw.trim()) return;
-    const res = R.SaveManager.importCode(raw.trim());
-    if (res && res.ok) {
-      Wd.saveCodeMsg = 'IMPORTED INTO SLOT ' + (R.store ? R.store.getSlot() : 1) + '!';
-      Wd.saveCodeMsgT = 4.0;
-      Wd.leaderboard = R.Leaderboard.load();
-      R.Audio.buy();
-    } else {
-      Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && (res.err || res.error)) || 'INVALID CODE');
-      Wd.saveCodeMsgT = 4.0;
-      R.Audio.hurt();
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('import');
+      R.Audio.select();
     }
   }
 
@@ -324,7 +327,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'rook-v11-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
+      a.download = 'rook-v16-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -340,21 +343,10 @@
   }
 
   function triggerImportSaveBackup() {
-    const Wd = R.World;
-    if (!R.SaveManager || !R.SaveManager.importBackup) return;
-    let raw = '';
-    try { raw = window.prompt('Paste the contents of your ROOK_LOCAL_BACKUP JSON file:') || ''; } catch (_) {}
-    if (!raw.trim()) return;
-    const result = R.SaveManager.importBackup(raw);
-    if (result && result.ok) {
-      Wd.leaderboard = R.Leaderboard.load();
-      Wd.saveCodeMsg = 'JSON BACKUP RESTORED TO SLOT ' + R.SaveManager.getActiveSlot();
-      Wd.saveCodeMsgT = 4;
-      R.Audio.buy();
-    } else {
-      Wd.saveCodeMsg = 'BACKUP ERROR: ' + ((result && result.err) || 'INVALID BACKUP');
-      Wd.saveCodeMsgT = 4;
-      R.Audio.hurt();
+    if (!R.SaveManager) return;
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('import');
+      R.Audio.select();
     }
   }
 
@@ -556,6 +548,7 @@
     R.Audio.init();
 
     const Wd = R.World;
+    Wd.inputDevice = 'keyboard';
 
     // #6 TITLE ATTRACT CLEAN DISMISS: First key press during Attract returns cleanly to Title Screen!
     if (Wd.state === 'title' && ((Wd.titleIdle || 0) % 30) >= 14) {
@@ -861,7 +854,7 @@
       if (e.code === 'Digit2') { draft.turbo = !draft.turbo; R.Audio.select(); return; }
       if (e.code === 'Digit3') { draft.ngPlus = !draft.ngPlus; R.Audio.select(); return; }
       if (e.code === 'Digit4') { draft.remix = ((draft.remix || 0) + 1) % 3; R.Audio.select(); return; }
-      if (e.code === 'Digit5') { draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3); R.Audio.select(); return; }
+      if (e.code === 'Digit5') { draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % R.DIFFICULTIES.length); R.Audio.select(); return; }
       if (e.code === 'Enter' || e.code === 'Space') {
         const i = Wd.customSel || 0;
         const idx = draft.stages.indexOf(i);
@@ -1028,7 +1021,7 @@
       }
       if (Wd.state === 'settings' && R.Settings && R.Settings.data) {
         const cfg = R.Settings.data;
-        const optCount = 18;
+        const optCount = 20;
         if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           Wd.settingsSel = ((Wd.settingsSel || 0) + optCount - 1) % optCount;
           R.Audio.select();
@@ -1085,13 +1078,20 @@
           } else if (row === 14) {
             R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
           } else if (row === 15) {
-            const scales = [0.9, 1.0, 1.15, 1.3];
+            const scales = [1.0, 1.15, 1.3];
             const idx = Math.max(0, scales.indexOf(cfg.textScale || 1));
             R.Settings.set('textScale', scales[(idx + stepDir + scales.length) % scales.length]);
           } else if (row === 16) {
             R.Settings.set('toggleBlock', !cfg.toggleBlock);
           } else if (row === 17) {
             R.Settings.set('soundCaptions', !cfg.soundCaptions);
+          } else if (row === 18) {
+            const nextD = ((Wd.diffIdx || 0) + stepDir + R.DIFFICULTIES.length) % R.DIFFICULTIES.length;
+            if (R.setDifficulty) R.setDifficulty(nextD);
+            else Wd.diffIdx = nextD;
+          } else if (row === 19 && (e.code === 'Enter' || e.code === 'Space')) {
+            if (R.Engine && R.Engine.startTutorial) R.Engine.startTutorial();
+            return;
           }
           applySettingsToDOM();
           R.Audio.select();
@@ -1240,7 +1240,9 @@
         return;
       }
       if (e.code === 'KeyE') {
-        Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+        const nextD = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+        if (R.setDifficulty) R.setDifficulty(nextD);
+        else Wd.diffIdx = nextD;
         R.Audio.select();
         return;
       }
@@ -1447,6 +1449,7 @@
   }, { passive: false });
   let pinchStart = 0;
   canvas.addEventListener('touchstart', (e) => {
+    if (R.World) R.World.inputDevice = 'touch';
     if (!R.World.photoMode || e.touches.length !== 2) return;
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
@@ -1473,6 +1476,15 @@
       haptic(8);
       R.Engine.skipReplay();
       return;
+    }
+
+    if (Wd.state === 'playing' && Wd.tutorial && !Wd.tutorial.finished && Wd._tutSkipRect) {
+      const sr = Wd._tutSkipRect;
+      if (cx >= sr.x - 8 && cx <= sr.x + sr.w + 8 && cy >= sr.y - 8 && cy <= sr.y + sr.h + 8) {
+        haptic(8);
+        if (R.Engine && R.Engine.skipTutorial) R.Engine.skipTutorial();
+        return;
+      }
     }
 
     if (Wd.state === 'playing' && R.MODES[Wd.modeIdx] && R.MODES[Wd.modeIdx].id === 'dojo' && cy >= 500 && R.DojoTools) {
@@ -1833,7 +1845,7 @@
         if (mi === 1) draft.turbo = !draft.turbo;
         if (mi === 2) draft.ngPlus = !draft.ngPlus;
         if (mi === 3) draft.remix = ((draft.remix || 0) + 1) % 3;
-        if (mi === 4) draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3);
+        if (mi === 4) draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % R.DIFFICULTIES.length);
         R.Audio.select();
       }
       const bossList = (R.DojoTools && R.DojoTools.bosses) || [];
@@ -2300,7 +2312,7 @@
         const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
         for (let vis = 0; vis < 11; vis++) {
           const i = page * 11 + vis;
-          if (i > 17) break;
+          if (i > 19) break;
           const y = 76 + vis * 32;
           if (cy >= y && cy <= y + 28) {
             Wd.settingsSel = i;
@@ -2354,13 +2366,20 @@
             } else if (i === 14) {
               R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
             } else if (i === 15) {
-              const tScales = [0.9, 1.0, 1.15, 1.3];
+              const tScales = [1.0, 1.15, 1.3];
               const ti = Math.max(0, tScales.indexOf(cfg.textScale || 1));
               R.Settings.set('textScale', tScales[(ti + 1) % tScales.length]);
             } else if (i === 16) {
               R.Settings.set('toggleBlock', !cfg.toggleBlock);
             } else if (i === 17) {
               R.Settings.set('soundCaptions', !cfg.soundCaptions);
+            } else if (i === 18) {
+              const nextD = ((Wd.diffIdx || 0) + 1) % R.DIFFICULTIES.length;
+              if (R.setDifficulty) R.setDifficulty(nextD);
+              else Wd.diffIdx = nextD;
+            } else if (i === 19) {
+              if (R.Engine && R.Engine.startTutorial) R.Engine.startTutorial();
+              return;
             }
             applySettingsToDOM();
             R.Audio.select();
@@ -2570,7 +2589,9 @@
           return;
         }
         if (cx >= 276 && cx <= 464) {
-          Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+          const nextD = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+          if (R.setDifficulty) R.setDifficulty(nextD);
+          else Wd.diffIdx = nextD;
           R.Audio.select();
           haptic(8);
           return;
@@ -3154,9 +3175,13 @@
       if (gp) {
         const ax = gp.axes[0] || 0;
         const ay = gp.axes[1] || 0;
-        if (Math.abs(ax) > 0.25) dx = ax;
-        if (Math.abs(ay) > 0.25) dz = ay;
-        const btn = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+        if (Math.abs(ax) > 0.25) { dx = ax; if (R.World) R.World.inputDevice = 'gamepad'; }
+        if (Math.abs(ay) > 0.25) { dz = ay; if (R.World) R.World.inputDevice = 'gamepad'; }
+        const btn = (i) => {
+          const on = !!(gp.buttons[i] && gp.buttons[i].pressed);
+          if (on && R.World) R.World.inputDevice = 'gamepad';
+          return on;
+        };
         const just = (i) => btn(i) && !prevPadButtons[i];
         const gm = (cfg && cfg.gamepadButtons) || {};
         const g = (name, fallback) => Number.isInteger(Number(gm[name])) ? Number(gm[name]) : fallback;
