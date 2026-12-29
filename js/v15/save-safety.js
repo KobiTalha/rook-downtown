@@ -26,7 +26,7 @@
   #v15-autosave{position:fixed;z-index:9997;bottom:max(10px,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));transform:translateY(12px);opacity:0;pointer-events:none;background:rgba(6,78,59,.92);color:#ecfdf5;border:1px solid #4ade80;border-radius:999px;padding:4px 12px;font:bold 10px/1.3 monospace;letter-spacing:.06em;box-shadow:0 6px 20px rgba(0,0,0,.45);transition:opacity .2s ease,transform .2s ease}
   #v15-autosave.show{opacity:1;transform:translateY(0)}
   @media (orientation:portrait){body.touch #v15-autosave{right:auto;left:50%;bottom:186px;transform:translate(-50%,10px)}body.touch #v15-autosave.show{transform:translate(-50%,0)}}
-  @media (max-height:540px) and (orientation:landscape){body.touch #v15-autosave{bottom:auto;right:auto;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));transform:translateY(-8px)}body.touch #v15-autosave.show{transform:translateY(0)}}
+  @media (max-height:540px) and (orientation:landscape){body.touch #v15-autosave{bottom:auto;right:auto;top:106px;left:max(8px,env(safe-area-inset-left));transform:translateY(-8px)}body.touch #v15-autosave.show{transform:translateY(0)}}
   #v15-autosave.warn{background:rgba(127,29,29,.94);border-color:#f87171;color:#fee2e2}
   #v15-recovery{position:fixed;z-index:10002;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,540px);background:rgba(9,13,26,.97);color:#f8fafc;border:2px solid #f59e0b;border-radius:14px;padding:14px 16px;font:12px/1.45 monospace;box-shadow:0 18px 60px rgba(0,0,0,.8);display:none;flex-direction:column;gap:10px}
   #v15-recovery.show{display:flex}
