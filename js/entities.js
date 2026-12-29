@@ -20,8 +20,8 @@ window.ROOK = window.ROOK || {};
     stageIdx: 0,
     heroIdx: 0,
     skinIdx: 0,
-    modeIdx: 0, // 0=arcade, 1=bossrush, 2=endless, 3=daily, 4=dojo
-    diffIdx: 1, // 0=easy, 1=arcade, 2=maniac
+    modeIdx: 0, // 0=arcade, 1=story, ...
+    diffIdx: R.getDifficultyIndex ? R.getDifficultyIndex(R.Settings && R.Settings.data && R.Settings.data.difficulty) : 1, // 0=easy, 1=normal, 2=hard, 3=arcade
     score: 0,
     gold: 0,
     hi: Number(R.store.get('rook_dino_hi', '0')) || 0,
@@ -439,8 +439,9 @@ window.ROOK = window.ROOK || {};
 
   function addGold(amount, x, y) {
     if (!amount) return;
-    const mult = R.CharmLoadout && R.CharmLoadout.has('midas') ? 1.4 : 1.0;
-    const val = Math.round(amount * mult);
+    const charmMult = R.CharmLoadout && R.CharmLoadout.has('midas') ? 1.4 : 1.0;
+    const diffMult = (getDiff() && getDiff().goldMult) || 1.0;
+    const val = Math.max(1, Math.round(amount * charmMult * diffMult));
     R.World.gold += val;
     if (x != null && y != null) popup(x, y, '+' + val + 'G', '#facc15', 1.65, 'status', 2);
   }
@@ -808,6 +809,7 @@ window.ROOK = window.ROOK || {};
     const sk = R.SkillTree ? R.SkillTree.getBonuses(hero.id) : { maxHp: 0, powerMult: 1, rageMult: 1, critAdd: 0, guardAdd: 0 };
     const hm = R.HeroMastery ? R.HeroMastery.get(hero.id) : { dmgBonus: 0, rageBonus: 0, rank: 1 };
     const bulwark = R.CharmLoadout && R.CharmLoadout.has('bulwark') ? 1.4 : 1.0;
+    const diff = getDiff();
     const maxHp = hero.maxHp + (sk.maxHp || 0);
     const maxGuard = Math.round((100 + (sk.guardAdd || 0)) * bulwark);
     return {
@@ -829,9 +831,9 @@ window.ROOK = window.ROOK || {};
       tauntT: 0,
       rage: R.CharmLoadout && R.CharmLoadout.has('fury') ? 50 : 0,
       rageT: 0,
-      rageMult: (sk.rageMult || 1.0) + (hm.rageBonus || 0),
+      rageMult: ((sk.rageMult || 1.0) + (hm.rageBonus || 0)) * (diff.exGainMult || 1.0),
       critAdd: sk.critAdd || 0,
-      powerBonus: (sk.powerMult || 1.0) + (hm.dmgBonus || 0),
+      powerBonus: ((sk.powerMult || 1.0) + (hm.dmgBonus || 0)) * (diff.heroDmgMult || 1.0),
       phoenixLeft: R.CharmLoadout && R.CharmLoadout.has('phoenix') ? 1 : 0,
       carrying: null,
       mountedRaptor: null,
@@ -7492,7 +7494,22 @@ window.ROOK = window.ROOK || {};
           z.triggered = true;
           Wd.activeZone = z;
           const chosenList = z.branchSpawns && Wd.branchChosen && z.branchSpawns[Wd.branchChosen] ? z.branchSpawns[Wd.branchChosen] : z.spawns;
-          Wd.zoneQueue = chosenList.map((s) => Object.assign({}, s));
+          const q = chosenList.map((s) => Object.assign({}, s));
+          const diffNow = getDiff();
+          if (diffNow && !z.boss && !z.midBoss && q.length >= 3) {
+            if ((diffNow.spawnMult || 1) < 0.92 && q.length >= 4) {
+              // Easy: remove 1 non-boss extra mob from dense waves
+              const trimIdx = q.findIndex((s) => !(R.ENEMY_TYPES[s.type] && R.ENEMY_TYPES[s.type].boss));
+              if (trimIdx >= 0) q.splice(trimIdx, 1);
+            } else if ((diffNow.spawnMult || 1) >= 1.12 && q.length <= 6) {
+              // Hard / Arcade: add 1 extra flanker scaled safely with slight delay
+              const sample = q.find((s) => !(R.ENEMY_TYPES[s.type] && R.ENEMY_TYPES[s.type].boss)) || q[0];
+              if (sample) {
+                q.push(Object.assign({}, sample, { side: sample.side === 'left' ? 'right' : 'left', delay: (sample.delay || 0.6) + 0.95 }));
+              }
+            }
+          }
+          Wd.zoneQueue = q;
           if (z.elevator) {
             Wd.elevatorActive = true;
             popup(Wd.camX + W / 2, 138, 'CARGO ELEVATOR ASCENDING!!', '#38bdf8', 2.8);

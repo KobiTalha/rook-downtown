@@ -872,7 +872,7 @@
       if (e.code === 'Digit2') { draft.turbo = !draft.turbo; R.Audio.select(); return; }
       if (e.code === 'Digit3') { draft.ngPlus = !draft.ngPlus; R.Audio.select(); return; }
       if (e.code === 'Digit4') { draft.remix = ((draft.remix || 0) + 1) % 3; R.Audio.select(); return; }
-      if (e.code === 'Digit5') { draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3); R.Audio.select(); return; }
+      if (e.code === 'Digit5') { draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % R.DIFFICULTIES.length); R.Audio.select(); return; }
       if (e.code === 'Enter' || e.code === 'Space') {
         const i = Wd.customSel || 0;
         const idx = draft.stages.indexOf(i);
@@ -1039,7 +1039,7 @@
       }
       if (Wd.state === 'settings' && R.Settings && R.Settings.data) {
         const cfg = R.Settings.data;
-        const optCount = 18;
+        const optCount = 19;
         if (e.code === 'ArrowUp' || e.code === 'KeyW') {
           Wd.settingsSel = ((Wd.settingsSel || 0) + optCount - 1) % optCount;
           R.Audio.select();
@@ -1103,6 +1103,10 @@
             R.Settings.set('toggleBlock', !cfg.toggleBlock);
           } else if (row === 17) {
             R.Settings.set('soundCaptions', !cfg.soundCaptions);
+          } else if (row === 18) {
+            const nextD = ((Wd.diffIdx || 0) + stepDir + R.DIFFICULTIES.length) % R.DIFFICULTIES.length;
+            if (R.setDifficulty) R.setDifficulty(nextD);
+            else Wd.diffIdx = nextD;
           }
           applySettingsToDOM();
           R.Audio.select();
@@ -1251,7 +1255,9 @@
         return;
       }
       if (e.code === 'KeyE') {
-        Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+        const nextD = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+        if (R.setDifficulty) R.setDifficulty(nextD);
+        else Wd.diffIdx = nextD;
         R.Audio.select();
         return;
       }
@@ -1844,7 +1850,7 @@
         if (mi === 1) draft.turbo = !draft.turbo;
         if (mi === 2) draft.ngPlus = !draft.ngPlus;
         if (mi === 3) draft.remix = ((draft.remix || 0) + 1) % 3;
-        if (mi === 4) draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % 3);
+        if (mi === 4) draft.diffIdx = (((draft.diffIdx == null ? 1 : draft.diffIdx) + 1) % R.DIFFICULTIES.length);
         R.Audio.select();
       }
       const bossList = (R.DojoTools && R.DojoTools.bosses) || [];
@@ -2311,7 +2317,7 @@
         const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
         for (let vis = 0; vis < 11; vis++) {
           const i = page * 11 + vis;
-          if (i > 17) break;
+          if (i > 18) break;
           const y = 76 + vis * 32;
           if (cy >= y && cy <= y + 28) {
             Wd.settingsSel = i;
@@ -2372,6 +2378,10 @@
               R.Settings.set('toggleBlock', !cfg.toggleBlock);
             } else if (i === 17) {
               R.Settings.set('soundCaptions', !cfg.soundCaptions);
+            } else if (i === 18) {
+              const nextD = ((Wd.diffIdx || 0) + 1) % R.DIFFICULTIES.length;
+              if (R.setDifficulty) R.setDifficulty(nextD);
+              else Wd.diffIdx = nextD;
             }
             applySettingsToDOM();
             R.Audio.select();
@@ -2581,7 +2591,9 @@
           return;
         }
         if (cx >= 276 && cx <= 464) {
-          Wd.diffIdx = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+          const nextD = (Wd.diffIdx + 1) % R.DIFFICULTIES.length;
+          if (R.setDifficulty) R.setDifficulty(nextD);
+          else Wd.diffIdx = nextD;
           R.Audio.select();
           haptic(8);
           return;

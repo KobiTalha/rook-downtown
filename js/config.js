@@ -306,6 +306,7 @@ window.ROOK = window.ROOK || {};
     textScale: 1,
     toggleBlock: false,
     soundCaptions: false,
+    difficulty: 'normal',
     keys: {
       attack: 'KeyJ',
       heavy: 'KeyU',
@@ -450,12 +451,32 @@ window.ROOK = window.ROOK || {};
     return def[role] || '#fde047';
   };
 
-  // Difficulty Presets
+  // v16.0.0 4 Balanced Difficulty Presets (persisted in R.Settings + save)
   R.DIFFICULTIES = [
-    { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.7, lives: 5, scoreMult: 0.85, color: '#4ade80' },
-    { id: 'arcade', name: 'ARCADE', enemyHp: 1.0, enemyDmg: 1.0, lives: 3, scoreMult: 1.0, color: '#fde047' },
-    { id: 'maniac', name: 'MANIAC', enemyHp: 1.35, enemyDmg: 1.35, lives: 2, scoreMult: 1.5, color: '#ef4444' }
+    { id: 'easy', name: 'EASY', enemyHp: 0.75, enemyDmg: 0.65, aggression: 0.78, maxAttackers: 1, spawnMult: 0.85, lives: 5, scoreMult: 0.85, goldMult: 1.0, exGainMult: 1.2, heroDmgMult: 1.1, color: '#4ade80' },
+    { id: 'normal', name: 'NORMAL', enemyHp: 1.0, enemyDmg: 0.95, aggression: 1.0, maxAttackers: 2, spawnMult: 1.0, lives: 3, scoreMult: 1.0, goldMult: 1.0, exGainMult: 1.05, heroDmgMult: 1.0, color: '#38bdf8' },
+    { id: 'hard', name: 'HARD', enemyHp: 1.25, enemyDmg: 1.25, aggression: 1.22, maxAttackers: 3, spawnMult: 1.15, lives: 3, scoreMult: 1.35, goldMult: 1.25, exGainMult: 1.18, heroDmgMult: 1.06, color: '#ef4444' },
+    { id: 'arcade', name: 'ARCADE', enemyHp: 1.12, enemyDmg: 1.15, aggression: 1.12, maxAttackers: 2, spawnMult: 1.1, lives: 3, scoreMult: 1.25, goldMult: 1.15, exGainMult: 1.0, heroDmgMult: 1.0, color: '#fde047' }
   ];
+
+  R.getDifficultyIndex = function (idOrIdx) {
+    if (typeof idOrIdx === 'number' && Number.isFinite(idOrIdx)) {
+      return Math.max(0, Math.min(R.DIFFICULTIES.length - 1, Math.floor(idOrIdx)));
+    }
+    const id = String(idOrIdx || 'normal').toLowerCase();
+    // Backward compatibility with v15 'maniac' -> 'hard'
+    const mapped = id === 'maniac' ? 'hard' : id;
+    const idx = R.DIFFICULTIES.findIndex((d) => d.id === mapped);
+    return idx >= 0 ? idx : 1;
+  };
+
+  R.setDifficulty = function (idOrIdx) {
+    const idx = R.getDifficultyIndex(idOrIdx);
+    const d = R.DIFFICULTIES[idx] || R.DIFFICULTIES[1];
+    if (R.World) R.World.diffIdx = idx;
+    if (R.Settings && R.Settings.set) R.Settings.set('difficulty', d.id);
+    return d;
+  };
 
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [

@@ -2706,12 +2706,13 @@ window.ROOK = window.ROOK || {};
     ptext('OPTIONS (CLICK / ENTER)', 260, 58, 1.15, '#38bdf8', 'center');
     ptext('KEY REMAP · SHIFT+CLICK = GAMEPAD', 696, 58, 1.05, '#fbbf24', 'center');
 
+    const curDiff = R.DIFFICULTIES[Wd.diffIdx] || R.DIFFICULTIES[1];
     const leftRows = [
       ['TOUCH SIZE', Math.round((cfg.touchScale || 1) * 100) + '%', '#38bdf8'],
       ['TOUCH OPACITY', Math.round((cfg.touchOpacity || 0.9) * 100) + '%', '#38bdf8'],
       ['SCREEN SHAKE', cfg.screenShake ? Math.round((cfg.shakeIntensity == null ? 1 : cfg.shakeIntensity) * 100) + '%' : 'OFF', cfg.screenShake ? '#4ade80' : '#f87171'],
       ['REDUCED FLASH', cfg.reducedFlash ? 'ON' : 'OFF', cfg.reducedFlash ? '#4ade80' : '#94a3b8'],
-      ['AUTO-COMBO', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
+      ['HOLD TO ATTACK', cfg.autoCombo ? 'ON' : 'OFF', cfg.autoCombo ? '#4ade80' : '#94a3b8'],
       ['QUALITY TIER', (cfg.lowQuality === 'auto' ? 'AUTO(' + ((R.V14 && R.V14.perf && R.V14.perf.tier) || 'high').slice(0, 3).toUpperCase() + ')' : String(cfg.lowQuality || 'auto').toUpperCase()) + (cfg.showFps ? ' · FPS' : ''), '#facc15'],
       ['COLORBLIND', cfg.colorblind ? 'ON' : 'OFF', cfg.colorblind ? '#56b4e9' : '#94a3b8'],
       ['VOICE PACK', voiceName, '#c084fc'],
@@ -2724,7 +2725,8 @@ window.ROOK = window.ROOK || {};
       ['GAME SPEED', (cfg.gameSpeed === 0.75 ? '75%' : '100%'), '#fde047'],
       ['TEXT SCALE', Math.round((cfg.textScale || 1) * 100) + '%', '#38bdf8'],
       ['TOGGLE BLOCK', cfg.toggleBlock ? 'ON' : 'OFF', cfg.toggleBlock ? '#4ade80' : '#94a3b8'],
-      ['SOUND CAPTIONS', cfg.soundCaptions ? 'ON' : 'OFF', cfg.soundCaptions ? '#4ade80' : '#94a3b8']
+      ['SOUND CAPTIONS', cfg.soundCaptions ? 'ON' : 'OFF', cfg.soundCaptions ? '#4ade80' : '#94a3b8'],
+      ['DIFFICULTY', curDiff.name, curDiff.color || '#38bdf8']
     ];
 
     const page = (Wd.settingsSel || 0) >= 11 ? 1 : 0;
