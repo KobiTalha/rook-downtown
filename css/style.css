@@ -786,6 +786,16 @@ body.menu-screen .touch-right {
     transform: none;
   }
 
+  body.touch.left-handed .touch-left {
+    left: auto;
+    right: 10px;
+  }
+
+  body.touch.left-handed .touch-right {
+    right: auto;
+    left: 8px;
+  }
+
   .tpad {
     width: 112px;
     height: 112px;

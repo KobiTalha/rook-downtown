@@ -1097,7 +1097,7 @@
           } else if (row === 14) {
             R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
           } else if (row === 15) {
-            const scales = [0.9, 1.0, 1.15, 1.3];
+            const scales = [1.0, 1.15, 1.3];
             const idx = Math.max(0, scales.indexOf(cfg.textScale || 1));
             R.Settings.set('textScale', scales[(idx + stepDir + scales.length) % scales.length]);
           } else if (row === 16) {
@@ -2385,7 +2385,7 @@
             } else if (i === 14) {
               R.Settings.set('gameSpeed', cfg.gameSpeed === 0.75 ? 1 : 0.75);
             } else if (i === 15) {
-              const tScales = [0.9, 1.0, 1.15, 1.3];
+              const tScales = [1.0, 1.15, 1.3];
               const ti = Math.max(0, tScales.indexOf(cfg.textScale || 1));
               R.Settings.set('textScale', tScales[(ti + 1) % tScales.length]);
             } else if (i === 16) {
