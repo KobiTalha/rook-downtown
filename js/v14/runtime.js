@@ -48,7 +48,10 @@
     museum:   { dir: 0, key: '#fef3c7', rim: '#60a5fa', amb: 'rgba(12,18,38,0.16)', reflect: '#38bdf8', reflectAlpha: 0.13 },
     sewer:    { dir: -1, key: '#86efac', rim: '#22d3ee', amb: 'rgba(8,28,26,0.22)', reflect: '#10b981', reflectAlpha: 0.18 },
     sky:      { dir: 1, key: '#e0f2fe', rim: '#fde047', amb: 'rgba(14,32,64,0.10)', reflect: '#93c5fd', reflectAlpha: 0.10 },
-    orbital:  { dir: -1, key: '#67e8f9', rim: '#c084fc', amb: 'rgba(10,14,36,0.18)', reflect: '#22d3ee', reflectAlpha: 0.15 }
+    orbital:  { dir: -1, key: '#67e8f9', rim: '#c084fc', amb: 'rgba(10,14,36,0.18)', reflect: '#22d3ee', reflectAlpha: 0.15 },
+    dockyards:{ dir: -1, key: '#cbd5e1', rim: '#38bdf8', amb: 'rgba(12,24,42,0.17)', reflect: '#38bdf8', reflectAlpha: 0.14 },
+    quarry:   { dir: 1, key: '#fef08a', rim: '#f59e0b', amb: 'rgba(58,32,12,0.11)', reflect: '#f59e0b', reflectAlpha: 0.08 },
+    substation:{ dir: 1, key: '#bae6fd', rim: '#22d3ee', amb: 'rgba(10,20,44,0.18)', reflect: '#22d3ee', reflectAlpha: 0.16 }
   };
 
   function getStageLighting(theme) {
@@ -56,11 +59,11 @@
     return STAGE_LIGHT[t] || STAGE_LIGHT.downtown;
   }
 
-  // Offscreen Canvas LRU Cache for pre-rendered portraits, props, pickups & sprite stamps
+  // Offscreen Canvas LRU Cache for pre-rendered portraits, props, pickups & pose-frame sprite stamps
   const TIER_BUDGETS = {
-    high:     { cacheMax: 260, particleScale: 1.0,  maxParticles: 240 },
-    balanced: { cacheMax: 160, particleScale: 0.72, maxParticles: 150 },
-    low:      { cacheMax: 96,  particleScale: 0.42, maxParticles: 80 }
+    high:     { cacheMax: 420, particleScale: 1.0,  maxParticles: 240 },
+    balanced: { cacheMax: 260, particleScale: 0.72, maxParticles: 150 },
+    low:      { cacheMax: 140, particleScale: 0.42, maxParticles: 80 }
   };
 
   function detectDeviceTier() {
