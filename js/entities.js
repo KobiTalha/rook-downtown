@@ -4807,7 +4807,7 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (input.tapDir !== 0) {
+    if (input.tapDir) {
       if (input.tapDir === p.lastTapDir && Wd.time - p.lastTapTime < 0.28) {
         // #11 AIR DASH when double-tapping midair!
         if (p.y > 10 && !p.airDashUsed && !p.mountedRaptor) {
