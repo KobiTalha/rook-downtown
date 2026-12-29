@@ -3354,7 +3354,7 @@ window.ROOK = window.ROOK || {};
       popup(pr.x, pr.z - 92, 'HYDRO BLAST!', '#38bdf8', 2.4);
       burst(pr.x, pr.z - 22, 26, ['#38bdf8', '#bae6fd', '#ffffff'], 280, 0.55, 5, 420);
     } else if (pr.type === 'neonSign') {
-      // #21 Falling Neon Sign shocks all nearby enemies!
+      // #21 Falling Neon Sign shocks nearby enemies + careless players inside the telegraphed drop zone!
       R.Audio.taserShock();
       setShake(10);
       spawnCrack(pr.x, pr.z, 36);
@@ -3365,9 +3365,12 @@ window.ROOK = window.ROOK || {};
           damageEnemy(e, 46, (e.x >= pr.x ? 1 : -1) * 200, 260, true, e.x, e.z - 48, { elem: 'shock', stunDur: 2.0, styleTag: 'env' });
         }
       }
+      if (Wd.player && Wd.player.invuln <= 0 && Wd.player.y < 38 && Math.abs(Wd.player.x - pr.x) < 110 && Math.abs(Wd.player.z - pr.z) < 52) {
+        damagePlayer(12, Wd.player.x >= pr.x ? 1 : -1, false, null);
+      }
       spawnPickup(pr.x, pr.z, pr.drop);
     } else if (pr.type === 'gasPump' || pr.type === 'chainCrate' || pr.type === 'flameBarrel') {
-      // #21 Destructible Environment Chain Reactions!
+      // #21 Destructible Environment Chain Reactions (fair damage to enemies & careless players + staggered chain arming!)
       const rad = pr.type === 'gasPump' ? 195 : 160;
       const dmg = pr.type === 'gasPump' ? 68 : 50;
       const lbl = pr.type === 'gasPump' ? 'GAS PUMP BLAST!!' : pr.type === 'chainCrate' ? 'CHAIN BLAST!' : 'BOOM!';
@@ -3377,13 +3380,26 @@ window.ROOK = window.ROOK || {};
           applyStatusToEnemy(e, 'burn');
         }
       }
+      if (Wd.player && Wd.player.invuln <= 0 && Wd.player.y < 38 && Math.abs(Wd.player.x - pr.x) < rad * 0.78 && Math.abs(Wd.player.z - pr.z) < 58) {
+        damagePlayer(14, Wd.player.x >= pr.x ? 1 : -1, false, null);
+      }
       spawnPickup(pr.x, pr.z, pr.drop);
       if ((depth || 0) < 3) {
         let chained = false;
         for (const other of Wd.props) {
-          if (other !== pr && !other._broken && other.hp > 0 && Math.abs(other.x - pr.x) < rad + 40 && Math.abs(other.z - pr.z) < 90) {
+          if (other !== pr && !other._broken && other.hp > 0 && Math.abs(other.x - pr.x) < rad + 50 && Math.abs(other.z - pr.z) < 92) {
             chained = true;
-            breakProp(other, (depth || 0) + 1);
+            if (other.type === 'flameBarrel' || other.type === 'gasPump' || other.type === 'chainCrate' || other.type === 'neonSign') {
+              if (!other.armed) {
+                other.armed = true;
+                other.armMax = 0.38;
+                other.armT = 0.38;
+                other.armDepth = (depth || 0) + 1;
+                other.wobble = 0.38;
+              }
+            } else {
+              breakProp(other, (depth || 0) + 1);
+            }
           }
         }
         if (chained) {
@@ -3411,6 +3427,21 @@ window.ROOK = window.ROOK || {};
     }
   }
 
+  function armHazardProp(pr, fuseSec, depth) {
+    if (!pr || pr._broken || pr.armed) return false;
+    pr.armed = true;
+    pr.armMax = fuseSec;
+    pr.armT = fuseSec;
+    pr.armDepth = depth || 0;
+    pr.armBeepT = 0.22;
+    pr.hp = Math.max(1, pr.hp);
+    pr.wobble = 0.35;
+    R.Audio.clang();
+    showTacticalTip('hazard_telegraph');
+    popup(pr.x, pr.z - 98, pr.type === 'neonSign' ? 'SIGN FALLING!' : 'ARMED! MOVE!', '#facc15', 1.65, 'status', 3);
+    return true;
+  }
+
   function hitPropsInRange(x, z, reach, facing) {
     const Wd = R.World;
     let hitAny = false;
@@ -3421,17 +3452,30 @@ window.ROOK = window.ROOK || {};
       const dz = Math.abs(pr.z - z);
       if (dz <= Z_HIT_DEPTH + 18 && ((facing > 0 && dx >= -halfW && dx <= reach + halfW * 0.6) || (facing < 0 && dx <= halfW && dx >= -reach - halfW * 0.6))) {
         pr.hp--;
-        pr.wobble = 0.22;
+        pr.wobble = 0.24;
         hitAny = true;
         hitSpark(pr.x, pr.z - 32, pr.hp <= 0);
-        if (pr.hp <= 0) {
+        if (pr.type === 'parkedCar' && pr.hp > 0) {
+          pr.alarmT = 4.5;
+          pr.alarmBeepT = 0;
+          R.Audio.clang();
+          showTacticalTip('hazard_telegraph');
+          popup(pr.x, pr.z - 102, 'CAR ALARM! LURING THUGS!', '#fde047', 1.75, 'status', 3);
+        } else if (pr.hp <= 0 && (pr.type === 'flameBarrel' || pr.type === 'gasPump' || pr.type === 'chainCrate' || pr.type === 'neonSign')) {
+          if (!pr.armed) {
+            armHazardProp(pr, pr.type === 'neonSign' ? 0.75 : 0.85, 0);
+          } else {
+            // Hitting an already-armed hazard detonates it early!
+            pr.armT = 0.04;
+          }
+        } else if (pr.hp <= 0) {
           breakProp(pr, 0);
         } else {
           R.Audio.clang();
         }
       }
     }
-    Wd.props = Wd.props.filter((pr) => pr.hp > 0 && !pr._broken);
+    Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
     return hitAny;
   }
 
@@ -6075,8 +6119,9 @@ window.ROOK = window.ROOK || {};
       }
 
       e.aiT -= dt;
-      const tgt = e.factionTarget || p;
-      const desiredDist = e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
+      const alarmCar = !e.def.boss && Wd.props && Wd.props.find((pr) => pr.type === 'parkedCar' && pr.alarmT > 0 && Math.abs(pr.x - e.x) < 360);
+      const tgt = alarmCar || e.factionTarget || p;
+      const desiredDist = alarmCar ? 64 : e.retreatT > 0 ? 290 : isFlyer ? 210 : e.def.ranged || e.def.medic ? 250 : e.def.reach * 0.78;
       const targetX = tgt.x + e.flankSide * desiredDist;
       const targetZ = clamp(tgt.z + e.flankZ, Z_MIN + 10, Z_MAX - 10);
       const dx = targetX - e.x;
@@ -6094,7 +6139,7 @@ window.ROOK = window.ROOK || {};
       const distX = Math.abs(tgt.x - e.x);
       const distZ = Math.abs(tgt.z - e.z);
       const attackRange = isFlyer ? 240 : e.def.reach + (e.def.pounce || e.def.flamer ? 95 : 10);
-      if (e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
+      if (!alarmCar && e.aiT <= 0 && e.retreatT <= 0 && distX <= attackRange && distZ <= Z_HIT_DEPTH + (isFlyer ? 16 : 0)) {
         e.state = 'telegraph';
         e.stateT = e.def.boss ? 0.36 / speedMult : 0.44;
       } else if (e.aiT <= -1.2) {
@@ -7728,7 +7773,35 @@ window.ROOK = window.ROOK || {};
     }
     Wd.reticles = Wd.reticles.filter((rt) => rt.t < rt.life);
 
-    for (const pr of Wd.props) if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
+    let anyPropDetonated = false;
+    for (const pr of Wd.props) {
+      if (pr.wobble > 0) pr.wobble = Math.max(0, pr.wobble - dt);
+      if (pr.armed && !pr._broken) {
+        pr.armT = (pr.armT || 0) - dt;
+        pr.wobble = Math.max(pr.wobble || 0, 0.14);
+        pr.armBeepT = (pr.armBeepT || 0) - dt;
+        if (pr.armBeepT <= 0 && pr.armT > 0) {
+          pr.armBeepT = Math.max(0.11, pr.armT * 0.35);
+          if (R.Audio && R.Audio.tick) R.Audio.tick();
+          burst(pr.x, pr.z - 46, 4, pr.type === 'neonSign' ? ['#22d3ee', '#fde047'] : ['#fb923c', '#fde047'], 120, 0.22, 3, 60);
+        }
+        if (pr.armT <= 0) {
+          breakProp(pr, pr.armDepth || 0);
+          anyPropDetonated = true;
+        }
+      }
+      if (pr.alarmT > 0) {
+        pr.alarmT = Math.max(0, pr.alarmT - dt);
+        pr.alarmBeepT = (pr.alarmBeepT || 0) - dt;
+        if (pr.alarmBeepT <= 0) {
+          pr.alarmBeepT = 0.45;
+          if (R.Audio && R.Audio.tick) R.Audio.tick();
+        }
+      }
+    }
+    if (anyPropDetonated) {
+      Wd.props = Wd.props.filter((pr) => (pr.hp > 0 || pr.armed) && !pr._broken);
+    }
     if (Wd.bonusCar) {
       if (Wd.bonusCar.wobble > 0) Wd.bonusCar.wobble = Math.max(0, Wd.bonusCar.wobble - dt);
       if (Wd.bonusCar.flash > 0) Wd.bonusCar.flash = Math.max(0, Wd.bonusCar.flash - dt);

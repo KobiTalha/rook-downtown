@@ -1120,13 +1120,58 @@ window.ROOK = window.ROOK || {};
   }
 
   function drawProp(pr, t) {
+    // v15.0 Telegraphed hazard floor danger ring (explosive barrels/gas pumps/chain crates & falling neon signs!)
+    if (pr.armed && pr.armT > 0 && !pr._broken) {
+      const rad = pr.type === 'gasPump' ? 175 : pr.type === 'neonSign' ? 120 : 145;
+      const frac = clamp(1 - pr.armT / Math.max(0.05, pr.armMax || 0.85), 0, 1);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 28);
+      const col = pr.type === 'neonSign' ? '#22d3ee' : '#ef4444';
+      ctx.save();
+      ctx.fillStyle = pr.type === 'neonSign'
+        ? 'rgba(34,211,238,' + (0.12 + pulse * 0.14).toFixed(2) + ')'
+        : 'rgba(239,68,68,' + (0.14 + pulse * 0.16).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.ellipse(pr.x, pr.z, rad, rad * 0.34, 0, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = pulse > 0.5 ? '#fde047' : col;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(pr.x, pr.z, Math.max(12, rad * (1 - frac)), Math.max(4, rad * 0.34 * (1 - frac)), 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (pr.type === 'parkedCar') {
       drawSyndicateCar(pr.x, pr.z, pr.hp, pr.maxHp, pr.wobble, 0, t);
+      if (pr.alarmT > 0) {
+        const ring = (t * 2.4) % 1;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(250,204,21,' + (1 - ring).toFixed(2) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(pr.x, pr.z - 22, 46 + ring * 130, 18 + ring * 44, 0, 0, TAU);
+        ctx.stroke();
+        if (Math.floor(t * 10) % 2 === 0) {
+          circ(pr.x + 76, pr.z - 24, 9, '#fef08a');
+          circ(pr.x - 76, pr.z - 22, 7, '#ef4444');
+        }
+        ptext('HONK! LURE', pr.x, pr.z - 76, 1.18, '#fde047', 'center');
+        ctx.restore();
+      }
       return;
     }
     const wob = pr.wobble > 0 ? Math.sin(pr.wobble * 60) * 4 : 0;
     shadow(pr.x, pr.z + 4, pr.type === 'dinoCage' ? 40 : pr.type === 'hydrant' ? 18 : 28, 0.46);
-    if (R.V14 && R.V14.props && R.V14.props.drawDetailedProp && R.V14.props.drawDetailedProp(ctx, pr, t, ptext)) return;
+    if (R.V14 && R.V14.props && R.V14.props.drawDetailedProp && R.V14.props.drawDetailedProp(ctx, pr, t, ptext)) {
+      if (pr.armed && pr.armT > 0) {
+        const warnCol = Math.floor(t * 18) % 2 === 0 ? '#fde047' : '#ef4444';
+        ocirc(pr.x, pr.z - 86, 13, warnCol, '#090d16');
+        ptext('!', pr.x, pr.z - 93, 1.9, '#090d16', 'center', false);
+      }
+      return;
+    }
     ctx.save();
     ctx.translate(pr.x + wob, pr.z);
 
