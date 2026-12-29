@@ -1839,7 +1839,8 @@ window.ROOK = window.ROOK || {};
     const hp = st.mode === 'cadillac' && Wd.car ? Wd.car.hp : p.hp;
     const maxHp = st.mode === 'cadillac' && Wd.car ? Wd.car.maxHp : p.maxHp;
 
-    const touchLand = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('touch') && typeof window !== 'undefined' && window.innerWidth > window.innerHeight);
+    const touchOn = !!(typeof document !== 'undefined' && document.body && document.body.classList.contains('touch'));
+    const touchLand = !!(touchOn && typeof window !== 'undefined' && window.innerWidth > window.innerHeight);
     const bottomSafe = touchLand ? 82 : 0;
 
     // Top-left Player HUD Zone (strictly x: 10..296, y: 8..96 — 12px clearance to Center Stage Header!)
