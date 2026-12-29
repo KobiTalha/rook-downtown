@@ -24,7 +24,13 @@
   if (S) {
     S.getMountBonus = function (species) {
       const t = (this.data.trust || {})[species] || 0;
-      return { trust: t, extraHp: Math.min(3, Math.floor(t / 30)), dmgMult: +(1 + Math.min(0.35, t * 0.0035)).toFixed(3), dmgPct: Math.min(35, Math.round(t * 0.35)) };
+      return {
+        trust: t,
+        extraHp: Math.min(3, Math.floor(t / 30)),
+        dmgMult: +(1 + Math.min(0.35, t * 0.0035)).toFixed(3),
+        dmgPct: Math.min(35, Math.round(t * 0.35)),
+        staminaBonus: Math.round(t * 0.6)
+      };
     };
     S.onStageMount = function (species) {
       const id = String(species || 'raptor').toLowerCase();
@@ -88,7 +94,9 @@
       if (!S || !p || !p.mountedRaptor) return;
       const b = S.onStageMount(mk);
       p.mountedRaptor.hp += b.extraHp; p.mountedRaptor.maxHp += b.extraHp; p.mountedRaptor.dmgMult = b.dmgMult;
-      pop(p.x, p.z - 140, 'TRUST ' + b.trust + ' +' + b.extraHp + 'HP +' + b.dmgPct + '%', '#86efac');
+      p.mountedRaptor.maxStamina = 100 + (b.staminaBonus || 0);
+      p.mountedRaptor.stamina = p.mountedRaptor.maxStamina;
+      pop(p.x, p.z - 140, 'TRUST ' + b.trust + ' +' + b.extraHp + 'HP +' + (b.staminaBonus || 0) + 'STA', '#86efac');
     },
     outDamage(e, dmg, o) { const p = R.World && R.World.player; if (!p || o && o.fromEnemy) return dmg; let d = dmg; if (p.mountedRaptor && p.mountedRaptor.dmgMult) d = d * p.mountedRaptor.dmgMult; if (e && e.v13ArmorPenalty) d = d * (1 + e.v13ArmorPenalty); return d === dmg ? dmg : Math.round(d); },
     onBabyRescued() { if (S) S.onBabyRescued(); },

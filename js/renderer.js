@@ -1794,11 +1794,18 @@ window.ROOK = window.ROOK || {};
       const stCol = p.stance === 'power' ? '#f97316' : '#22d3ee';
       ptext(p.stance === 'power' ? 'PWR' : 'SPD', 288, 63, 0.94, stCol, 'right');
 
-      // Mounted Dino / Held Weapon (+ Infusion #11) / Carrying Status (y=79)
+      // Mounted Dino (+ Live Stamina Meter!) / Held Weapon (+ Infusion #11) / Carrying Status (y=79)
       if (p.mountedRaptor) {
         const mk = (p.mountedRaptor && p.mountedRaptor.kind) || p.mountKind || 'raptor';
         const mName = mk === 'stego' ? 'STEGO' : mk === 'dilo' ? 'DILO' : 'RAPTOR';
-        ptextFit(mName + ' HP ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3) + ' · SP:SKILL · E:OFF', 66, 79, 222, 0.92, R.getUiColor('safe'));
+        const maxSta = p.mountedRaptor.maxStamina || 100;
+        const sta = p.mountedRaptor.stamina != null ? p.mountedRaptor.stamina : maxSta;
+        const staFrac = clamp(sta / Math.max(1, maxSta), 0, 1);
+        const lowSta = staFrac <= 0.25;
+        const staCol = lowSta ? (Math.floor(Wd.time * 10) % 2 === 0 ? '#ef4444' : '#facc15') : '#4ade80';
+        ptextFit(lowSta ? 'LOW STA!' : mName + ' ' + p.mountedRaptor.hp + '/' + (p.mountedRaptor.maxHp || 3), 66, 79, 98, 0.92, lowSta ? '#ef4444' : R.getUiColor('safe'));
+        drawBar(168, 81, 84, 6, staFrac, staCol, '#052e16');
+        ptext('L:SK E:OFF', 288, 79, 0.78, '#94a3b8', 'right');
       } else if (p.weapon) {
         const wp = R.WEAPONS[p.weapon.id] || { short: 'WPN', accent: '#38bdf8', uses: 8 };
         const maxU = p.weapon.maxUses || wp.uses || 10;

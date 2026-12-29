@@ -3106,7 +3106,7 @@ window.ROOK = window.ROOK || {};
         const mDef = (R.MOUNT_TYPES && R.MOUNT_TYPES[mk]) || { name: 'VELOCIRAPTOR', color: '#4ade80' };
         const mHp = mk === 'stego' ? 5 : 3;
         Wd.mounts.splice(i, 1);
-        p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp };
+        p.mountedRaptor = { kind: mk, hp: mHp, maxHp: mHp, stamina: 100, maxStamina: 100, lowWarned: false };
         v13Hook('onMount', p, mk);
         p.mountKind = mk;
         p.weapon = null;
@@ -4239,26 +4239,101 @@ window.ROOK = window.ROOK || {};
       if (p.grabTarget.state === 'grabbed') p.grabTarget.state = 'approach';
       p.grabTarget = null;
     }
+    let mountSpecLabel = 'RAPTOR POUNCE SPIN';
+    let mountSpecColor = '#4ade80';
+    if (p.mountedRaptor) {
+      const mk = p.mountedRaptor.kind || 'raptor';
+      const mult = playerDamageMult(p);
+      p.mountedRaptor.stamina = Math.max(0, (p.mountedRaptor.stamina != null ? p.mountedRaptor.stamina : 100) - 18);
+      if (mk === 'stego') {
+        // STEGO: THAGOMIZER QUAKE — seismic spike wave + 3 ground cracks + 90 armor break + 1.5s stun!
+        mountSpecLabel = 'THAGOMIZER QUAKE';
+        mountSpecColor = '#f59e0b';
+        spawnShockwave(p.x, p.z, 235, '#f59e0b', 0, 'player');
+        for (let i = -1; i <= 1; i++) spawnCrack(p.x + i * 74, p.z + Math.abs(i) * 8, 36);
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 235 && Math.abs(e.z - p.z) < 96) {
+            e.stunT = Math.max(e.stunT || 0, 1.5);
+            damageEnemy(e, Math.round(52 * mult), (e.x >= p.x ? 1 : -1) * 320, 420, true, e.x, e.z - 52, {
+              heavy: true,
+              armorDmg: 90,
+              styleTag: 'mount'
+            });
+          }
+        }
+      } else if (mk === 'dilo') {
+        // DILO: ACID BARRAGE — 3-way toxic acid spit + 2 player-owned bubbling acid pools that poison foes!
+        mountSpecLabel = 'ACID BARRAGE';
+        mountSpecColor = '#a3e635';
+        const f = p.facing || 1;
+        spawnShockwave(p.x + f * 40, p.z, 150, '#a3e635', 0, 'player');
+        for (let k = -1; k <= 1; k++) {
+          Wd.projectiles.push({
+            from: 'player',
+            kind: 'bullet',
+            x: p.x + f * 32,
+            z: clamp(p.z + k * 24, Z_MIN + 8, Z_MAX - 8),
+            y: 48,
+            vx: f * 620,
+            vz: k * 28,
+            vy: 0,
+            damage: Math.round(34 * mult),
+            pierce: false,
+            knockdown: true,
+            elem: 'poison',
+            color: '#a3e635',
+            life: 0.72
+          });
+        }
+        for (let k = 1; k <= 2; k++) {
+          if (Wd.acidPools.length > 7) Wd.acidPools.shift();
+          Wd.acidPools.push({
+            from: 'player',
+            x: clamp(p.x + f * (95 * k), Wd.camX + 40, Wd.camX + W - 40),
+            z: clamp(p.z + (k === 1 ? -14 : 14), Z_MIN + 10, Z_MAX - 10),
+            r: 50,
+            t: 0,
+            life: 5.5,
+            hitCd: 0
+          });
+        }
+      } else {
+        // RAPTOR: POUNCE SPIN — 360 leaping tail slash with high juggle!
+        mountSpecLabel = 'RAPTOR POUNCE SPIN';
+        mountSpecColor = '#4ade80';
+        p.vx = (p.facing || 1) * 260;
+        spawnShockwave(p.x, p.z, 185, '#4ade80', 0, 'player');
+        for (const e of Wd.enemies) {
+          if (e.state !== 'dead' && Math.abs(e.x - p.x) < 185 && Math.abs(e.z - p.z) < 86) {
+            damageEnemy(e, Math.round(42 * mult), (e.x >= p.x ? 1 : -1) * 280, 440, true, e.x, e.z - 52, {
+              heavy: true,
+              armorDmg: 55,
+              styleTag: 'mount'
+            });
+          }
+        }
+      }
+    }
     p.blocking = false;
     p.tauntT = 0;
     p.state = 'special';
     p.stateT = useEx ? 0.58 : 0.52;
     p.hitDealt = false;
     p.invuln = useEx ? 0.85 : 0.68;
-    p.vy = useEx ? 310 : 260;
+    p.vy = useEx ? 310 : p.mountedRaptor ? 330 : 260;
     if (p.mountedRaptor) p.mountTailFlashT = 0.42; // #2 Tail-attack hitbox flash!
     if (Wd.tutorial && Wd.tutorial.step === 3) Wd.tutorial.done[3] = true;
-    Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? 'MOUNT SKILL' : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : 30 };
+    Wd.dojoFrameData = { move: useEx ? exLabel : p.mountedRaptor ? mountSpecLabel : 'SPECIAL', startup: 4, active: 14, recovery: 16, dmg: useEx ? 50 : p.mountedRaptor ? 45 : 30 };
     if (!useEx && p.rageT <= 0 && !p.mountedRaptor && getMode().id !== 'dojo' && p.hp > 10) p.hp = Math.max(1, p.hp - 10);
     if (p.mountedRaptor || p.hero.id === 'kai') R.Audio.roar();
     R.Audio.special();
     if (R.Audio.heroVoice) R.Audio.heroVoice(p.hero.id, 'heavy');
     setShake(useEx ? 13 : 9);
     setFlash(useEx ? 0.28 : 0.18);
-    const specCol = useEx ? exColor : p.mountedRaptor ? '#4ade80' : p.hero.palette.accent;
+    const specCol = useEx ? exColor : p.mountedRaptor ? mountSpecColor : p.hero.palette.accent;
     spawnSlash(p.x + 20, p.z - 50, 1, useEx ? 84 : 68, specCol);
     spawnSlash(p.x - 20, p.z - 50, -1, useEx ? 84 : 68, specCol);
-    popup(p.x, p.z - 115, freeEx ? 'FREE ' + exLabel + '!!' : useEx ? exLabel + '!!' : p.mountedRaptor ? 'MOUNT SKILL!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
+    popup(p.x, p.z - 115, freeEx ? 'FREE ' + exLabel + '!!' : useEx ? exLabel + '!!' : p.mountedRaptor ? mountSpecLabel + '!' : p.hero.specialName + '!', specCol, 2.2, useEx ? 'ko' : 'combo', useEx ? 4 : 3);
     burst(p.x, p.z - 46, useEx ? 38 : 26, [specCol, '#fde047', '#fff'], 340, 0.48, 5.5, 80);
   }
 
@@ -4558,15 +4633,40 @@ window.ROOK = window.ROOK || {};
       }
     }
 
-    if (input.ragePressed) activateRage(p);
-    if (input.liftPressed) {
-      // #49 Reliable Raptor Mount Dismount when pressing E while holding Down or jumping!
-      if (p.mountedRaptor && (input.dz > 0.35 || p.y > 4)) {
-        Wd.mounts.push({ x: p.x - p.facing * 26, z: p.z });
+    // v15.0 Mount Stamina drain, low-stamina warning & safe auto-dismount with 0.75s i-frames!
+    if (p.mountedRaptor && st.mode !== 'raptorChase') {
+      const m = p.mountedRaptor;
+      if (m.maxStamina == null) m.maxStamina = 100;
+      if (m.stamina == null) m.stamina = m.maxStamina;
+      const moving = Math.abs(input.dx) > 0.15 || Math.abs(input.dz) > 0.15;
+      m.stamina = Math.max(0, m.stamina - (moving ? 7.5 : 3.2) * dt);
+      if (m.stamina <= m.maxStamina * 0.25 && m.stamina > 0 && !m.lowWarned) {
+        m.lowWarned = true;
+        if (R.Audio && R.Audio.tick) R.Audio.tick();
+        popup(p.x, p.z - 124, 'MOUNT LOW STAMINA!', '#facc15', 1.8, 'status', 3);
+      }
+      if (m.stamina <= 0) {
+        const restKind = m.kind || 'raptor';
+        Wd.mounts.push({ x: clamp(p.x - p.facing * 36, Wd.camX + 48, Wd.camX + W - 48), z: p.z, kind: restKind });
         p.mountedRaptor = null;
         p.vy = 260;
+        p.invuln = Math.max(p.invuln, 0.75);
         R.Audio.jump();
-        popup(p.x, p.z - 118, 'DISMOUNTED!', '#4ade80', 2.0, 'status', 2);
+        popup(p.x, p.z - 124, 'MOUNT TIRED! DISMOUNT!', '#fde047', 2.0, 'status', 3);
+      }
+    }
+
+    if (input.ragePressed) activateRage(p);
+    if (input.liftPressed) {
+      // #49 & v15.0 Reliable Mount Dismount on E (with 0.75s safe i-frames and mount kind preserved!)
+      if (p.mountedRaptor) {
+        const restKind = p.mountedRaptor.kind || 'raptor';
+        Wd.mounts.push({ x: clamp(p.x - p.facing * 28, Wd.camX + 48, Wd.camX + W - 48), z: p.z, kind: restKind });
+        p.mountedRaptor = null;
+        p.vy = 260;
+        p.invuln = Math.max(p.invuln, 0.75);
+        R.Audio.jump();
+        popup(p.x, p.z - 118, 'DISMOUNTED! (I-FRAMES)', '#4ade80', 1.9, 'status', 2);
       } else if (
         !tryExecuteFinisher(p) &&
         !tryOpenShopVan(p) &&
@@ -6701,12 +6801,23 @@ window.ROOK = window.ROOK || {};
 
     Wd.projectiles = Wd.projectiles.filter((pr) => pr.life > 0 && pr.x > Wd.camX - 120 && pr.x < Wd.camX + W + 120);
 
-    // #26 Tick Bubbling Acid Pools on ground!
+    // #26 & v15.0 Tick Bubbling Acid Pools on ground (enemy acid hurts player; player Dilo acid hurts enemies!)
     if (Wd.acidPools && Wd.acidPools.length > 0) {
       for (const ap of Wd.acidPools) {
         ap.t += dt;
         ap.hitCd = Math.max(0, (ap.hitCd || 0) - dt);
-        if (p && p.y <= 8 && ap.hitCd <= 0 && Math.abs(p.x - ap.x) < ap.r && Math.abs(p.z - ap.z) < ap.r * 0.55) {
+        if (ap.from === 'player') {
+          if (ap.hitCd <= 0) {
+            let hitAny = false;
+            for (const e of Wd.enemies) {
+              if (e.state !== 'dead' && e.y <= 10 && Math.abs(e.x - ap.x) < ap.r + 14 && Math.abs(e.z - ap.z) < ap.r * 0.6) {
+                damageEnemy(e, 14, (e.x >= ap.x ? 1 : -1) * 70, 0, false, e.x, e.z - 32, { elem: 'poison', styleTag: 'mount' });
+                hitAny = true;
+              }
+            }
+            if (hitAny) ap.hitCd = 0.65;
+          }
+        } else if (p && p.y <= 8 && ap.hitCd <= 0 && Math.abs(p.x - ap.x) < ap.r && Math.abs(p.z - ap.z) < ap.r * 0.55) {
           ap.hitCd = 0.75;
           damagePlayer(8, p.x >= ap.x ? 1 : -1, false, null, 'poison');
         }
