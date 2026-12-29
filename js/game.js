@@ -284,10 +284,15 @@
     R.Audio.select();
   }
 
-  // #10 Save Code Export/Import Helpers
+  // #10 & v16 #8 Save Code Export/Import Helpers (zero native dialogs)
   function triggerExportSaveCode() {
     const Wd = R.World;
     if (!R.SaveManager) return;
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('export');
+      R.Audio.confirm();
+      return;
+    }
     const code = R.SaveManager.exportCode();
     if (!code) {
       Wd.saveCodeMsg = 'EXPORT FAILED!';
@@ -305,23 +310,10 @@
   }
 
   function triggerImportSaveCode() {
-    const Wd = R.World;
     if (!R.SaveManager) return;
-    let raw = '';
-    try {
-      raw = window.prompt('Paste your ROOK10 save code (ROOK10-XXXX-...). ROOK8/ROOK9 codes still import:') || '';
-    } catch (_) {}
-    if (!raw.trim()) return;
-    const res = R.SaveManager.importCode(raw.trim());
-    if (res && res.ok) {
-      Wd.saveCodeMsg = 'IMPORTED INTO SLOT ' + (R.store ? R.store.getSlot() : 1) + '!';
-      Wd.saveCodeMsgT = 4.0;
-      Wd.leaderboard = R.Leaderboard.load();
-      R.Audio.buy();
-    } else {
-      Wd.saveCodeMsg = 'IMPORT ERROR: ' + ((res && (res.err || res.error)) || 'INVALID CODE');
-      Wd.saveCodeMsgT = 4.0;
-      R.Audio.hurt();
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('import');
+      R.Audio.select();
     }
   }
 
@@ -335,7 +327,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'rook-v11-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
+      a.download = 'rook-v16-slot-' + R.SaveManager.getActiveSlot() + '-backup.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -351,21 +343,10 @@
   }
 
   function triggerImportSaveBackup() {
-    const Wd = R.World;
-    if (!R.SaveManager || !R.SaveManager.importBackup) return;
-    let raw = '';
-    try { raw = window.prompt('Paste the contents of your ROOK_LOCAL_BACKUP JSON file:') || ''; } catch (_) {}
-    if (!raw.trim()) return;
-    const result = R.SaveManager.importBackup(raw);
-    if (result && result.ok) {
-      Wd.leaderboard = R.Leaderboard.load();
-      Wd.saveCodeMsg = 'JSON BACKUP RESTORED TO SLOT ' + R.SaveManager.getActiveSlot();
-      Wd.saveCodeMsgT = 4;
-      R.Audio.buy();
-    } else {
-      Wd.saveCodeMsg = 'BACKUP ERROR: ' + ((result && result.err) || 'INVALID BACKUP');
-      Wd.saveCodeMsgT = 4;
-      R.Audio.hurt();
+    if (!R.SaveManager) return;
+    if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
+      R.V15.saveSafety.openCodeModal('import');
+      R.Audio.select();
     }
   }
 
