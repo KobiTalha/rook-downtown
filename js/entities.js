@@ -5851,6 +5851,131 @@ window.ROOK = window.ROOK || {};
         }
       }
 
+      // v15.0 BOSS PHASE-2 REAL TELEGRAPHED PATTERNS (fair counterplay + punish recovery!)
+      if (e.def.boss && e.bossPhase >= 2 && e.state !== 'dead') {
+        if (e.state === 'p2Windup') {
+          e.stateT -= dt;
+          e.anim += dt * 10;
+          if (e.stateT <= 0) {
+            const p2k = e.p2Kind;
+            e.p2Telegraph = null;
+            if (p2k === 'cleaverCharge') {
+              e.state = 'p2Exec';
+              e.stateT = 0.62;
+              e.p2HitDealt = false;
+              R.Audio.dash();
+              setShake(6);
+            } else if (p2k === 'steamVent') {
+              // 3 spaced blast circles with guaranteed safe pockets between them!
+              const cx = clamp(p.x, Wd.camX + 200, Wd.camX + W - 200);
+              for (const off of [-170, 0, 170]) {
+                Wd.reticles.push({ x: clamp(cx + off, Wd.camX + 56, Wd.camX + W - 56), z: clamp(p.z + (off === 0 ? 0 : 18), Z_MIN + 18, Z_MAX - 16), t: 0, life: 0.85, dmg: 20, elem: 'burn' });
+              }
+              R.Audio.boom();
+              e.state = 'p2Recover';
+              e.stateT = 0.68;
+            } else if (p2k === 'bioSpore') {
+              // 3 spaced mutagenic spore zones spawning short-lived acid puddles!
+              for (const off of [-155, 0, 155]) {
+                Wd.reticles.push({ x: clamp(e.x + e.facing * 120 + off, Wd.camX + 60, Wd.camX + W - 60), z: clamp(p.z + (off === 0 ? -16 : 20), Z_MIN + 18, Z_MAX - 16), t: 0, life: 0.85, dmg: 18, elem: 'poison', spawnAcid: true });
+              }
+              R.Audio.roar();
+              e.state = 'p2Recover';
+              e.stateT = 0.72;
+            } else if (p2k === 'tremorRoar') {
+              // Low ground shockwave cleanly avoided by jumping (p.y > 24)!
+              spawnShockwave(e.x, e.z, 310, '#f97316', 22, 'enemy');
+              spawnCrack(e.x, e.z, 46);
+              R.Audio.roar();
+              setShake(10);
+              e.state = 'p2Recover';
+              e.stateT = 0.75;
+            } else {
+              // Shadow Blitz 3-lane energy fan with wide dodge corridors
+              for (const vz of [-78, 0, 78]) {
+                Wd.projectiles.push({
+                  from: 'enemy',
+                  kind: 'laser',
+                  x: e.x + e.facing * 42,
+                  z: e.z,
+                  y: 44,
+                  vx: e.facing * 440,
+                  vz,
+                  vy: 0,
+                  damage: 18,
+                  color: '#c084fc',
+                  life: 1.4
+                });
+              }
+              R.Audio.laser();
+              e.state = 'p2Recover';
+              e.stateT = 0.68;
+            }
+          }
+          continue;
+        }
+        if (e.state === 'p2Exec') {
+          e.stateT -= dt;
+          e.x = clamp(e.x + e.facing * 510 * dt, Wd.camX + 36, Wd.camX + W - 36);
+          e.anim += dt * 22;
+          if (!e.p2HitDealt && p && p.y < 36 && Math.abs(p.x - e.x) < 62 && Math.abs(p.z - e.z) < 28) {
+            e.p2HitDealt = true;
+            damagePlayer(Math.round(eDmg * 1.15), e.facing, true, e);
+          }
+          if (e.stateT <= 0) {
+            e.state = 'p2Recover';
+            e.stateT = 0.72;
+            popup(e.x, e.z - 122, 'OPEN! PUNISH!', '#4ade80', 1.4, 'status', 2);
+          }
+          continue;
+        }
+        if (e.state === 'p2Recover') {
+          e.stateT -= dt;
+          e.postAttackT = Math.max(e.postAttackT || 0, e.stateT);
+          if (e.stateT <= 0) {
+            e.state = 'approach';
+            e.aiT = 0.55;
+          }
+          continue;
+        }
+        if (e.state === 'approach' && e.stunT <= 0) {
+          e.p2MoveCd = (e.p2MoveCd != null ? e.p2MoveCd : 2.6) - dt;
+          if (e.p2MoveCd <= 0) {
+            e.p2MoveCd = rand(5.4, 6.8);
+            e.facing = p.x >= e.x ? 1 : -1;
+            e.state = 'p2Windup';
+            R.Audio.clashHit();
+            if (e.type === 'boss_vice' || e.type === 'boss_slisa') {
+              e.p2Kind = 'cleaverCharge';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'lane', x1: e.x, x2: clamp(e.x + e.facing * 320, Wd.camX + 36, Wd.camX + W - 36), z: e.z, halfZ: 28, color: '#ef4444', label: 'SIDESTEP! WHIRLWIND' };
+              popup(e.x, e.z - 134, 'CLEAVER WHIRLWIND!', '#ef4444', 1.85, 'status', 3);
+            } else if (e.type === 'boss_conductor') {
+              e.p2Kind = 'steamVent';
+              e.stateT = 0.78;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 95, color: '#fb923c', label: 'BOILER VENT!' };
+              popup(e.x, e.z - 134, 'STEAM BOILER VENT!', '#fb923c', 1.85, 'status', 3);
+            } else if (e.type === 'boss_fessenden') {
+              e.p2Kind = 'bioSpore';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 105, color: '#a3e635', label: 'BIO-SPORE NOVA!' };
+              popup(e.x, e.z - 134, 'BIO-SPORE NOVA!', '#a3e635', 1.85, 'status', 3);
+            } else if (e.type === 'boss_rex' || e.type === 'boss_apex' || e.type === 'boss_secret') {
+              e.p2Kind = 'tremorRoar';
+              e.stateT = 0.85;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 300, color: '#f97316', label: 'JUMP! TREMOR WAVE' };
+              popup(e.x, e.z - 142, 'JURASSIC TREMOR! JUMP!', '#f97316', 1.9, 'status', 3);
+            } else {
+              e.p2Kind = 'blitzBarrage';
+              e.stateT = 0.8;
+              e.p2Telegraph = { kind: 'fan', x: e.x, z: e.z, dir: e.facing, color: '#c084fc', label: 'BLITZ BARRAGE!' };
+              popup(e.x, e.z - 134, 'SHADOW BLITZ BARRAGE!', '#c084fc', 1.85, 'status', 3);
+            }
+            continue;
+          }
+        }
+      }
+
       const freezeMult = e.status && e.status.freeze > 0 ? 0.45 : 1.0;
       const ngSpd = Wd.ngPlus ? 1.12 : 1.0;
       e.commandBuffT = Math.max(0, (e.commandBuffT || 0) - dt);
@@ -7866,7 +7991,11 @@ window.ROOK = window.ROOK || {};
         R.Audio.boom();
         setShake(11);
         spawnCrack(rt.x, rt.z, 34);
-        burst(rt.x, rt.z - 22, 30, rt.elem === 'freeze' ? ['#67e8f9', '#22d3ee', '#ffffff'] : ['#ef4444', '#f97316', '#fde047', '#ffffff'], 320, 0.55, 6, 200);
+        burst(rt.x, rt.z - 22, 30, rt.elem === 'freeze' ? ['#67e8f9', '#22d3ee', '#ffffff'] : rt.elem === 'poison' ? ['#a3e635', '#4ade80', '#ffffff'] : ['#ef4444', '#f97316', '#fde047', '#ffffff'], 320, 0.55, 6, 200);
+        if (rt.spawnAcid) {
+          if (Wd.acidPools.length > 6) Wd.acidPools.shift();
+          Wd.acidPools.push({ x: rt.x, z: rt.z, r: 42, t: 0, life: 4.2, hitCd: 0 });
+        }
         if (Wd.player && Wd.state === 'playing') {
           const p = Wd.player;
           if (Math.abs(p.x - rt.x) < 58 && Math.abs(p.z - rt.z) < 32 && p.y < 60) {

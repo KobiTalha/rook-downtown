@@ -5232,6 +5232,47 @@ window.ROOK = window.ROOK || {};
           if (R.Sprites.drawSmearsCasingsDecals) R.Sprites.drawSmearsCasingsDecals(ctx, Wd);
         }
 
+        // v15.0 Boss Phase-2 Fair Floor Danger Telegraphs!
+        for (const be of Wd.enemies || []) {
+          if (!be || be.state !== 'p2Windup' || !be.p2Telegraph) continue;
+          const tg = be.p2Telegraph;
+          const pulse = 0.5 + 0.5 * Math.sin(Wd.time * 26);
+          ctx.save();
+          if (tg.kind === 'lane') {
+            const lx = Math.min(tg.x1, tg.x2);
+            const lw = Math.max(40, Math.abs(tg.x2 - tg.x1));
+            ctx.fillStyle = 'rgba(239,68,68,' + (0.16 + pulse * 0.16).toFixed(2) + ')';
+            ctx.fillRect(lx, tg.z - tg.halfZ, lw, tg.halfZ * 2);
+            ctx.strokeStyle = pulse > 0.5 ? '#fde047' : tg.color;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([10, 6]);
+            ctx.strokeRect(lx, tg.z - tg.halfZ, lw, tg.halfZ * 2);
+            ptext(tg.label || 'DANGER LANE!', lx + lw / 2, tg.z - tg.halfZ - 14, 1.12, '#fde047', 'center');
+          } else if (tg.kind === 'quake') {
+            ctx.fillStyle = 'rgba(249,115,22,' + (0.10 + pulse * 0.14).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.ellipse(tg.x, tg.z, tg.r, tg.r * 0.34, 0, 0, TAU);
+            ctx.fill();
+            ctx.strokeStyle = pulse > 0.5 ? '#fde047' : tg.color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 6]);
+            ctx.stroke();
+            ptext(tg.label || 'JUMP!', tg.x, tg.z - tg.r * 0.34 - 14, 1.15, '#fde047', 'center');
+          } else if (tg.kind === 'fan') {
+            ctx.strokeStyle = pulse > 0.5 ? '#fde047' : tg.color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 6]);
+            for (const dz of [-82, 0, 82]) {
+              ctx.beginPath();
+              ctx.moveTo(tg.x, tg.z - 28);
+              ctx.lineTo(tg.x + (tg.dir || -1) * 340, clamp(tg.z + dz, Z_MIN + 10, Z_MAX - 10) - 28);
+              ctx.stroke();
+            }
+            ptext(tg.label || 'BARRAGE!', tg.x + (tg.dir || -1) * 140, tg.z - 64, 1.12, '#fde047', 'center');
+          }
+          ctx.restore();
+        }
+
         // #19 Stage 13 Orbital Carrier & Tower Low-G Jump Pads & Cycling Laser Grids!
         const lowGList = (Wd.lowGZones && Wd.lowGZones.length) ? Wd.lowGZones : (st.lowGZones || []);
         if (lowGList.length) {
