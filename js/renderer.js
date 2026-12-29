@@ -1645,7 +1645,7 @@ window.ROOK = window.ROOK || {};
       ctx.save();
       ctx.translate(fr.px, fr.pz - fr.py);
       ctx.scale(fr.pf || 1, 1);
-      drawFighterBody(pal, { anim: rp.idx * 0.8, state: fr.ps || 'attack', comboStep: 4, scale: 1.08, flash: 0, rageOn: true });
+      drawFighterBody(pal, { heroId: R.World.player.hero ? R.World.player.hero.id : 'rook', isHero: true, anim: rp.idx * 0.8, state: fr.ps || 'attack', comboStep: 4, scale: 1.08, flash: 0, rageOn: true });
       ctx.restore();
     }
     // Enemies/Bosses in replay frame
@@ -1658,7 +1658,7 @@ window.ROOK = window.ROOK || {};
       if (e.type === 'boss_fessenden' && R.Sprites) R.Sprites.drawFessenden(ctx, { type: e.type, def, anim: rp.idx, state: 'hurt', flash: e.flash, mutated: e.mutated }, null);
       else if (e.type === 'boss_secret' && R.Sprites) R.Sprites.drawMechaTriceratops(ctx, { anim: rp.idx, state: 'hurt', flash: e.flash }, null);
       else if (def.dino) drawDinosaur({ type: e.type, def, anim: rp.idx, state: 'hurt', flash: e.flash });
-      else drawFighterBody(def.colors || def.palette, { anim: rp.idx, state: 'hurt', scale: def.scale || 1, flash: e.flash, isBoss: !!def.boss });
+      else drawFighterBody(def.colors || def.palette, { enemyType: e.type, anim: rp.idx, state: 'hurt', scale: def.scale || 1, flash: e.flash, isBoss: !!def.boss });
       ctx.restore();
     }
     ctx.restore();
@@ -3533,8 +3533,11 @@ window.ROOK = window.ROOK || {};
     shadow(0, 6, 32, 0.5);
     if (!has) ctx.globalAlpha = 0.25;
     const pal = R.getHeroPalette ? R.getHeroPalette(hero, 0) : hero.palette;
-    drawFighterBody(pal, { anim: Wd.time * 5, state: has ? 'taunt' : 'idle', scale: 1.65, flash: 0, rageOn: has });
+    drawFighterBody(pal, { heroId: hero.id, isHero: true, anim: Wd.time * 5, state: has ? 'victory' : 'idle', scale: 1.65, flash: 0, rageOn: has });
     ctx.restore();
+    if (has && R.V14 && R.V14.portraits && R.V14.portraits.drawPortraitBox) {
+      R.V14.portraits.drawPortraitBox(ctx, W - 160, 140, 76, 76, hero, pal, 'victory', epi.accent || '#fde047');
+    }
 
     if (has) {
       ptextFit(epi.headline, 310, 152, 550, 1.95, epi.accent || '#fde047');
@@ -3846,7 +3849,7 @@ window.ROOK = window.ROOK || {};
           R.Sprites.drawFessenden(ctx, { type: 'boss_fessenden', def: R.ENEMY_TYPES.boss_fessenden, anim: Wd.time * 4, state: 'idle', flash: 0, mutated: false }, ptext);
         } else {
           const def = R.ENEMY_TYPES[b.type];
-          drawFighterBody(def.colors, { anim: Wd.time * 4, state: 'idle', scale: 0.88, flash: 0, isBoss: true });
+          drawFighterBody(def.colors, { enemyType: b.type, anim: Wd.time * 4, state: 'idle', scale: 0.88, flash: 0, isBoss: true });
         }
         ctx.restore();
         ptextFit(b.label, b.x, 274, 160, 1.4, '#fde047', 'center');
@@ -4510,9 +4513,9 @@ window.ROOK = window.ROOK || {};
       ctx.scale(1.15, 1.15);
       R.Sprites.drawFessenden(ctx, { type: 'boss_fessenden', def: R.ENEMY_TYPES.boss_fessenden, anim: Wd.time * 4, state: 'idle', flash: 0, mutated: false }, ptext);
     } else if (spk.includes('VICE')) {
-      drawFighterBody(R.ENEMY_TYPES.boss_vice.colors, { anim: Wd.time * 4, state: 'idle', isBoss: true, scale: 1.32, flash: 0 });
+      drawFighterBody(R.ENEMY_TYPES.boss_vice.colors, { enemyType: 'boss_vice', anim: Wd.time * 4, state: 'idle', isBoss: true, scale: 1.32, flash: 0 });
     } else if (spk.includes('CONDUCTOR')) {
-      drawFighterBody(R.ENEMY_TYPES.boss_conductor.colors, { anim: Wd.time * 4, state: 'idle', isBoss: true, scale: 1.32, flash: 0 });
+      drawFighterBody(R.ENEMY_TYPES.boss_conductor.colors, { enemyType: 'boss_conductor', anim: Wd.time * 4, state: 'idle', isBoss: true, scale: 1.32, flash: 0 });
     } else if (spk.includes('TITAN')) {
       ctx.scale(-0.62, 0.62);
       drawDinosaur({ type: 'boss_apex', def: R.ENEMY_TYPES.boss_apex, anim: Wd.time * 4, state: 'approach', flash: 0 });
@@ -4524,7 +4527,12 @@ window.ROOK = window.ROOK || {};
       drawDinosaur({ type: 'boss_rex', def: R.ENEMY_TYPES.boss_rex, anim: Wd.time * 4, state: 'approach', flash: 0 });
     } else {
       const pal = R.getHeroPalette ? R.getHeroPalette(hero, Wd.skinIdx || 0) : hero.palette;
-      drawFighterBody(pal, { anim: Wd.time * 4, state: 'idle', isHero: true, scale: 1.45, flash: 0 });
+      if (R.V14 && R.V14.portraits && R.V14.portraits.drawPortraitBox) {
+        ctx.translate(-179, -272);
+        R.V14.portraits.drawPortraitBox(ctx, 94, 100, 170, 216, hero, pal, 'idle', pan.color || '#38bdf8');
+      } else {
+        drawFighterBody(pal, { heroId: hero.id, anim: Wd.time * 4, state: 'idle', isHero: true, scale: 1.45, flash: 0 });
+      }
     }
     ctx.restore();
 
@@ -5108,7 +5116,7 @@ window.ROOK = window.ROOK || {};
               ctx.scale(-1, 1);
               drawDinosaur({ type: 'raptor', def: R.ENEMY_TYPES.raptor, anim: r.anim, state: 'approach', flash: r.flash });
               ctx.translate(-2, -32);
-              drawFighterBody(R.ENEMY_TYPES.punk.colors, { anim: r.anim, state: 'idle', scale: 0.85, flash: r.flash });
+              drawFighterBody(R.ENEMY_TYPES.punk.colors, { enemyType: 'punk', anim: r.anim, state: 'idle', scale: 0.85, flash: r.flash });
               ctx.restore();
             }
           });
@@ -5124,7 +5132,7 @@ window.ROOK = window.ROOK || {};
               ctx.scale(-1.2, 1.2);
               drawDinosaur({ type: 'raptor', def: { scale: 1.25, colors: { body: '#dc2626', bodyDark: '#7f1d1d', belly: '#fde047', stripe: '#090d16', eye: '#38bdf8' } }, anim: b.anim, state: 'charge', flash: b.flash });
               ctx.translate(-2, -32);
-              drawFighterBody(R.ENEMY_TYPES.boss_vice.colors, { anim: b.anim, state: 'attack', scale: 0.9, flash: b.flash, isBoss: true });
+              drawFighterBody(R.ENEMY_TYPES.boss_vice.colors, { enemyType: 'boss_vice', anim: b.anim, state: 'attack', scale: 0.9, flash: b.flash, isBoss: true });
               ctx.restore();
             }
           });
@@ -5312,7 +5320,7 @@ window.ROOK = window.ROOK || {};
             ctx.globalAlpha = 0.36;
             ctx.translate(gf[0], gf[1] - gf[2]);
             ctx.scale(gf[3] || 1, 1);
-            drawFighterBody({ skin: '#67e8f9', jacket: '#06b6d4', shirt: '#e0f2fe', pants: '#0e7490', boots: '#164e63', hair: '#22d3ee', accent: '#fde047' }, { anim: Wd.time * 10, state: 'walk', scale: 1.02, flash: 0 });
+            drawFighterBody({ skin: '#67e8f9', jacket: '#06b6d4', shirt: '#e0f2fe', pants: '#0e7490', boots: '#164e63', hair: '#22d3ee', accent: '#fde047' }, { heroId: (p && p.hero ? p.hero.id : 'rook'), isHero: true, anim: Wd.time * 10, state: 'walk', scale: 1.02, flash: 0 });
             ctx.restore();
             ptext('BEST GHOST', gf[0], gf[1] - gf[2] - 106, 1.1, '#67e8f9', 'center');
           }
