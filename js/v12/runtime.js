@@ -12,15 +12,14 @@
     qualityForViewport(){
       const mobile=Math.min(innerWidth||960,innerHeight||540)<700;
       const pref=(R.Settings&&R.Settings.data&&R.Settings.data.lowQuality)||'auto';
-      if(pref==='on') return 'low';
+      if(pref==='on'||pref==='low') return 'low';
       return mobile?'balanced':'high';
     },
     setQuality(mode){this.qualityLock=mode==='auto'?'auto':mode;this.quality=mode==='auto'?this.qualityForViewport():mode;return this.quality;},
     tick(dt){
       this.time+=Math.min(0.05,Math.max(0,dt||0));this.frame++;
       if(this.frame%90===0 && this.qualityLock==='auto'){
-        const mobile=Math.min(innerWidth||960,innerHeight||540)<700;
-        this.quality=mobile?'balanced':'high';
+        this.quality=this.qualityForViewport();
       }
     }
   };

@@ -56,7 +56,7 @@
       const pragmatic=['engine','evidence','sink_barge','hatchery','destroy'].filter((k,i)=>[c.garage_fate,c.train_fate,c.harbor_fate,c.flood_fate,c.future_fate][i]===k).length;
       return humane>=3?'SANCTUARY':pragmatic>=3?'IRON DAWN':'SCARRED PEACE';
     },
-    recordEnding(){if(this.recorded)return this.recorded;const ending=this.ending();V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});this.recorded=ending;return ending;}
+    recordEnding(){const ending=this.ending();if(this.recorded!==ending){V.write('rook_v12_story_ending',{ending,choices:R.StoryProgress.load().choices||{},at:Date.now()});this.recorded=ending;}return ending;}
   };
   const applyStoryLoad=R.StoryCampaign.applyAfterLoad.bind(R.StoryCampaign);
   R.StoryCampaign.applyAfterLoad=function(){

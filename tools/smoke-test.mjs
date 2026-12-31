@@ -203,7 +203,8 @@ try {
       const moved = knob.style.transform;
       const stickActive = pad.classList.contains('active');
       pointer('pointerup', pad, 701, startX + rect.width * 0.28, startY - rect.height * 0.12);
-      const stickReset = knob.style.transform === 'translate(0px,0px)' && !pad.classList.contains('active');
+      const originTransform = (value) => String(value || '').replace(/\s+/g, '') === 'translate(0px,0px)';
+      const stickReset = originTransform(knob.style.transform) && !pad.classList.contains('active');
 
       // Verify the attack control's real pointer handler engages and releases.
       pointer('pointerdown', attack, 702, 0, 0);
@@ -212,7 +213,8 @@ try {
       const attackReleased = !attack.classList.contains('on');
       return { moved, stickActive, stickReset, attackEngaged, attackReleased };
     });
-    if (interaction.error || !interaction.moved || interaction.moved === 'translate(0px,0px)' ||
+    const originTransform = (value) => String(value || '').replace(/\s+/g, '') === 'translate(0px,0px)';
+    if (interaction.error || !interaction.moved || originTransform(interaction.moved) ||
         !interaction.stickActive || !interaction.stickReset || !interaction.attackEngaged || !interaction.attackReleased) {
       throw new Error('Mobile ' + viewport.name + ' input interaction failed: ' + JSON.stringify(interaction));
     }
