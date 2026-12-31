@@ -1,3 +1,29 @@
+## v17.0.0 — 2026-12-29 (Heroic Anatomy & New Frontiers Edition)
+
+### Graphics, Anatomy & Caching (`#1`, `#2`, `#3`, `#4`, `#16`)
+- **CPS-1 Heroic Proportions & Sculpted Anatomy (`js/v14/sprites-fighters.js`):** Rebuilt all 5 playable heroes (`ROOK`, `JACK`, `HANNA`, `CYBER-ROOK`, `KAI`), every enemy archetype, and all bosses with 5.5–6 head arcade proportions, tapered Bezier muscle limbs (`drawMuscleLimb`), connected shoulder/elbow/hip/knee joint caps, sculpted 5-finger fists (`drawArcadeFist`), lace-up sneakers & boots (`drawArcadeBoot`), anatomical necks/traps, sculpted 3/4 cranium/jawline heads (`drawArcadeHead`), and grounded martial arts stances. Fixed enemy shirt/jacket color lookup (`pal.jacket || pal.shirt`).
+- **Quadruped Stegosaurus & Articulated Dinos (`js/v14/sprites-dinos.js`):** Rebuilt the Armored Stegosaurus as an authentic 4-legged quadruped (`drawStegoBody` — pillar legs, arched back, dual rows of giant diamond dorsal plates, low beaked head, 4 thagomizer spikes), curved Bezier theropods (`drawTheropodBody`), and sculpted boss/dino renderers (`Ankylo`, `Pterodactyl`, `Mecha-Triceratops`, `Bio-Fessenden`, `Baby Dino`).
+- **128×128 Sculpted Bust Portraits (`js/v14/portraits.js`):** Upgraded hero portraits to 128×128 cached busts with traps, collar/lapels, and rim light matching the new in-game heads 1-to-1.
+- **Quantized Pose-Frame LRU Cache (`js/v14/runtime.js`, `js/v14/sprites-fighters.js`, `js/v14/sprites-dinos.js`):** Cached quantized animation pose frames (`v17f` / `v17d`, `420/260/140` cache budgets), raising headless HIGH-tier FPS to **58.8 FPS** desktop (`+3.4 FPS` over v16), **60.0 FPS** mobile portrait, and **59.6 FPS** mobile landscape.
+
+### New Stages & Lazy Parallax (`#5`, `#6`, `#7`, `#17`) — Now 17 Stages Total
+- **Stage 7 — RUST DOCKYARDS (`js/stages.js`, `js/config.js`, `js/audio.js`, `js/entities.js`, `js/renderer.js`):** Foggy harbor pier, gantry cranes, corrugated shipping containers, subtle barge swell, cargo crane drops, `harbor` BGM, and boss **Captain Ironjaw** (harpoon cannon + Phase-2 *Harpoon Chain Volley*).
+- **Stage 8 — AMBER QUARRY:** Daylight fossil canyon, mesas, embedded prehistoric T-Rex ribcage cliff wall, telegraphed boulder landslides, sticky amber slow-pools, `quarry` BGM, and boss **Foreman Crusher** (rotary drill + Phase-2 *Quarry Drill Charge*).
+- **Stage 9 — BLACKOUT SUBSTATION:** Stormy high-voltage grid core, transformer banks, crackling overhead Tesla arcs, cycling telegraphed Tesla floor grids, `substation` BGM, and boss **Overload Warden** (Tesla lance + Phase-2 *Volt Surge Cross*).
+- **Boss Rush EX & Tower Expansion (`js/entities.js`):** Added `boss_ironjaw`, `boss_crusher`, and `boss_warden` to Boss Rush EX (10 bosses total), added Stages 7–9 to Survival & Dino Tower rotations, and mapped Stage 13 Orbital Carrier cleanly to index `16`.
+- **Lazy Stage Parallax Cache (`js/renderer.js`):** Static far/mid stage layers are baked on demand (`getLazyParallaxLayer`) and previous stage canvases are freed immediately on stage transitions (`syncLazyParallaxStage`).
+
+### Story Mode Expansion (`#8`, `#9`) — 8 Chapters · 31 Missions
+- **Stages 7–9 Wired into Campaign (`js/story.js`):** Added `ch5_dockyards`, `ch5_quarry`, and `ch6_substation` missions (updating shifted Stage 10–13 indices `12–16`) with full pre/post comic cutscenes, in-stage barks, and backward-compatible schema-10 save migration.
+- **Branching Choice (`harbor_fate`) & 5-Hero Boss Banter (`js/story.js`, `js/v12/story.js`, `js/entities.js`):** Added `v17_ch5_harbor_choice` after Stage 7 (*Free the Caged Herd* spawns an allied dino mount in Stages 8 & 9 + Sanctuary rescues vs *Raid & Sink the Barge* spawns a heavy weapon cache + 110 gold), plus unique 5-hero pre-boss dialogue lines for Ironjaw, Crusher, and Warden.
+
+### UX Polish & Cleanup (`#13`, `#15`, `#18`, `#19`, `#20`, `#21`)
+- **Title 4-Hub Declutter & Extras Hub (`js/renderer.js`, `js/game.js`):** Replaced the 14-button Title clutter with 4 clean arcade hubs (`PLAY`, `EXTRAS`, `CITY HUB`, `SETTINGS`), a 4×3 `EXTRAS HUB` modal, and a slim quick-bar.
+- **17-Stage Preview Cards (`js/renderer.js`, `js/game.js`):** Added a numbered 6×3 Stage Select grid showing all 17 stages with biome swatch, boss badge, best grade, best time, `R-O-O-K` letters, and secret star.
+- **Cleanup:** Removed the unused Jukebox screen (`#18`), deleted **~1,100 lines of dead legacy blocky draw code** in `js/sprites.js` (`#19`), removed duplicate `SAVE SLOTS` & `CONTROLS` tabs from City Hub (`js/v13/ui.js`, `#20`), and purged stale pre-v14 SVG mockups and old `v14-qa`/`v15-qa` archive images (`#21`).
+
+---
+
 ## v16.0.0 — 2026-12-29 (Arcade Feel & Balance Edition)
 
 ### Fix-First Bugs Caught & Fixed

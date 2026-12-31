@@ -1,18 +1,18 @@
-# Controls & Move List — ROOK: DINO STREETS (v16.0.0 Arcade Feel & Balance Edition)
+# Controls & Move List — ROOK: DINO STREETS (v17.0.0 Heroic Anatomy & New Frontiers Edition)
 
 ## Visual Reference
 
-![ROOK title screen](../assets/screenshot-title.svg)
+![Title Screen 4-Hub Declutter](../assets/v17-qa/before-after-title.png)
 
-![Stage 1 desktop gameplay](../assets/screenshot-stage1.svg)
+![All 5 Heroes & All 17 Stage Preview Cards](../assets/v17-qa/heroes-and-stage-select.png)
 
-![Mobile portrait touch layout](../assets/screenshot-mobile.svg)
+![Mobile Portrait & Touch Layout](../assets/v17-qa/before-after-mobile-portrait.png)
 
 ## Keyboard & Gamepad Controls (Remappable in `SETTINGS`)
 
 - **Gamepad remapping:** Open `SETTINGS`; on the right-side action row, **Shift+click** (or Shift+tap) cycles that action through controller buttons `0–15`. The active `GP` index is shown beside its keyboard binding. Defaults follow the common Xbox-style layout (including Action on `12` and Striker on `13`); menu confirm/cancel are configurable too.
 - **Difficulty & Accessibility (`SETTINGS`):** Choose **Difficulty** (`EASY / NORMAL / HARD / ARCADE`, persisted across saves), toggle **HOLD TO ATTACK** (`ON/OFF`), set **TEXT SCALE** (`100% / 115% / 130%` with zero-overlap HUD fit), enable **LEFT-HANDED** touch mirroring (works in both portrait and landscape), adjust **SCREEN SHAKE** (`OFF → 35% → 65% → 100%`), toggle **REDUCED FLASH**, or launch **TRAINING TUTORIAL → REPLAY** to practice all 8 core moves anytime.
-- **Local Save Code Export / Import (`SAVE SLOTS` or City Hub `SAVE SLOTS` tab):** Press `E` or click **EXPORT CODE** to open the non-blocking local Save Code modal with a copyable `ROOK10-...` string and optional JSON backup download. Press `I` or click **IMPORT CODE** to paste any `ROOK10` / `ROOK9` / `ROOK8` code (or `ROOK_LOCAL_BACKUP` JSON), click **VALIDATE & PREVIEW** to inspect Hero, Stage, Coins, Hi-Score, and Version before confirming overwrite. Zero native dialogs, 100% offline/local, lossless round-trip.
+- **Local Save Code Export / Import (`EXTRAS → SAVE SLOTS`, `SETTINGS`, or City Hub quick-link):** Press `E` or click **EXPORT CODE** to open the non-blocking local Save Code modal with a copyable `ROOK10-...` string and optional JSON backup download. Press `I` or click **IMPORT CODE** to paste any `ROOK10` / `ROOK9` / `ROOK8` code (or `ROOK_LOCAL_BACKUP` JSON), click **VALIDATE & PREVIEW** to inspect Hero, Stage, Coins, Hi-Score, and Version before confirming overwrite. Zero native dialogs, 100% offline/local, lossless round-trip.
 
 | Action | Default Keys |
 |---|---|
@@ -35,33 +35,33 @@
 | Skip Interactive 8-Step Tutorial | `Backspace` or click/tap the on-screen **`SKIP`** button (replay anytime in `SETTINGS → TRAINING TUTORIAL`) |
 | Boss-Intro Clash QTE Mash | Mash `J` / `U` / `Space` / `Enter` or tap screen |
 | Training Dojo Hotkeys | `1` (Weapon) · `2` (Cycle Raptor/Stego/Dilo Mount) · `3` (Enemy) · `4` Combo Trial · `5` Boss Practice · `6` Dummy Stand/Block/Attack · `7` Input Display · **`H` (Toggle Hitbox & Frame-Data Viewer!)** |
-| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` CTA or `W`), **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
+| Garage Shop Access & Controls | Open from **Title** (`GARAGE SHOP` quick-bar or `W`), **Extras Hub**, **Fighter Select** (`SHOP` pill or `G`), or **Story World Map** (`SHOP` button or `G`/`W`). `←`/`→` Select Item or `NEXT STAGE >`/`BACK TO MENU >` · `Enter` Buys Selected Item · `Esc` Exit |
 | Story Scene Previous Panel / Archive | In story scenes: `←` / `Backspace` / `Q` previous panel · `Enter` next · `Esc` skip. World Map: `L` or `C` opens **Story Scene Archive** |
 | Interactive Pause Menu | `P` or `Esc` (`RESUME / RESTART / PHOTO MODE / MOVE LIST / ACHIEVEMENTS / SETTINGS / MAIN MENU`) |
 | Photo Mode (from Pause Menu) | `F` (Cycle 5 Filters) · `G` (Cycle 3 Frames) · `+`/`-` Zoom · Arrows/Drag Pan · Pinch/Wheel Zoom · `S`/`Enter` (Save PNG matching the current view) · `Esc` (Exit) |
-| Title Screen Shortcuts | `←`/`→` + `Enter` (`PLAY STORY MODE` / `ARCADE` / `GARAGE SHOP`) · `C` (Custom Run) · `F` (Continue Run) · `W` (Garage Shop) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `H` (Moves) · `B` (Achievements) · `I` (Stats) · `O` (Settings) · Any key/click during Attract returns cleanly to Title |
+| Title Screen 4-Hub Navigation & Shortcuts | `←`/`→` + `Enter` (**`PLAY` / `EXTRAS` / `CITY HUB` / `SETTINGS`**) · `S` (17-Stage Select Grid) · `X` (Extras Hub) · `H` (City Hub) · `O` (Settings) · `Y` (Story Mode) · `W` (Garage Shop) · `C` (Custom Run) · `F` (Continue Run) · `V` (Mode Grid) · `R` (Run History) · `G` (Challenges/Weekly) · `K` (Skills) · `N` (Profile) · `L` (Codex) · `E` (Save Slots) · `M` (Moves) · `B` (Achievements) · Any key/click during Attract returns cleanly to Title |
 | Toggle Sound & Music / CRT / Fullscreen | `M` / `C` / `F` |
 | Menu Select / Confirm / Skip Cutscene / Skip KO Replay | `Enter` (or click/tap) · `Esc` skips entire cutscene |
 
-### Character Select Screen
+### Character Select & 17-Stage Select Screen
 
-- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, unlockable **CYBER-ROOK**, and unlockable 5th hero **KAI** (live **Hero Mastery Rank `RK1–RK10`** shown per card)
+- `←` / `→` (or `A` / `D`): Switch between **ROOK**, **JACK**, **HANNA**, unlockable **CYBER-ROOK**, and unlockable 5th hero **KAI** (live **Hero Mastery Rank `RK1–RK10`** + matching 128×128 sculpted bust portraits)
 - **`SHOP` Pill (or `G`):** Open the **Downtown Garage Shop** directly before launching a run (returns cleanly to Fighter Select)
 - **`STRIKER` Pill (or `S`):** Choose any inactive hero as your **Single-Player AI Striker Assist** (`B` / mobile `STRK`)
 - **`TURBO` Pill (or `T`):** Toggle **Hyper Turbo `1.5×`** speed mutator
 - `M` or click **`MODES`** pill: Open the **4×3 Mode Overview Grid** showing all **12 Modes** (**STORY MODE**, **DINO TOWER**, **ARCADE**, **TIME ATTACK**, **BOSS RUSH**, **BOSS RUSH EX**, **ENDLESS**, **DAILY RUN**, **WEEKLY SEED**, **IRONMAN**, **RANDOMIZER**, **DOJO MODE**)
 - `E` / `V` / `N` / `X`: Cycle **Difficulty**, **Skin Palette**, **New Game+ Hard Remix**, and **Stage Remix** (**STANDARD**, **NIGHT**, **MIRRORED**) · `Esc` returns to Title
-- **Stage Select Preview Strip**: Shows Best Grade, Best Time, `R-O-O-K` letters (`0/4`), and Secret status across all **14 Stages** (`↑`/`↓`)
+- **17-Stage Preview Grid (`S` on Title or click Stage Record Strip on Fighter Select):** Displays all **17 Stages** (including **Stage 7 Rust Dockyards**, **Stage 8 Amber Quarry**, and **Stage 9 Blackout Substation**) in a numbered 6×3 grid with biome swatches, boss badges, best grade, best time, `R-O-O-K` letters (`0/4`), and secret star!
 
 ---
 
-## Story Mode & v9 Combat Move List
+## Story Mode & Combat Move List
 
-- **STORY MODE (8 Chapters · 28 Nodes):** Launch from Title (`PLAY STORY MODE`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue**, unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** plus **pre/post-mission comic scenes**. Dialogue changes with the selected hero at key beats. Short **in-stage barks** appear during combat and do not pause the fight. Some missions offer a **choice** with a later visible consequence; choices are saved with story progress.
+- **STORY MODE (8 Chapters · 31 Missions Covering All 17 Stages):** Launch from Title (`STORY CAMPAIGN` quick-bar or `PLAY → STORY`) or Mode Grid. Each hero opens with a **Hero-Specific Prologue**, unlocks the next location on the **Interactive World Map** per save slot, and plays skippable **Chapter Intros** plus **pre/post-mission comic scenes** (including **5-hero unique boss banter** for Ironjaw, Crusher, and Warden). Short **in-stage barks** appear during combat and do not pause the fight. Consequential branching choices — including **`harbor_fate`** after Stage 7 (*Free the Caged Herd* vs *Raid & Sink the Barge*) — carry real gameplay effects into later stages.
   - **World Map:** `←`/`→` nodes · `↑`/`↓` chapters · `Enter` launch · `G` or `W` shop · `L` or `C` archive · `Esc` back. Touch: tap chapter tabs, nodes, `ARCHIVE`, `SHOP`, `LAUNCH`, `BACK`.
   - **Scenes:** `Enter` / tap / `→` next panel · `←` / `Backspace` / `Q` previous panel · `Esc` skip. Gamepad on story screens: `A`/`X` next, `B` previous, `Select`/`Start` skip.
   - **Story Scene Archive:** from the World Map (`ARCHIVE` or `L`). Only unlocked scenes are listed. Locked scenes stay hidden. Replay supports previous panel and skip.
-  - **Saves:** v9.1 Story progress and `ROOK8`/`ROOK9`/`ROOK10` codes still load. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
+  - **Saves:** v9.1–v16 Story progress and `ROOK8`/`ROOK9`/`ROOK10` codes still load seamlessly. Cleared original missions stay cleared; newly added missions on an already-passed stretch unlock so you can continue or go back and play them.
 - **Directional Command Normals (`#7`):**
   - **`Forward + U` (Armored Tackle):** Super-armored shoulder rush that plows through frontal pokes.
   - **`Down + U` (Low Sweep):** Fast low kick causing instant knockdown (sets up OTG pickups!).
@@ -86,8 +86,12 @@
 
 ---
 
-## Stages 12B–13, Roguelike Dino Tower & Meta
+## Stages 7–13 (17 Total), Roguelike Dino Tower & Meta
 
+- **New v17 Stages (7–9):**
+  - **Stage 7 — Rust Dockyards (`idx 9`):** Pitching cargo barge sway, harbor containers, **Captain Ironjaw** (anchor grapple Phase 2), and the **`harbor_fate`** story choice (`FREE THE HERD` vs `SINK THE BARGE`).
+  - **Stage 8 — Amber Quarry (`idx 10`):** Rolling boulder telegraphs, sticky amber pools, **Foreman Crusher** (seismic fissure Phase 2).
+  - **Stage 9 — Blackout Substation (`idx 11`):** Cycling red-telegraphed Tesla arc zones, **Overload Warden** (dual rail sweep Phase 2).
 - **Bonus Stage — Baby Dino Stampede Rescue (Stage 12B):** Touch fleeing hatchlings before the timer expires — rescue `8+` for **`+1UP`** and bonus Gold!
 - **Stage 13 — Orbital Dino Carrier:** Fight across Fessenden's orbital warship with cyan **Low-G Jump Pads**, cycling red **Laser Grids**, dedicated **`orbital`** adaptive BGM, and the screen-spanning **Multi-Part Titan Boss (`OMEGA DINO-TITAN`)** — destroy **Left Claw** and **Right Cannon** independently to expose the **Core Reactor**!
 - **Roguelike Dino Tower (10 Floors):** Pick between branching room cards (*Combat Arena*, *Elite Gauntlet*, *Treasure Vault*, *Hazard Gauntlet*, *Mystery Rift*, *Garage Campfire Rest*, and *Floor 10 Tower Apex Boss*).
@@ -108,9 +112,9 @@
 - **Suspended runs:** Pause → Main Menu saves a local snapshot and Title offers Continue Run (`F`). Ironman cannot suspend. Daily, Weekly, and Randomizer resumes keep the original seed and date.
 
 
-## v12 Story & Presentation
+## Story Mode, Choices & Presentation
 
-- Story Mode retains **8 chapters / 28 missions** and adds four persistent choice moments. Choices are made on the existing story-choice screen using left/right, keyboard, gamepad or touch.
+- Story Mode spans **8 chapters / 31 missions** (including Stages 7–9: Rust Dockyards, Amber Quarry, Blackout Substation) with **five persistent choice moments** (including the Chapter 5 **`harbor_fate`** fork) and 5-hero unique boss banter. Choices are made on the story-choice screen using left/right, keyboard, gamepad or touch.
 - Three route outcomes are computed from those choices: **SANCTUARY**, **IRON DAWN**, or **SCARRED PEACE**. The ending record is stored locally without changing save schema 10.
 - Animated panels, boss reveals, weather, lighting and transitions are procedural Canvas effects. No new controls are required.
 - Graphics quality automatically scales optional effects when measured frame rate drops. Gameplay simulation speed is not changed by this effect scaling.
