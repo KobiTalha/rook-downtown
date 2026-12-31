@@ -2,7 +2,7 @@
 
 ![ROOK: DINO STREETS](assets/banner.svg)
 
-# ROOK: DINO STREETS — Heroic Anatomy & New Frontiers Edition (v17.0.0)
+# ROOK: DINO STREETS — Limb Anatomy & New Frontiers Edition (v17.1.0)
 
 **A 16-bit 2.5D belt-scrolling arcade beat-'em-up inspired by *Cadillacs and Dinosaurs*.**
 Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + WebAudio — play directly on desktop or mobile in your browser!
@@ -16,9 +16,31 @@ Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + W
 
 ---
 
-## What's new in v17.0.0 — Heroic Anatomy & New Frontiers Edition
+## What's new in v17.1.0 — Limb Anatomy & Stance Overhaul
 
-- **Heroic CPS-1 Anatomy Overhaul (`#1`, `#2`, `#3`, `#4`, `#16`):** Rebuilt all **5 playable heroes** (`ROOK`, `JACK`, `HANNA`, `CYBER-ROOK`, `KAI`), every enemy archetype, all bosses, and every dinosaur/mount with authentic **5.5–6 head CPS-1 arcade proportions**, tapered Bezier muscle limbs (`drawMuscleLimb`) with connected shoulder/elbow/hip/knee joints, sculpted 5-finger fists, lace-up sneakers & boots, anatomical necks/traps, sculpted 3/4 cranium/jawline heads, **128×128 matching hero bust portraits**, an authentic **4-legged quadrupedal Armored Stegosaurus**, curved Bezier theropods, and a **quantized pose-frame offscreen LRU cache** (`v17f`/`v17d`, keeping **~59–60 FPS** across desktop and mobile!).
+- **2-Bone IK Anatomical Legs (`solveTwoBoneIK` + `drawAnatomicalLeg`):** Replaced straight knee-less columns across **all 5 heroes, every enemy, and every boss (including Dr. Fessenden)** with biomechanically calibrated hip → quadriceps/hamstring thigh → sculpted patella kneecap + inner knee fold crease → curved gastrocnemius calf → slim ankle taper.
+- **Sculpted Curved Sneakers & Boots (`drawArcadeBoot`):** Eliminated boxy flat wedges and `fillRect` sole bars in favor of curved Achilles heel counters, sloped laced insteps, recessed midfoot arches, upturned athletic toe boxes, ground contact shadows, and dynamic foot pitch / rear heel lift showing real stance weight.
+- **2-Bone IK Arms with Elbow & Forearm Definition (`drawAnatomicalArm`):** Added deltoid shoulder caps, bicep/tricep upper arms, rolled sleeve cuffs (or armored elbow hinges), pointed olecranon elbows + cubital fold creases, brachioradialis forearms tapering cleanly into slim wrists, and distinct 5-finger gloved fists.
+- **Athletic Stances, Gait & Attack Weight Shift:** Replaced stiff mannequin A-frame stances with coiled front-weighted fighting guards, 8-frame walk/run cycles with swing-phase foot lift and heel-to-toe roll, forward-lunging punches, and snapping high kicks.
+- **Dino & Mount Leg Overhaul (`js/v14/sprites-dinos.js`):** Rebuilt quadrupedal Stegosaurus, Ankylosaurus, and Mecha-Triceratops legs into articulated upper/lower segments with anatomically correct knee/elbow bends and padded feet; upgraded theropod walk lift and mounted hero rider legs.
+- **60 FPS Preserved:** Quantized pose-frame caching maintains **60.0 FPS** desktop, **60.0 FPS** mobile portrait, and **58.8–60.0 FPS** mobile landscape with `0` console errors.
+
+### Graphics Gate — v17.1.0 Limb Anatomy Before (`v17.0.0`) vs After (`v17.1.0`)
+
+![All 5 Heroes & Poses Limb Anatomy Before vs After v17.1.0](assets/v17.1-qa/before-after-heroes-poses.png)
+
+![Enemies, Bosses (incl. Fessenden) & Dinos Before vs After v17.1.0](assets/v17.1-qa/before-after-enemies-dinos.png)
+
+![Desktop 1280x720 Gameplay Size Before vs After v17.1.0](assets/v17.1-qa/before-after-desktop.png)
+
+![Mobile Portrait 390x844 Before vs After v17.1.0](assets/v17.1-qa/before-after-mobile-portrait.png)
+
+![Mobile Landscape 844x390 Before vs After v17.1.0](assets/v17.1-qa/before-after-mobile-landscape.png)
+
+---
+
+## v17.0.0 Highlights — Heroic Proportions & New Frontiers (17 Stages · 31 Story Missions)
+
 - **3 Brand-New Playable Stages + Bosses + BGM + Lazy Parallax (`#5`, `#6`, `#7`, `#17`) — Now 17 Stages Total:**
   - **Stage 7 — RUST DOCKYARDS:** Foggy harbor pier, gantry cranes, corrugated shipping containers, subtle barge swell, interactive cargo crane drops, new `harbor` BGM, and boss **Captain Ironjaw** (harpoon cannon + Phase-2 *Harpoon Chain Volley*).
   - **Stage 8 — AMBER QUARRY:** Blazing daylight fossil canyon, embedded T-Rex ribcage cliff walls, telegraphed boulder rockslides, sticky amber slow-pools, new `quarry` BGM, and boss **Foreman Crusher** (rotary rock drill + Phase-2 *Quarry Drill Charge*).
@@ -28,21 +50,11 @@ Single-player only. Zero build step. Zero dependencies. Pure HTML5 Canvas 2D + W
 - **Title Declutter & 17-Stage Preview Cards (`#13`, `#15`):** Replaced the 14-button Title clutter with **4 clean Arcade Hubs** (**`PLAY`**, **`EXTRAS`**, **`CITY HUB`**, **`SETTINGS`**), a tabbed **`EXTRAS HUB`**, and a full **6×3 Numbered 17-Stage Select Preview Grid** (biome header swatch, boss badge, best grade, best time, `R-O-O-K` letters, secret star).
 - **Major Code & Asset Cleanup (`#18`, `#19`, `#20`, `#21`):** Removed the unused Jukebox screen, deleted **~1,100 lines of unreachable legacy blocky draw code** in `js/sprites.js`, removed duplicate `SAVE SLOTS` & `CONTROLS` tabs from City Hub (leaving 5 focused tabs + unified Settings/Save Code quick-links), and purged stale pre-v14 SVG mockups & old `v14-qa`/`v15-qa` archive bloat.
 
-### Graphics Gate — Before (`v16.0.0`) vs After (`v17.0.0`) Close-Up & Viewports
-
-![Anatomy Close-Up Before vs After v17.0.0](assets/v17-qa/before-after-anatomy-closeup.png)
-
 ![All 5 Heroes Sculpted Portraits & All 17 Stage Preview Cards](assets/v17-qa/heroes-and-stage-select.png)
 
 ![New Stages 7, 8, 9 Showcase](assets/v17-qa/new-stages-7-8-9.png)
 
 ![Title Screen 4-Hub Declutter Before vs After v17.0.0](assets/v17-qa/before-after-title.png)
-
-![Desktop 1280x720 Before vs After v17.0.0](assets/v17-qa/before-after-desktop.png)
-
-![Mobile Portrait 390x844 Before vs After v17.0.0](assets/v17-qa/before-after-mobile-portrait.png)
-
-![Mobile Landscape 844x390 Before vs After v17.0.0](assets/v17-qa/before-after-mobile-landscape.png)
 
 ---
 
@@ -122,7 +134,7 @@ npm install --no-save puppeteer-core
 node tools/v13-browser-test.mjs
 ```
 
-It verifies the served page identity (`v17.0.0`), 12 modes, 31 story nodes, all **17 stages**, mobile portrait/landscape layouts, touch input wiring, schema-10 compatibility, zero external requests, and zero console errors.
+It verifies the served page identity (`v17.1.0`), 12 modes, 31 story nodes, all **17 stages**, mobile portrait/landscape layouts, touch input wiring, schema-10 compatibility, zero external requests, and zero console errors.
 
 ---
 

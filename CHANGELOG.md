@@ -1,3 +1,15 @@
+## v17.1.0 — 2026-12-31 (Limb Anatomy & Stance Overhaul)
+
+### Legs, Feet, Arms, Poses & Dino Limbs (`js/v14/sprites-fighters.js`, `js/v14/sprites-dinos.js`)
+- **2-Bone IK Anatomical Legs (`solveTwoBoneIK`, `drawAnatomicalLeg`):** Calibrated hip-to-ankle bone lengths across all 5 heroes (`ROOK`, `JACK`, `HANNA`, `CYBER-ROOK`, `KAI`), every enemy archetype, and every boss (including **Dr. Fessenden**), replacing straight knee-less columns with curved quadriceps/hamstring thighs, sculpted patella kneecaps, popliteal knee creases, gastrocnemius calves, and slim tapered ankles.
+- **Curved Multi-Part Sneakers & Boots (`drawArcadeBoot`):** Removed flat boxy shoe wedges and `fillRect` sole bars; added rounded Achilles heel counters, sloped laced insteps, recessed midfoot arches, upturned athletic toe boxes, per-foot ground contact shadows, and dynamic foot pitch / rear heel lift on stance, walk, run, and attack lunges.
+- **2-Bone IK Sculpted Arms (`drawAnatomicalArm`):** Added deltoid shoulder caps, bicep/tricep upper arms, rolled sleeve cuffs (and armored elbow caps on armored archetypes), pointed olecranon elbow joints + inner cubital creases, brachioradialis forearms tapering cleanly into slim wrists, and distinct 5-finger gloved fists.
+- **Athletic Stances, Gait & Weight Shift:** Replaced mannequin A-frame poses with front-weighted coiled combat guards, 8-frame walk/run leg cycles with swing-phase ground lift and heel-to-toe roll, forward-lunging punches with counter-rotated guard arms, and snapping high kicks with shin-aligned boot pitch.
+- **Dino, Mount & Rider Limbs (`js/v14/sprites-dinos.js`):** Rebuilt quadrupedal Stegosaurus, Ankylosaurus, and Mecha-Triceratops legs into articulated 2-segment upper/lower limbs (hind knees forward, front elbows back) with joint fold creases and broad padded elephantine feet; added swing-phase foot lift and curled talons to theropods; upgraded Dr. Fessenden's legs/boots/mutated claw arm and mounted rider's bent saddle leg.
+- **Graphics Gate & 60 FPS QA:** Committed `assets/v17.1-qa/` before/after comparison boards (heroes/poses, enemies/bosses/dinos, desktop `1280×720`, mobile portrait `390×844`, mobile landscape `844×390`); verified **60.0 FPS** desktop, **60.0 FPS** portrait, **58.8–60.0 FPS** landscape, `0` console errors, `0` external requests, and schema-10 compatibility.
+
+---
+
 ## v17.0.0 — 2026-12-29 (Heroic Anatomy & New Frontiers Edition)
 
 ### Graphics, Anatomy & Caching (`#1`, `#2`, `#3`, `#4`, `#16`)
