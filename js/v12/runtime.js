@@ -6,7 +6,7 @@
   const safeRead=(key,fallback)=>{try{const raw=R.store?R.store.get(key,null):localStorage.getItem(key);return raw==null?fallback:JSON.parse(raw);}catch(_){return fallback;}};
   const safeWrite=(key,value)=>{try{const raw=JSON.stringify(value);if(R.store)R.store.set(key,raw);else localStorage.setItem(key,raw);return true;}catch(_){return false;}};
   R.V12={
-    version:'16.0.0',time:0,frame:0,fps:60,quality:'high',qualityLock:'auto',
+    version:'17.0.0',time:0,frame:0,fps:60,quality:'high',qualityLock:'auto',
     stats:{updates:0,renders:0,storyPanels:0,cinematics:0},
     clamp,read:safeRead,write:safeWrite,
     qualityForViewport(){

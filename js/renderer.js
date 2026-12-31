@@ -86,6 +86,35 @@ window.ROOK = window.ROOK || {};
     return g;
   }
 
+  // v17.0.0 #17 Lazy-build stage parallax cache: bake current stage static layers on demand,
+  // free previous stage canvases immediately on stage transition!
+  const lazyParallax = { activeStageKey: null, layers: Object.create(null), builds: 0, clears: 0 };
+  function syncLazyParallaxStage(stageKey) {
+    if (lazyParallax.activeStageKey !== stageKey) {
+      for (const k in lazyParallax.layers) {
+        const c = lazyParallax.layers[k];
+        if (c) { c.width = 0; c.height = 0; }
+      }
+      lazyParallax.layers = Object.create(null);
+      if (lazyParallax.activeStageKey !== null) lazyParallax.clears++;
+      lazyParallax.activeStageKey = stageKey;
+    }
+  }
+  function getLazyParallaxLayer(stageKey, layerId, w, h, buildFn) {
+    syncLazyParallaxStage(stageKey);
+    let c = lazyParallax.layers[layerId];
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const g = c.getContext('2d');
+      buildFn(g, w, h);
+      lazyParallax.layers[layerId] = c;
+      lazyParallax.builds++;
+    }
+    return c;
+  }
+
   // Pre-rendered dual-ellipse contact shadow sprite (zero per-entity path/ellipse overhead!)
   let shadowStamp = null;
   function getShadowStamp() {
@@ -897,6 +926,402 @@ window.ROOK = window.ROOK || {};
       ctx.moveTo(x, Z_MIN + 8);
       ctx.lineTo(x - 36, H);
       ctx.stroke();
+    }
+  }
+
+  // v17.0.0 #5 Stage 7: Rust Dockyards — Harbor Sky, Gantry Cranes, Smuggler Barge, Timber/Concrete Pier!
+  function drawDockyardsBG(camX, t) {
+    const Wd = R.World;
+    const sway = (Wd && Wd.bargeSway) || 0;
+    const stageKey = 'dockyards_' + (Wd ? Wd.stageIdx : 9);
+    // 1. Lazy-baked far harbor sky + distant port silhouette + cranes
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#0b192c');
+      sky.addColorStop(0.5, '#1e3a5f');
+      sky.addColorStop(0.84, '#334155');
+      sky.addColorStop(1, '#0f2942');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Distant industrial skyline & shipping gantry cranes
+      g.fillStyle = '#0f172a';
+      for (let x = 0; x < lw; x += 160) {
+        g.fillRect(x + 14, lh - 122, 46, 62);
+        g.fillRect(x + 76, lh - 96, 62, 36);
+        // Gantry crane silhouette
+        g.fillStyle = '#1e293b';
+        g.fillRect(x + 102, lh - 188, 10, 128);
+        g.fillRect(x + 62, lh - 186, 94, 8);
+        g.fillStyle = '#7c2d12';
+        g.fillRect(x + 104, lh - 182, 6, 120);
+        g.fillStyle = '#0f172a';
+      }
+      // Harbor water horizon band
+      const water = g.createLinearGradient(0, lh - 64, 0, lh);
+      water.addColorStop(0, '#0c4a6e');
+      water.addColorStop(1, '#082f49');
+      g.fillStyle = water;
+      g.fillRect(0, lh - 64, lw, 64);
+    });
+    const farOff = Math.floor((camX * 0.22) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // Animated harbor lighthouse beam + moonlight water shimmer
+    ctx.save();
+    const beamAngle = Math.sin(t * 0.85) * 0.42;
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(140, 88);
+    ctx.lineTo(140 + Math.cos(beamAngle) * 520, 88 + Math.sin(beamAngle) * 260);
+    ctx.lineTo(140 + Math.cos(beamAngle + 0.18) * 520, 88 + Math.sin(beamAngle + 0.18) * 260);
+    ctx.closePath();
+    ctx.fill();
+    // Water wave glints
+    ctx.globalAlpha = 0.34;
+    for (let i = 0; i < 16; i++) {
+      const wx = ((i * 74 - camX * 0.35 + Math.sin(t * 1.8 + i) * 14) % W + W) % W;
+      const wy = Z_MIN - 52 + (i % 4) * 12;
+      rect(wx, wy, 28 + (i % 3) * 10, 2, '#7dd3fc');
+    }
+    ctx.restore();
+
+    // 2. Lazy-baked mid-ground rusted shipping containers & smuggler barge hull
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      const colors = [['#9a3412', '#c2410c', '#7c2d12'], ['#1e3a8a', '#2563eb', '#172554'], ['#14532d', '#15803d', '#052e16'], ['#7f1d1d', '#b91c1c', '#450a0a']];
+      for (let i = 0; i < 5; i++) {
+        const cx = i * 195 + 16;
+        const pal = colors[i % colors.length];
+        // Stacked shipping containers
+        g.fillStyle = '#090d16';
+        g.fillRect(cx - 2, lh - 118, 152, 86);
+        g.fillStyle = pal[0];
+        g.fillRect(cx, lh - 116, 148, 82);
+        g.fillStyle = pal[1];
+        g.fillRect(cx + 2, lh - 114, 144, 14);
+        // Corrugated ribs
+        g.fillStyle = pal[2];
+        for (let r = 8; r < 142; r += 12) g.fillRect(cx + r, lh - 98, 4, 62);
+        // Rust stains & stencil
+        g.fillStyle = 'rgba(180,83,9,0.55)';
+        g.fillRect(cx + 12, lh - 46, 38, 10);
+        g.fillStyle = '#e2e8f0';
+        g.fillRect(cx + 104, lh - 108, 30, 6);
+        // Top second-tier container on alternate stacks
+        if (i % 2 === 0) {
+          const p2 = colors[(i + 2) % colors.length];
+          g.fillStyle = '#090d16';
+          g.fillRect(cx + 12, lh - 178, 128, 62);
+          g.fillStyle = p2[0];
+          g.fillRect(cx + 14, lh - 176, 124, 58);
+          g.fillStyle = p2[2];
+          for (let r = 8; r < 118; r += 12) g.fillRect(cx + 14 + r, lh - 168, 4, 46);
+        }
+      }
+      // Dockside steel bollard & safety curb
+      g.fillStyle = '#1e293b';
+      g.fillRect(0, lh - 32, lw, 32);
+      g.fillStyle = '#f59e0b';
+      for (let x = 0; x < lw; x += 44) g.fillRect(x, lh - 32, 22, 6);
+      g.fillStyle = '#0f172a';
+      for (let x = 22; x < lw; x += 44) g.fillRect(x, lh - 32, 22, 6);
+    });
+    const midOff = Math.floor((camX * 0.58) % 960);
+    ctx.drawImage(midLayer, -midOff, Math.round(sway * 0.5));
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, Math.round(sway * 0.5));
+
+    // 3. Walkable weathered concrete & steel dock pier deck
+    rect(0, Z_MIN, W, H - Z_MIN, '#293240');
+    rect(0, Z_MIN, W, 6, '#64748b');
+    const deckOff = camX % 110;
+    ctx.fillStyle = '#1e293b';
+    for (let x = -deckOff; x < W + 110; x += 110) {
+      ctx.fillRect(x, Z_MIN + 6, 4, H - Z_MIN);
+      // Rusted tie-down rings on pier
+      rect(x + 48, Z_MIN + 26, 16, 6, '#475569');
+      rect(x + 52, Z_MIN + 28, 8, 3, '#9a3412');
+    }
+    // Wet pier puddles reflecting harbor lamps
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    for (let x = -((camX * 1.0) % 280); x < W + 280; x += 280) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(x + 120, Z_MIN + 78, 56, 12, 0, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // v17.0.0 #6 Stage 8: Amber Quarry — Daylight Fossil Canyon, Mesa Cliffs, Excavation Cranes & Amber Pools!
+  function drawQuarryBG(camX, t) {
+    const Wd = R.World;
+    const stageKey = 'quarry_' + (Wd ? Wd.stageIdx : 10);
+    // 1. Lazy-baked daylight desert sky + tiered red-ochre canyon mesas
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#0284c7');
+      sky.addColorStop(0.42, '#38bdf8');
+      sky.addColorStop(0.76, '#fcd34d');
+      sky.addColorStop(1, '#f59e0b');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Blazing desert sun
+      g.fillStyle = '#fef9c3';
+      g.beginPath();
+      g.arc(760, 74, 34, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(254,240,138,0.28)';
+      g.beginPath();
+      g.arc(760, 74, 58, 0, TAU);
+      g.fill();
+      // Far stepped canyon mesas
+      g.fillStyle = '#b45309';
+      g.beginPath();
+      g.moveTo(0, lh);
+      g.lineTo(0, 148);
+      g.lineTo(130, 148);
+      g.lineTo(175, 118);
+      g.lineTo(360, 118);
+      g.lineTo(420, 162);
+      g.lineTo(540, 162);
+      g.lineTo(590, 112);
+      g.lineTo(790, 112);
+      g.lineTo(845, 152);
+      g.lineTo(lw, 152);
+      g.lineTo(lw, lh);
+      g.closePath();
+      g.fill();
+      // Sedimentary rock strata bands
+      g.fillStyle = '#92400e';
+      g.fillRect(0, 180, lw, 16);
+      g.fillStyle = '#d97706';
+      g.fillRect(0, 210, lw, 12);
+    });
+    const farOff = Math.floor((camX * 0.2) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // 2. Lazy-baked mid-ground fossil excavation cliff wall + embedded T-Rex ribcage + timber scaffolding
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      // Mid canyon wall
+      g.fillStyle = '#78350f';
+      g.fillRect(0, lh - 134, lw, 134);
+      g.fillStyle = '#92400e';
+      g.fillRect(0, lh - 134, lw, 18);
+      g.fillStyle = '#451a03';
+      for (let x = 0; x < lw; x += 120) g.fillRect(x, lh - 116, 4, 116);
+      // Giant embedded prehistoric ribcage & fossil skull carved into quarry rock!
+      for (let f = 0; f < 2; f++) {
+        const fx = f * 480 + 130;
+        g.strokeStyle = '#fef3c7';
+        g.lineWidth = 7;
+        for (let r = 0; r < 6; r++) {
+          g.beginPath();
+          g.arc(fx + r * 22, lh - 72, 26, Math.PI * 1.1, Math.PI * 1.88);
+          g.stroke();
+        }
+        // Embedded amber crystal vein
+        g.fillStyle = '#f59e0b';
+        g.beginPath();
+        g.moveTo(fx + 190, lh - 112);
+        g.lineTo(fx + 224, lh - 90);
+        g.lineTo(fx + 206, lh - 46);
+        g.lineTo(fx + 178, lh - 68);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#fde68a';
+        g.fillRect(fx + 192, lh - 98, 10, 26);
+      }
+      // Wooden quarry scaffolding & minecart rail
+      g.fillStyle = '#451a03';
+      for (let x = 40; x < lw; x += 192) {
+        g.fillRect(x, lh - 148, 8, 148);
+        g.fillRect(x + 68, lh - 148, 8, 148);
+        g.fillRect(x - 6, lh - 102, 88, 7);
+      }
+      // Cliff lip
+      g.fillStyle = '#b45309';
+      g.fillRect(0, lh - 14, lw, 14);
+    });
+    const midOff = Math.floor((camX * 0.56) % 960);
+    ctx.drawImage(midLayer, -midOff, 0);
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, 0);
+
+    // 3. Walkable sunlit sandstone quarry floor
+    ctx.fillStyle = cachedGrad('quarry_floor', 0, Z_MIN, 0, H, [0, '#c27834', 0.55, '#a16228', 1, '#7c471b']);
+    ctx.fillRect(0, Z_MIN, W, H - Z_MIN);
+    rect(0, Z_MIN, W, 5, '#fde68a');
+    // Pebble & excavation track marks
+    const trkOff = camX % 90;
+    ctx.fillStyle = 'rgba(69,26,3,0.28)';
+    for (let x = -trkOff; x < W + 90; x += 90) {
+      ctx.fillRect(x + 12, Z_MIN + 28, 34, 4);
+      ctx.fillRect(x + 48, Z_MIN + 94, 42, 5);
+    }
+
+    // 4. Glowing Sticky Amber Pools (world-space)
+    if (Wd && Wd.amberPools && Wd.amberPools.length) {
+      const pulse = 0.78 + 0.22 * Math.sin(t * 4);
+      for (const ap of Wd.amberPools) {
+        const sx = ap.x - camX;
+        if (sx < -120 || sx > W + 120) continue;
+        ctx.save();
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.ellipse(sx, ap.z, ap.rx + 4, ap.rz + 3, 0, 0, TAU);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.ellipse(sx, ap.z, ap.rx, ap.rz, 0, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.ellipse(sx - ap.rx * 0.22, ap.z - 4, ap.rx * 0.42, ap.rz * 0.42, 0, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // v17.0.0 #7 Stage 9: Blackout Substation — Storm Sky, Transformer Pylons, Steel Grate & Cycling Tesla Floor Grids!
+  function drawSubstationBG(camX, t) {
+    const Wd = R.World;
+    const reducedFlash = R.Settings && R.Settings.data && R.Settings.data.reducedFlash;
+    const stageKey = 'substation_' + (Wd ? Wd.stageIdx : 11);
+    // 1. Lazy-baked stormy night sky + distant cooling towers + high-voltage pylons
+    const farLayer = getLazyParallaxLayer(stageKey, 'far', 960, Z_MIN, (g, lw, lh) => {
+      const sky = g.createLinearGradient(0, 0, 0, lh);
+      sky.addColorStop(0, '#020617');
+      sky.addColorStop(0.55, '#0f172a');
+      sky.addColorStop(1, '#1e293b');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, lw, lh);
+      // Distant power plant towers & lattice transmission pylons
+      g.strokeStyle = '#334155';
+      g.lineWidth = 2;
+      for (let x = 60; x < lw; x += 220) {
+        g.beginPath();
+        g.moveTo(x - 24, lh);
+        g.lineTo(x, lh - 188);
+        g.lineTo(x + 24, lh);
+        g.moveTo(x - 36, lh - 148);
+        g.lineTo(x + 36, lh - 148);
+        g.moveTo(x - 28, lh - 112);
+        g.lineTo(x + 28, lh - 112);
+        g.stroke();
+      }
+      // Sagging overhead power cables
+      g.strokeStyle = '#475569';
+      g.lineWidth = 1.5;
+      for (let x = 60; x < lw; x += 220) {
+        g.beginPath();
+        g.moveTo(x, lh - 148);
+        g.quadraticCurveTo(x + 110, lh - 118, x + 220, lh - 148);
+        g.stroke();
+      }
+    });
+    const farOff = Math.floor((camX * 0.24) % 960);
+    ctx.drawImage(farLayer, -farOff, 0);
+    if (farOff > 0) ctx.drawImage(farLayer, 960 - farOff, 0);
+
+    // 2. Lazy-baked mid-ground transformer banks, ceramic insulators & Tesla coils
+    const midLayer = getLazyParallaxLayer(stageKey, 'mid', 960, Z_MIN, (g, lw, lh) => {
+      g.fillStyle = '#0f172a';
+      g.fillRect(0, lh - 146, lw, 146);
+      for (let x = 24; x < lw; x += 192) {
+        // Heavy transformer housing
+        g.fillStyle = '#1e293b';
+        g.fillRect(x, lh - 134, 118, 122);
+        g.strokeStyle = '#090d16';
+        g.lineWidth = 2;
+        g.strokeRect(x, lh - 134, 118, 122);
+        // Cooling fins
+        g.fillStyle = '#334155';
+        for (let f = 10; f < 108; f += 12) g.fillRect(x + f, lh - 120, 5, 96);
+        // Ceramic Tesla insulator spire
+        g.fillStyle = '#475569';
+        g.fillRect(x + 138, lh - 156, 18, 144);
+        g.fillStyle = '#38bdf8';
+        for (let r = 0; r < 5; r++) g.fillRect(x + 132, lh - 148 + r * 18, 30, 6);
+        // Hazard sign
+        g.fillStyle = '#eab308';
+        g.fillRect(x + 42, lh - 96, 32, 24);
+        g.fillStyle = '#090d16';
+        g.fillRect(x + 54, lh - 91, 8, 14);
+      }
+      g.fillStyle = '#38bdf8';
+      g.fillRect(0, lh - 10, lw, 4);
+      g.fillStyle = '#1e293b';
+      g.fillRect(0, lh - 6, lw, 6);
+    });
+    const midOff = Math.floor((camX * 0.56) % 960);
+    ctx.drawImage(midLayer, -midOff, 0);
+    if (midOff > 0) ctx.drawImage(midLayer, 960 - midOff, 0);
+
+    // Live crackling blue overhead Tesla arc between coils (respects reducedFlash)
+    if (!reducedFlash && Math.sin(t * 9) > 0.35) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.4;
+      const ax = ((170 - (camX * 0.56)) % 192 + 192) % 192;
+      for (let x = ax; x < W; x += 192) {
+        ctx.beginPath();
+        ctx.moveTo(x, Z_MIN - 148);
+        ctx.lineTo(x + 48, Z_MIN - 160 + Math.sin(t * 32 + x) * 10);
+        ctx.lineTo(x + 96, Z_MIN - 142 - Math.cos(t * 28 + x) * 9);
+        ctx.lineTo(x + 192, Z_MIN - 148);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Walkable industrial steel grate substation deck
+    rect(0, Z_MIN, W, H - Z_MIN, '#162032');
+    rect(0, Z_MIN, W, 5, '#38bdf8');
+    const grateOff = camX % 64;
+    ctx.strokeStyle = 'rgba(56,189,248,0.16)';
+    ctx.lineWidth = 1.5;
+    for (let x = -grateOff; x < W + 64; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, Z_MIN + 5);
+      ctx.lineTo(x - 24, H);
+      ctx.stroke();
+    }
+
+    // 4. Cycling Telegraphed Tesla Floor Grids (world-space)
+    if (Wd && Wd.teslaZones && Wd.teslaZones.length) {
+      for (const tz of Wd.teslaZones) {
+        const sx = tz.x - camX;
+        if (sx + tz.w < -40 || sx > W + 40) continue;
+        ctx.save();
+        // Recessed floor copper conductor pad
+        orect(sx, Z_MIN + 14, tz.w, Z_MAX - Z_MIN - 10, '#1e293b', tz.active ? '#38bdf8' : tz.warn ? '#facc15' : '#475569');
+        if (tz.warn) {
+          const wPulse = reducedFlash ? 0.32 : 0.25 + 0.25 * Math.sin(t * 16);
+          ctx.fillStyle = 'rgba(250,204,21,' + wPulse.toFixed(2) + ')';
+          ctx.fillRect(sx + 2, Z_MIN + 16, tz.w - 4, Z_MAX - Z_MIN - 14);
+          ptext('VOLT!', sx + tz.w / 2, Z_MIN + 24, 1.4, '#facc15', 'center');
+        } else if (tz.active) {
+          ctx.fillStyle = reducedFlash ? 'rgba(56,189,248,0.34)' : 'rgba(56,189,248,0.46)';
+          ctx.fillRect(sx + 2, Z_MIN + 16, tz.w - 4, Z_MAX - Z_MIN - 14);
+          ctx.strokeStyle = '#e0f2fe';
+          ctx.lineWidth = 2.5;
+          for (let row = 0; row < 3; row++) {
+            const zy = Z_MIN + 38 + row * 44;
+            ctx.beginPath();
+            ctx.moveTo(sx + 4, zy);
+            ctx.lineTo(sx + tz.w * 0.35, zy + (reducedFlash ? 0 : Math.sin(t * 36 + row) * 8));
+            ctx.lineTo(sx + tz.w * 0.68, zy - (reducedFlash ? 0 : Math.cos(t * 32 + row) * 8));
+            ctx.lineTo(sx + tz.w - 4, zy);
+            ctx.stroke();
+          }
+          ptext('ACTIVE!', sx + tz.w / 2, Z_MIN + 24, 1.4, '#e0f2fe', 'center');
+        }
+        ctx.restore();
+      }
     }
   }
 
@@ -2565,7 +2990,7 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' ARCADE FEEL & BALANCE)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
+    ptextFit('COMBAT MOVE LIST (v' + R.VERSION + ' HEROIC ANATOMY & NEW FRONTIERS)', W / 2, 34, W - 120, 2.55, '#fde047', 'center');
 
     const leftMoves = [
       ['COMMAND NORMALS', 'FWD+U: TACKLE · DN+U: SWEEP · AIR DN+J: DIVEKICK'],
@@ -2609,65 +3034,6 @@ window.ROOK = window.ROOK || {};
     ctx.lineWidth = 2;
     ctx.stroke();
     ptext('BACK', W / 2, 465, 2.0, '#ffffff', 'center', false);
-  }
-
-  // Arcade Jukebox / Sound Test Room (8 Chiptune Tracks!)
-  function drawJukebox() {
-    rect(0, 0, W, H, '#070b16');
-    rr(42, 20, W - 84, H - 40, 16);
-    ctx.fillStyle = 'rgba(15,23,42,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = '#c084fc';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ptext('ARCADE JUKEBOX & SOUND TEST', W / 2, 34, 3.0, '#fde047', 'center');
-    ptext('MUSIC TRACKS (CLICK TO PLAY)', 268, 76, 1.4, '#38bdf8', 'center');
-    ptext('CLASSIC SFX SAMPLES', 690, 76, 1.4, '#f97316', 'center');
-
-    const tracks = R.Audio.TRACK_LIST || [];
-    tracks.forEach((tr, i) => {
-      const y = 96 + i * 28;
-      const active = R.Audio.currentTrack === tr.id;
-      rr(68, y, 400, 26, 8);
-      ctx.fillStyle = active ? 'rgba(88,28,135,0.88)' : 'rgba(30,41,59,0.75)';
-      ctx.fill();
-      ctx.strokeStyle = active ? '#fde047' : '#475569';
-      ctx.lineWidth = active ? 2.5 : 1.5;
-      ctx.stroke();
-      ptextFit((active ? '> ' : '') + (i + 1) + '. ' + tr.title, 84, y + 7, 368, 1.2, active ? '#fde047' : '#e2e8f0');
-    });
-
-    const sfxList = R.Audio.SFX_LIST || [];
-    sfxList.forEach((sx, i) => {
-      const col = i % 2;
-      const row = Math.floor(i / 2);
-      const bx = 492 + col * 204;
-      const by = 98 + row * 52;
-      rr(bx, by, 192, 42, 8);
-      ctx.fillStyle = 'rgba(30,41,59,0.82)';
-      ctx.fill();
-      ctx.strokeStyle = '#f97316';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ptextFit(sx.label, bx + 96, by + 14, 176, 1.35, '#fef08a', 'center');
-    });
-
-    rr(280, 448, 186, 40, 10);
-    ctx.fillStyle = '#dc2626';
-    ctx.fill();
-    ctx.strokeStyle = '#fca5a5';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('STOP MUSIC', 373, 461, 1.65, '#ffffff', 'center', false);
-
-    rr(494, 448, 186, 40, 10);
-    ctx.fillStyle = '#0284c7';
-    ctx.fill();
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ptext('BACK', 587, 461, 1.85, '#ffffff', 'center', false);
   }
 
   // Lifetime Career Stats Screen!
@@ -4073,78 +4439,234 @@ window.ROOK = window.ROOK || {};
       ctx.stroke();
 
       ptextFit('ROOK: DINO STREETS', 0, -54, 770, 5.2, '#fde047', 'center');
-      ptextFit('v' + R.VERSION + ' ARCADE FEEL & BALANCE · 8 CHAPTERS · 28 MISSIONS · 14 STAGES', 0, 2, 780, 1.54, '#38bdf8', 'center');
-      ptextFit('STORY MODE · SANCTUARY & SAFEHOUSE · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.2, '#e2e8f0', 'center');
+      ptextFit('v' + R.VERSION + ' HEROIC ANATOMY & NEW FRONTIERS · 8 CHAPTERS · 31 MISSIONS · 17 STAGES', 0, 2, 780, 1.46, '#38bdf8', 'center');
+      ptextFit('5 HEROES · 17 STAGES · STORY MODE · SANCTUARY · TITAN BOSS · DINO TOWER', 0, 34, 780, 1.18, '#e2e8f0', 'center');
       ctx.restore();
     }
 
-    // #5 Start prompt NEVER fades out; 3-button Primary CTA Row: PLAY STORY MODE | ARCADE START | GARAGE SHOP!
-    const ctaSel = Wd.titleCtaSel != null ? Wd.titleCtaSel : 1;
-    const startAlpha = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
-    const ctas = [
-      { x: 27, w: 306, label: 'PLAY STORY MODE', fill: 'rgba(180,83,9,0.92)', col: '#fde047', border: '#fde047' },
-      { x: 347, w: 306, label: 'PRESS ENTER / ARCADE', fill: 'rgba(15,23,42,0.92)', col: '#38bdf8', border: '#38bdf8' },
-      { x: 667, w: 266, label: 'GARAGE SHOP', fill: 'rgba(20,83,45,0.94)', col: '#86efac', border: '#4ade80' }
+    // v17.0.0 #13 Decluttered Title Screen: 4 clean Arcade Hubs (PLAY | EXTRAS | CITY HUB | SETTINGS)!
+    const hubSel = Wd.titleCtaSel != null ? clamp(Wd.titleCtaSel, 0, 3) : 0;
+    const startAlpha = 0.78 + 0.22 * (0.5 + 0.5 * Math.sin(Wd.time * 4.5));
+    const slotNum = R.store ? R.store.getSlot() : 1;
+    const hubs = [
+      { x: 26, w: 216, label: 'PLAY', sub: 'STORY · ARCADE · 17 STAGES', fill: 'rgba(180,83,9,0.94)', col: '#fde047', border: '#fde047' },
+      { x: 256, w: 216, label: 'EXTRAS', sub: 'MODES · CODEX · SKILLS · SHOP', fill: 'rgba(15,23,42,0.94)', col: '#38bdf8', border: '#38bdf8' },
+      { x: 486, w: 216, label: 'CITY HUB', sub: 'SANCTUARY · SAFEHOUSE', fill: 'rgba(20,83,45,0.94)', col: '#4ade80', border: '#4ade80' },
+      { x: 716, w: 218, label: 'SETTINGS', sub: 'AUDIO · QUALITY · CONTROLS', fill: 'rgba(59,7,100,0.92)', col: '#f472b6', border: '#f472b6' }
     ];
-    ctas.forEach((b, idx) => {
-      const isSel = idx === ctaSel;
+    hubs.forEach((b, idx) => {
+      const isSel = idx === hubSel;
       ctx.save();
-      ctx.globalAlpha = isSel ? startAlpha : 0.94;
-      rr(b.x, 358, b.w, 38, 10);
+      ctx.globalAlpha = isSel ? startAlpha : 0.95;
+      rr(b.x, 376, b.w, 60, 12);
       ctx.fillStyle = b.fill;
       ctx.fill();
       ctx.strokeStyle = isSel ? '#fde047' : b.border;
-      ctx.lineWidth = isSel ? 3.2 : 2.1;
+      ctx.lineWidth = isSel ? 3.4 : 2.2;
       ctx.stroke();
       const txt = isSel ? '> ' + b.label + ' <' : b.label;
-      ptextFit(txt, b.x + b.w / 2, 369, b.w - 18, 1.78, isSel ? '#fde047' : b.col, 'center');
+      ptextFit(txt, b.x + b.w / 2, 388, b.w - 16, 2.05, isSel ? '#fde047' : b.col, 'center');
+      ptextFit(b.sub, b.x + b.w / 2, 416, b.w - 16, 0.88, '#e2e8f0', 'center', false);
       ctx.restore();
     });
 
-    // Two clean rows of 5 Title Utility Buttons (170px wide x 5 + gaps = 906px centered, zero overlap!)
-    const achCount = R.Achievements ? R.Achievements.load().length : 0;
-    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
-    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
-    const slotNum = R.store ? R.store.getSlot() : 1;
-    const row1 = [
-      { x: 27, w: 170, label: 'ALL MODES', col: '#38bdf8' },
-      { x: 211, w: 170, label: 'CHALLENGES', col: '#facc15' },
-      { x: 395, w: 170, label: 'SKILLS ' + sp + 'SP', col: '#4ade80' },
-      { x: 579, w: 170, label: 'PROFILE', col: '#f97316' },
-      { x: 763, w: 170, label: 'CODEX/LORE', col: '#67e8f9' }
+    // Clean secondary quick-bar: Story Quick-Launch + Stage Select (17) + Resume Run (if saved)
+    const hasSuspend = !!(R.SuspendRun && R.SuspendRun.load());
+    const quickBtns = [
+      { x: 26, w: 292, label: 'STORY CAMPAIGN (8 CH · 31 MISSIONS)', col: '#facc15' },
+      { x: 332, w: 294, label: 'STAGE SELECT (ALL 17 STAGES)', col: '#7dd3fc' },
+      { x: 640, w: 294, label: hasSuspend ? 'RESUME SAVED RUN [F]' : 'GARAGE SHOP [W] · SLOT ' + slotNum, col: hasSuspend ? '#4ade80' : '#c084fc' }
     ];
-    const row2 = [
-      { x: 27, w: 170, label: 'RUN HISTORY', col: '#fb923c' },
-      { x: 211, w: 170, label: 'ENDINGS', col: '#e879f9' },
-      { x: 395, w: 170, label: 'ACH ' + achCount + '/' + achTotal, col: '#fde047' },
-      { x: 579, w: 170, label: 'SAVES [S' + slotNum + ']', col: '#c084fc' },
-      { x: 763, w: 170, label: 'SETTINGS', col: '#22d3ee' }
-    ];
-    row1.forEach((b) => {
-      rr(b.x, 408, b.w, 34, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.92)';
+    quickBtns.forEach((qb) => {
+      rr(qb.x, 448, qb.w, 34, 8);
+      ctx.fillStyle = 'rgba(15,23,42,0.9)';
       ctx.fill();
-      ctx.strokeStyle = b.col;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = qb.col;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
-      ptextFit(b.label, b.x + b.w / 2, 419, b.w - 14, 1.22, b.col, 'center');
-    });
-    row2.forEach((b) => {
-      rr(b.x, 450, b.w, 34, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.92)';
-      ctx.fill();
-      ctx.strokeStyle = b.col;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ptextFit(b.label, b.x + b.w / 2, 461, b.w - 14, 1.2, b.col, 'center');
+      ptextFit(qb.label, qb.x + qb.w / 2, 459, qb.w - 16, 1.04, qb.col, 'center', false);
     });
 
     const champ = Wd.leaderboard && Wd.leaderboard[0];
     const foot = champ
-      ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · L/R:CTA · W:SHOP · M:MOVES · P:PALETTE'
-      : ((R.SuspendRun && R.SuspendRun.load()) ? 'CONTINUE RUN [F] · ' : '') + 'W:SHOP · M:MOVES';
-    const footText = foot + ' · CUSTOM RUN [C]';
-    ptextFit(typeof footText === 'string' ? footText : foot + ' · CUSTOM RUN [C]', W / 2, 498, W - 40, 1.15, '#f59e0b', 'center');
+      ? 'CHAMP: ' + champ.name + ' ' + String(champ.score).padStart(7, '0') + ' · SLOT ' + slotNum + ' · L/R HUB · ENTER SELECT · M MOVES'
+      : 'SLOT ' + slotNum + ' · L/R HUB · ENTER SELECT · M MOVES · C CUSTOM RUN';
+    ptextFit(foot, W / 2, 498, W - 40, 1.08, '#f59e0b', 'center');
+  }
+
+  // v17.0.0 #13 Tabbed EXTRAS HUB modal (cleanly organizes all non-core menus off the Title screen!)
+  const EXTRAS_HUB_ITEMS = [
+    { id: 'modeGrid', label: 'ALL MODES', desc: '10 GAME MODES GRID', col: '#38bdf8' },
+    { id: 'stageSelect', label: 'STAGE SELECT', desc: 'ALL 17 STAGES CARDS', col: '#fde047' },
+    { id: 'challenges', label: 'CHALLENGES', desc: 'DAILY / WEEKLY / FRIEND', col: '#facc15' },
+    { id: 'skills', label: 'SKILL TREE', desc: 'PERMANENT HERO SP', col: '#4ade80' },
+    { id: 'codex', label: 'CODEX & LORE', desc: 'DINOS · BOSSES · CARDS', col: '#67e8f9' },
+    { id: 'profile', label: 'PROFILE CARD', desc: 'TITLES · BADGES · PNG', col: '#f97316' },
+    { id: 'runHistory', label: 'RUN HISTORY', desc: 'LAST 10 RUNS LOG', col: '#fb923c' },
+    { id: 'endings', label: 'ENDINGS GALLERY', desc: 'REPLAY 5 HERO EPILOGUES', col: '#e879f9' },
+    { id: 'medals', label: 'ACHIEVEMENTS', desc: 'MEDALS & MILESTONES', col: '#facc15' },
+    { id: 'saveSlots', label: 'SAVE SLOTS', desc: '3 SLOTS + EXPORT CODE', col: '#c084fc' },
+    { id: 'shop', label: 'GARAGE SHOP', desc: 'GEAR & ELEMENT CORES', col: '#86efac' },
+    { id: 'customRun', label: 'CUSTOM RUN', desc: 'PICK STAGES & MUTATORS', col: '#f472b6' }
+  ];
+
+  function drawExtrasHub() {
+    const Wd = R.World;
+    rect(0, 0, W, H, '#070b18');
+    rr(24, 16, W - 48, 52, 12);
+    ctx.fillStyle = 'rgba(15,23,42,0.95)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ptextFit('EXTRAS HUB · MODES, PROGRESSION & ARCHIVES', W / 2, 26, W - 96, 1.85, '#fde047', 'center');
+    ptextFit('CLICK ANY CARD OR USE ARROWS + ENTER · ESC TO RETURN', W / 2, 50, W - 96, 0.96, '#94a3b8', 'center');
+
+    const sel = clamp(Wd.extrasSel || 0, 0, EXTRAS_HUB_ITEMS.length - 1);
+    const achCount = R.Achievements ? R.Achievements.load().length : 0;
+    const achTotal = R.ACHIEVEMENT_LIST ? R.ACHIEVEMENT_LIST.length : 48;
+    const sp = R.SkillTree ? R.SkillTree.load().sp : 0;
+    const slotNum = R.store ? R.store.getSlot() : 1;
+
+    EXTRAS_HUB_ITEMS.forEach((it, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const x = 28 + col * 230;
+      const y = 84 + row * 128;
+      const isSel = i === sel;
+      rr(x, y, 218, 114, 12);
+      ctx.fillStyle = isSel ? 'rgba(30,58,138,0.95)' : 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#fde047' : it.col;
+      ctx.lineWidth = isSel ? 3.2 : 2;
+      ctx.stroke();
+
+      let badge = '';
+      if (it.id === 'skills') badge = sp + ' SP READY';
+      else if (it.id === 'medals') badge = achCount + '/' + achTotal + ' UNLOCKED';
+      else if (it.id === 'saveSlots') badge = 'ACTIVE: SLOT ' + slotNum;
+      else if (it.id === 'stageSelect') badge = R.STAGES.length + ' STAGES';
+
+      ptextFit(it.label, x + 109, y + 24, 198, 1.55, isSel ? '#fde047' : it.col, 'center');
+      ptextFit(it.desc, x + 109, y + 58, 198, 0.96, '#e2e8f0', 'center', false);
+      if (badge) {
+        rr(x + 28, y + 82, 162, 22, 6);
+        ctx.fillStyle = 'rgba(2,6,23,0.85)';
+        ctx.fill();
+        ptextFit(badge, x + 109, y + 88, 152, 0.9, '#fde047', 'center', false);
+      }
+    });
+
+    rr(W / 2 - 140, 484, 280, 38, 10);
+    ctx.fillStyle = 'rgba(153,27,27,0.92)';
+    ctx.fill();
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('BACK TO TITLE [ESC]', W / 2, 496, 260, 1.32, '#ffffff', 'center', false);
+  }
+
+  // v17.0.0 #15 Numbered 17-Stage Select Preview Cards (biome swatch, boss badge, grade, time, R-O-O-K, secret!)
+  const BIOME_SWATCH = {
+    downtown: '#3b82f6',
+    highway: '#f97316',
+    train: '#64748b',
+    jungle: '#22c55e',
+    volcano: '#ef4444',
+    zoo: '#a855f7',
+    dockyards: '#0284c7',
+    quarry: '#d97706',
+    substation: '#06b6d4',
+    museum: '#eab308',
+    sewer: '#16a34a',
+    sky: '#38bdf8',
+    orbital: '#6366f1'
+  };
+
+  function getStageBossBadge(st) {
+    if (!st) return 'STAGE';
+    if (st.mode === 'bonusCar') return 'BONUS: CAR SMASH';
+    if (st.mode === 'bonusTarget') return 'BONUS: DRONES';
+    if (st.mode === 'bonusRescue') return 'BONUS: RESCUE';
+    if (st.mode === 'cadillac') return 'CADILLAC RUN';
+    if (st.mode === 'raptorChase') return 'RAPTOR CHASE';
+    const zones = st.zones || [];
+    for (let i = zones.length - 1; i >= 0; i--) {
+      if (zones[i].boss && zones[i].spawns && zones[i].spawns[0]) {
+        const bt = zones[i].spawns[0].type;
+        const def = R.ENEMY_TYPES && R.ENEMY_TYPES[bt];
+        return 'BOSS: ' + (def ? def.name : bt.replace('boss_', '').toUpperCase());
+      }
+    }
+    return 'ARCADE STAGE';
+  }
+
+  function drawStageSelect() {
+    const Wd = R.World;
+    rect(0, 0, W, H, '#060c1a');
+    rr(20, 10, W - 40, 48, 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.95)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ptextFit('STAGE SELECT · ALL ' + R.STAGES.length + ' STAGES', W / 2, 18, W - 100, 1.85, '#fde047', 'center');
+    ptextFit('CLICK ANY STAGE CARD OR USE ARROWS + ENTER TO LAUNCH · ESC BACK', W / 2, 41, W - 100, 0.94, '#94a3b8', 'center');
+
+    const sel = clamp(Wd.stageIdx || 0, 0, R.STAGES.length - 1);
+    const cols = 6;
+    const cw = 148;
+    const ch = 128;
+    const gapX = 8;
+    const gapY = 8;
+    const startX = 16;
+    const startY = 66;
+    const s6Unlocked = R.Progress ? R.Progress.isStage6Unlocked() : true;
+
+    R.STAGES.forEach((st, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const x = startX + col * (cw + gapX);
+      const y = startY + row * (ch + gapY);
+      const isSel = i === sel;
+      const locked = !!(st.postgame && !s6Unlocked);
+      const swatch = BIOME_SWATCH[st.theme] || '#38bdf8';
+      const rec = R.StageRecords ? R.StageRecords.get(i) : { bestGrade: '-', bestTime: null, rookFound: 0, secretFound: false };
+
+      rr(x, y, cw, ch, 10);
+      ctx.fillStyle = locked ? 'rgba(15,23,42,0.68)' : isSel ? 'rgba(30,58,138,0.96)' : 'rgba(15,23,42,0.92)';
+      ctx.fill();
+      ctx.strokeStyle = isSel ? '#fde047' : locked ? '#475569' : swatch;
+      ctx.lineWidth = isSel ? 3 : 1.8;
+      ctx.stroke();
+
+      // Top biome header band
+      rr(x + 4, y + 4, cw - 8, 22, 6);
+      ctx.fillStyle = locked ? '#334155' : swatch;
+      ctx.fill();
+      ptextFit(st.code, x + cw / 2, y + 10, cw - 14, 1.0, '#090d16', 'center', false);
+
+      // Stage title + Boss badge
+      ptextFit(st.title, x + cw / 2, y + 34, cw - 12, 1.02, locked ? '#64748b' : '#ffffff', 'center');
+      ptextFit(locked ? 'CLEAR GAME TO UNLOCK' : getStageBossBadge(st), x + cw / 2, y + 56, cw - 12, 0.82, locked ? '#f87171' : '#7dd3fc', 'center', false);
+
+      // Records row: Grade, Best Time, R-O-O-K, Secret
+      const tStr = rec.bestTime ? rec.bestTime.toFixed(0) + 'S' : '--';
+      ptextFit('GRD ' + (rec.bestGrade || '-') + ' · ' + tStr, x + cw / 2, y + 80, cw - 12, 0.88, '#fde047', 'center', false);
+      ptextFit('ROOK ' + (rec.rookFound || 0) + '/4' + (rec.secretFound ? ' · ★' : ''), x + cw / 2, y + 102, cw - 12, 0.84, rec.secretFound ? '#4ade80' : '#94a3b8', 'center', false);
+    });
+
+    // Bottom slot #18 in 6x3 grid = BACK button!
+    const bx = startX + 5 * (cw + gapX);
+    const by = startY + 2 * (ch + gapY);
+    rr(bx, by, cw, ch, 10);
+    ctx.fillStyle = 'rgba(153,27,27,0.9)';
+    ctx.fill();
+    ctx.strokeStyle = '#fca5a5';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ptextFit('BACK', bx + cw / 2, by + 44, cw - 16, 1.65, '#ffffff', 'center');
+    ptextFit('[ESC]', bx + cw / 2, by + 74, cw - 16, 1.1, '#fca5a5', 'center', false);
   }
 
   // 5-Hero Character Select + #8 AI Striker + #21 Hyper Turbo 1.5x + #2 Zero-Truncation Labels!
@@ -4293,7 +4815,7 @@ window.ROOK = window.ROOK || {};
     let stageTxt = mode.desc;
     if (mode.id === 'story') {
       const spg = R.StoryProgress ? R.StoryProgress.load() : { unlockedNode: 0, clearedNodes: [] };
-      stageTxt = (R.STORY_CHAPTERS ? R.STORY_CHAPTERS.length : 8) + '-CHAPTER CAMPAIGN · ' + (spg.clearedIds ? spg.clearedIds.length : spg.clearedNodes.length) + '/' + (R.STORY_NODES ? R.STORY_NODES.length : 28) + ' CLEARED · ENTER FOR WORLD MAP';
+      stageTxt = (R.STORY_CHAPTERS ? R.STORY_CHAPTERS.length : 8) + '-CHAPTER CAMPAIGN · ' + (spg.clearedIds ? spg.clearedIds.length : spg.clearedNodes.length) + '/' + (R.STORY_NODES ? R.STORY_NODES.length : 31) + ' CLEARED · ENTER FOR WORLD MAP';
     } else if (mode.id === 'tower') {
       stageTxt = '10-FLOOR ROGUELIKE TOWER · PICK BRANCHING ROOMS EACH FLOOR';
     } else if (mode.id === 'arcade' || mode.id === 'timeattack') {
@@ -4329,19 +4851,23 @@ window.ROOK = window.ROOK || {};
       });
     } else {
       const rec = R.StageRecords ? R.StageRecords.get(Wd.stageIdx) : { bestGrade: '-', bestTime: null, rookFound: 0, secretFound: false };
+      const swatch = BIOME_SWATCH[st.theme] || '#38bdf8';
       rr(28, 434, 904, 42, 8);
-      ctx.fillStyle = 'rgba(15,23,42,0.9)';
+      ctx.fillStyle = 'rgba(15,23,42,0.92)';
       ctx.fill();
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = swatch;
+      ctx.lineWidth = 2;
       ctx.stroke();
+      rr(36, 442, 16, 26, 4);
+      ctx.fillStyle = swatch;
+      ctx.fill();
       const tStr = rec.bestTime ? rec.bestTime.toFixed(1) + 'S' : '--';
       ptextFit(
-        'STAGE RECORD [' + st.code + ']: GRADE ' + (rec.bestGrade || '-') + '  ·  BEST TIME ' + tStr + '  ·  R-O-O-K ' + (rec.rookFound || 0) + '/4  ·  SECRET ' + (rec.secretFound ? 'FOUND' : '---'),
-        W / 2,
+        st.code + ' · ' + getStageBossBadge(st) + '  |  GRD ' + (rec.bestGrade || '-') + '  ·  BEST ' + tStr + '  ·  ROOK ' + (rec.rookFound || 0) + '/4  ·  ' + (rec.secretFound ? 'SECRET ★' : 'SECRET ---') + '  [CLICK: ALL ' + R.STAGES.length + ' STAGES]',
+        494,
         449,
-        876,
-        1.12,
+        844,
+        1.08,
         '#7dd3fc',
         'center'
       );
@@ -5109,6 +5635,10 @@ window.ROOK = window.ROOK || {};
 
     if (Wd.state === 'title') {
       drawTitle();
+    } else if (Wd.state === 'extrasHub') {
+      drawExtrasHub();
+    } else if (Wd.state === 'stageSelect') {
+      drawStageSelect();
     } else if (Wd.state === 'select') {
       drawCharSelect();
     } else if (Wd.state === 'modeGrid') {
@@ -5155,8 +5685,6 @@ window.ROOK = window.ROOK || {};
       drawPaletteEditor();
     } else if (Wd.state === 'codex') {
       drawCodex();
-    } else if (Wd.state === 'jukebox') {
-      drawJukebox();
     } else if (Wd.state === 'stats') {
       drawStats();
     } else if (Wd.state === 'settings') {
@@ -5191,11 +5719,15 @@ window.ROOK = window.ROOK || {};
         ctx.scale(-1, 1);
       }
 
+      syncLazyParallaxStage(st.theme + '_' + Wd.stageIdx);
       if (st.theme === 'downtown') drawDowntownBG(camX, Wd.time, Wd.dayProgress);
       else if (st.theme === 'highway') drawHighwayBG(Wd.roadDist, Wd.time);
       else if (st.theme === 'train') drawTrainBG(camX, Wd.trainScroll, Wd.time);
       else if (st.theme === 'volcano') drawVolcanoBG(camX, Wd.time);
       else if (st.theme === 'zoo') drawZooBG(camX, Wd.time);
+      else if (st.theme === 'dockyards') drawDockyardsBG(camX, Wd.time);
+      else if (st.theme === 'quarry') drawQuarryBG(camX, Wd.time);
+      else if (st.theme === 'substation') drawSubstationBG(camX, Wd.time);
       else if (st.theme === 'museum') drawMuseumBG(camX, Wd.time, Wd.alarmActive);
       else if (st.theme === 'sewer') drawSewerBG(camX, Wd.time, Wd.floodLevel);
       else if (st.theme === 'sky') drawSkyBG(camX, Wd.time, Wd.windForce);
@@ -6171,6 +6703,12 @@ window.ROOK = window.ROOK || {};
   R.Renderer = {
     init,
     render: () => render(false),
-    renderPhotoClean: () => render(true)
+    renderPhotoClean: () => render(true),
+    getParallaxStats: () => ({
+      activeStageKey: lazyParallax.activeStageKey,
+      layerCount: Object.keys(lazyParallax.layers).length,
+      builds: lazyParallax.builds,
+      clears: lazyParallax.clears
+    })
   };
 })(window.ROOK);

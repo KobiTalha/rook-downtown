@@ -65,7 +65,7 @@
   hud.innerHTML = '<span id="v13-hud-text">CITY HUB · F6</span>';
   document.body.appendChild(hud);
 
-  const tabs = ['SANCTUARY', 'SAFEHOUSE', 'MISSIONS', 'BOSSES', 'HERO STATS', 'SAVE SLOTS', 'CONTROLS'];
+  const tabs = ['SANCTUARY', 'SAFEHOUSE', 'MISSIONS', 'BOSSES', 'HERO STATS'];
   let current = 'SANCTUARY';
   let activeDialog = null;
   let toastTimer = 0;
@@ -325,91 +325,28 @@
         x.fillText(d.hero, 24 + i * 120, 154);
       });
       c.appendChild(canvas);
-    } else if (current === 'SAVE SLOTS') {
-      V.saveSlots.compare().forEach((d) => c.appendChild(row('SLOT ' + d.slot + (d.active ? ' · ACTIVE' : ''), 'HI ' + d.score + ' · ACH ' + d.achievements + ' · SP ' + d.skillPoints)));
-      c.appendChild(
-        row('Export local save code (copyable, offline)', 'EXPORT CODE', () => {
-          if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
-            R.V15.saveSafety.openCodeModal('export');
-          }
-        })
-      );
-      c.appendChild(
-        row('Import save code with preview (ROOK10/9/8)', 'IMPORT CODE', () => {
-          if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) {
-            R.V15.saveSafety.openCodeModal('import');
-          }
-        })
-      );
-      c.appendChild(
-        row('Create rolling snapshot', 'SAVE NOW', () => {
-          const snap = V.saveSlots.saveNow('manual');
-          showToast(snap ? 'Snapshot saved to local slot ' + snap.slot + '.' : 'Snapshot capture failed.', !snap);
-          render();
-        })
-      );
-      V.saveSlots.snapshots().forEach((d) =>
-        c.appendChild(
-          row('Snapshot ' + (d.index + 1) + ' · ' + d.reason + ' · ' + new Date(d.at).toLocaleString(), 'RESTORE', () => {
-            const result = V.saveSlots.restore(d.index);
-            if (result && result.ok) {
-              showToast('Snapshot #' + (d.index + 1) + ' restored cleanly!');
-            } else {
-              showToast((result && result.err) || 'Restore failed.', true);
-            }
-            render();
-          })
-        )
-      );
-    } else {
-      [
-        ['Deadzone', 0.05, 0.45, 0.01, 'deadzone'],
-        ['Sensitivity', 0.65, 1.65, 0.05, 'sensitivity'],
-        ['Dialogue speed', 0.65, 1.8, 0.05, 'dialogueSpeed']
-      ].forEach(([name, min, max, step, key]) => {
-        const d = document.createElement('label');
-        d.className = 'row';
-        d.textContent = name + ' ';
-        const i = document.createElement('input');
-        i.type = 'range';
-        i.min = min;
-        i.max = max;
-        i.step = step;
-        i.value = V.controls.data[key];
-        i.oninput = () => {
-          if (key === 'deadzone') V.controls.setDeadzone(i.value);
-          else if (key === 'sensitivity') V.controls.setSensitivity(i.value);
-          else V.controls.setDialogueSpeed(i.value);
-        };
-        d.appendChild(i);
-        c.appendChild(d);
-      });
-      c.appendChild(
-        row('Supplemental City HUD badge', V.controls.data.showHud ? 'VISIBLE' : 'HIDDEN', () => {
-          V.controls.data.showHud = !V.controls.data.showHud;
-          V.controls.save();
-          if (V.hud && V.hud.sync) V.hud.sync();
-          showToast('City HUD badge ' + (V.controls.data.showHud ? 'shown.' : 'hidden.'));
-          render();
-        })
-      );
-      c.appendChild(
-        row('HUD badge position', V.hud && V.hud.editing ? 'EDITING (CLICK DONE ON BADGE)' : 'EDIT / DRAG', () => {
-          V.controls.data.showHud = true;
-          V.controls.save();
-          V.hud.edit(true);
-          showToast('Drag the City HUD badge, then click DONE on the badge.');
-          render();
-        })
-      );
-      c.appendChild(
-        row('Dialogue auto-advance', V.controls.data.autoDialogue ? 'ON' : 'OFF', () => {
-          V.controls.data.autoDialogue = !V.controls.data.autoDialogue;
-          V.controls.save();
-          render();
-        })
-      );
     }
+    // v17.0.0 #20 Unified quick-links (no duplicate Save Slots or Controls tabs!)
+    const foot = document.createElement('div');
+    foot.className = 'row';
+    foot.style.marginTop = '10px';
+    foot.style.borderBottom = 'none';
+    foot.appendChild(button('SAVE CODE / SNAPSHOT', () => {
+      if (R.V15 && R.V15.saveSafety && R.V15.saveSafety.openCodeModal) R.V15.saveSafety.openCodeModal('export');
+      else showToast('Save Code ready from Settings or Save Slots.');
+    }));
+    foot.appendChild(button('HUD BADGE: ' + (V.controls.data.showHud ? 'ON' : 'OFF'), () => {
+      V.controls.data.showHud = !V.controls.data.showHud;
+      V.controls.save();
+      if (V.hud && V.hud.sync) V.hud.sync();
+      showToast('City HUD badge ' + (V.controls.data.showHud ? 'shown.' : 'hidden.'));
+      render();
+    }));
+    foot.appendChild(button('OPEN SETTINGS', () => {
+      root.classList.remove('open');
+      if (R.World) R.World.state = 'settings';
+    }));
+    c.appendChild(foot);
   }
 
   el('v13-close').onclick = () => root.classList.remove('open');

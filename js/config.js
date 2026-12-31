@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v16.0.0 ARCADE FEEL & BALANCE EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v17.0.0 HEROIC ANATOMY & NEW FRONTIERS EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '16.0.0';
+  R.VERSION = '17.0.0';
   R.W = 960;
   R.H = 540;
 
@@ -489,7 +489,7 @@ window.ROOK = window.ROOK || {};
 
   // v9.0 12 Game Modes (Includes Story Mode & Roguelike Dino Tower! No Heaven or Hell!)
   R.MODES = [
-    { id: 'arcade', name: 'ARCADE', desc: '14 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
+    { id: 'arcade', name: 'ARCADE', desc: '17 STAGES + SHOP', tag: 'CLASSIC', color: '#fde047' },
     { id: 'story', name: 'STORY MODE', desc: '8 CHAPTERS · WORLD MAP', tag: 'CAMPAIGN', color: '#facc15' },
     { id: 'tower', name: 'DINO TOWER', desc: '10-FLOOR ROGUELIKE', tag: 'TOWER', color: '#c084fc' },
     { id: 'bossrush', name: 'BOSS RUSH', desc: '4 BOSSES + MODS', tag: 'GAUNTLET', color: '#f97316' },
@@ -1522,6 +1522,73 @@ window.ROOK = window.ROOK || {};
       armorMax: 165,
       grabable: false,
       colors: { body: '#1e3a8a', bodyDark: '#0f172a', belly: '#fde047', stripe: '#38bdf8', metal: '#f59e0b', eye: '#ef4444' }
+    },
+    // v17.0.0 Stages 7, 8 & 9 Main Bosses (#5, #6, #7)
+    boss_ironjaw: {
+      name: 'CAPTAIN IRONJAW',
+      role: 'STAGE 7 HARBOR BOSS',
+      faction: 'syndicate',
+      quote: 'NOBODY TOUCHES MY CARGO BARGE! HOOK EM!',
+      hp: 540,
+      speed: 148,
+      zSpeed: 96,
+      damage: 23,
+      reach: 108,
+      score: 14500,
+      gold: 420,
+      scale: 1.24,
+      boss: true,
+      ironjawBoss: true,
+      weakElem: 'shock',
+      partName: 'HARPOON WINCH',
+      partDrop: 'gold',
+      armorMax: 145,
+      grabable: false,
+      colors: { skin: '#d89b74', skinShade: '#9a6244', hair: '#1e293b', shirt: '#1e3a8a', jacketDark: '#0f172a', pants: '#334155', boots: '#1c1917', accent: '#facc15' }
+    },
+    boss_crusher: {
+      name: 'FOREMAN CRUSHER',
+      role: 'STAGE 8 QUARRY BOSS',
+      faction: 'syndicate',
+      quote: 'DRILL RIG ONLINE! TIME TO BURY YOU IN AMBER!',
+      hp: 620,
+      speed: 136,
+      zSpeed: 90,
+      damage: 26,
+      reach: 112,
+      score: 16500,
+      gold: 480,
+      scale: 1.28,
+      boss: true,
+      crusherBoss: true,
+      weakElem: 'freeze',
+      partName: 'ROTARY DRILL',
+      partDrop: 'gold',
+      armorMax: 175,
+      grabable: false,
+      colors: { skin: '#c98863', skinShade: '#8c5334', hair: '#451a03', shirt: '#ca8a04', jacketDark: '#713f12', pants: '#292524', boots: '#1c1917', accent: '#fb923c' }
+    },
+    boss_warden: {
+      name: 'OVERLOAD WARDEN',
+      role: 'STAGE 9 SUBSTATION BOSS',
+      faction: 'syndicate',
+      quote: 'TEN MILLION VOLTS! STEP INTO MY CIRCUIT!',
+      hp: 660,
+      speed: 176,
+      zSpeed: 112,
+      damage: 25,
+      reach: 116,
+      score: 18500,
+      gold: 520,
+      scale: 1.22,
+      boss: true,
+      wardenBoss: true,
+      weakElem: 'poison',
+      partName: 'TESLA COIL PACK',
+      partDrop: 'gold',
+      armorMax: 155,
+      grabable: false,
+      colors: { skin: '#cbd5e1', skinShade: '#64748b', hair: '#0f172a', shirt: '#0e7490', jacketDark: '#083344', pants: '#1e293b', boots: '#0f172a', accent: '#22d3ee' }
     },
     // #21-28 New v8.0.0 Enemies & Mini-Boss!
     sniper: {

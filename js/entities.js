@@ -127,9 +127,6 @@ window.ROOK = window.ROOK || {};
     storyTimer: 0,
     mapTimer: 0,
     nextStageTarget: 0,
-    jukeboxTrackIdx: 0,
-    jukeboxSfxIdx: 0,
-    jukeboxSel: 0,
     settingsSel: 0,
     remapAction: null,
     medalToasts: [],
@@ -1178,6 +1175,11 @@ window.ROOK = window.ROOK || {};
     Wd.rescueCount = 0;
     Wd.lowGZones = [];
     Wd.laserGrids = [];
+    // v17.0.0 Stage 7-9 gimmicks (Dockyards barge sway, Quarry amber pools & boulders, Substation Tesla floor grid)
+    Wd.amberPools = [];
+    Wd.teslaZones = [];
+    Wd.quarryBoulderT = 5.5;
+    Wd.bargeSway = 0;
     Wd.camZoom = 1.0;
     Wd.camZoomTarget = 1.0;
     Wd.camZoomT = 0;
@@ -1282,6 +1284,42 @@ window.ROOK = window.ROOK || {};
     Wd.lowGZones = (st.lowGZones || []).map((g) => ({ x: g.x, w: g.w }));
     Wd.laserGrids = (st.laserGrids || []).map((lg) => ({ x: lg.x, w: lg.w, period: lg.period || 3.2, phase: lg.phase || 0, active: false, warn: false }));
     if (Wd.lowGZones.length > 0) showTacticalTip('low_g');
+
+    // v17.0.0 Stage 8 Amber Quarry sticky pools & Stage 9 Blackout Substation Tesla floor grid
+    if (st.quarryHazard) {
+      Wd.amberPools = [
+        { x: 640, z: 420, rx: 74, rz: 22 },
+        { x: 1480, z: 390, rx: 82, rz: 24 },
+        { x: 2360, z: 440, rx: 78, rz: 22 },
+        { x: 3180, z: 405, rx: 80, rz: 24 }
+      ];
+      Wd.quarryBoulderT = 5.2;
+    }
+    if (st.substationGrid) {
+      Wd.teslaZones = [
+        { x: 660, w: 120, period: 4.4, phase: 0.0, active: false, warn: false, hitCd: 0 },
+        { x: 1520, w: 130, period: 4.4, phase: 1.5, active: false, warn: false, hitCd: 0 },
+        { x: 2380, w: 130, period: 4.4, phase: 2.8, active: false, warn: false, hitCd: 0 },
+        { x: 3200, w: 125, period: 4.8, phase: 0.8, active: false, warn: false, hitCd: 0 }
+      ];
+    }
+    // v17.0.0 #9 Story Choice Consequence: harbor_fate (after Stage 7) gives real perk in Stages 8 & 9!
+    if ((Wd.stageIdx === 10 || Wd.stageIdx === 11) && R.V12 && R.V12.story && R.V12.story.getChoice) {
+      const hf = R.V12.story.getChoice('harbor_fate');
+      if (hf === 'free_herd') {
+        Wd.mounts.push({ x: 340, z: 432, kind: Wd.stageIdx === 10 ? 'stego' : 'dilo', tooFarT: 0 });
+      } else if (hf === 'sink_barge') {
+        Wd.props.push({
+          type: 'crate',
+          x: 350,
+          z: 386,
+          hp: 2,
+          maxHp: 2,
+          wobble: 0,
+          drop: { kind: 'weapon', id: Wd.stageIdx === 10 ? 'bazooka' : 'katana' }
+        });
+      }
+    }
 
     // #35 Interactive Stage Switches
     Wd.switches = (st.switches || []).map((sw) => ({
@@ -1507,7 +1545,10 @@ window.ROOK = window.ROOK || {};
     { type: 'boss_fessenden', stageIdx: 7 },
     { type: 'boss_rival', stageIdx: 8 },
     { type: 'boss_apex', stageIdx: 8 },
-    { type: 'boss_titan', stageIdx: 13 }
+    { type: 'boss_ironjaw', stageIdx: 9 },
+    { type: 'boss_crusher', stageIdx: 10 },
+    { type: 'boss_warden', stageIdx: 11 },
+    { type: 'boss_titan', stageIdx: 16 }
   ];
 
   function getRushRoster() {
@@ -1603,7 +1644,7 @@ window.ROOK = window.ROOK || {};
     Wd.bossRef = null;
     Wd.bossActive = false;
     Wd.endlessWave = wave;
-    const arenas = [0, 3, 6, 7, 8];
+    const arenas = [0, 3, 6, 7, 8, 9, 10, 11];
     Wd.stageIdx = arenas[(wave - 1) % arenas.length];
     Wd.lockMaxX = W;
     Wd.dayProgress = clamp((wave - 1) * 0.16, 0, 1);
@@ -1943,7 +1984,8 @@ window.ROOK = window.ROOK || {};
     if (!Wd.resumingRun) Wd.tower.history.push(room.type);
     const fl = Wd.tower.floor;
     resetArenaEntities();
-    Wd.stageIdx = fl >= 9 ? 13 : (fl - 1) % 12;
+    const towerArenas = [0, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+    Wd.stageIdx = fl >= 9 ? 16 : towerArenas[(fl - 1) % towerArenas.length];
     Wd.lockMaxX = W;
     const p = Wd.player;
     p.x = 200;
@@ -6004,12 +6046,45 @@ window.ROOK = window.ROOK || {};
           if (e.stateT <= 0) {
             const p2k = e.p2Kind;
             e.p2Telegraph = null;
-            if (p2k === 'cleaverCharge') {
+            if (p2k === 'cleaverCharge' || p2k === 'drillCharge') {
               e.state = 'p2Exec';
-              e.stateT = 0.62;
+              e.stateT = p2k === 'drillCharge' ? 0.72 : 0.62;
               e.p2HitDealt = false;
               R.Audio.dash();
-              setShake(6);
+              setShake(p2k === 'drillCharge' ? 9 : 6);
+              if (p2k === 'drillCharge') spawnCrack(e.x, e.z, 34);
+            } else if (p2k === 'harpoonSweep') {
+              // Captain Ironjaw: 3-shot chained harpoon line + spaced anchor drop
+              for (const dz of [-48, 0, 48]) {
+                Wd.projectiles.push({
+                  from: 'enemy',
+                  kind: 'harpoon',
+                  x: e.x + e.facing * 44,
+                  z: clamp(e.z + dz, Z_MIN + 14, Z_MAX - 14),
+                  y: 42,
+                  vx: e.facing * 460,
+                  vz: 0,
+                  vy: 0,
+                  damage: 20,
+                  color: '#38bdf8',
+                  life: 1.4
+                });
+              }
+              Wd.reticles.push({ x: clamp(p.x, Wd.camX + 60, Wd.camX + W - 60), z: clamp(p.z, Z_MIN + 18, Z_MAX - 16), t: 0, life: 0.9, dmg: 22, elem: 'shock' });
+              R.Audio.clashHit();
+              setShake(7);
+              e.state = 'p2Recover';
+              e.stateT = 0.72;
+            } else if (p2k === 'voltCross') {
+              // Overload Warden: 4 spaced Tesla cross arcs with safe diagonal pockets
+              const cx = clamp(p.x, Wd.camX + 180, Wd.camX + W - 180);
+              for (const off of [[-145, 0], [145, 0], [0, -42], [0, 42]]) {
+                Wd.reticles.push({ x: clamp(cx + off[0], Wd.camX + 56, Wd.camX + W - 56), z: clamp(p.z + off[1], Z_MIN + 16, Z_MAX - 14), t: 0, life: 0.88, dmg: 21, elem: 'shock' });
+              }
+              R.Audio.laser();
+              setShake(8);
+              e.state = 'p2Recover';
+              e.stateT = 0.76;
             } else if (p2k === 'steamVent') {
               // 3 spaced blast circles with guaranteed safe pockets between them!
               const cx = clamp(p.x, Wd.camX + 200, Wd.camX + W - 200);
@@ -6095,6 +6170,21 @@ window.ROOK = window.ROOK || {};
               e.stateT = 0.8;
               e.p2Telegraph = { kind: 'lane', x1: e.x, x2: clamp(e.x + e.facing * 320, Wd.camX + 36, Wd.camX + W - 36), z: e.z, halfZ: 28, color: '#ef4444', label: 'SIDESTEP! WHIRLWIND' };
               popup(e.x, e.z - 134, 'CLEAVER WHIRLWIND!', '#ef4444', 1.85, 'status', 3);
+            } else if (e.type === 'boss_ironjaw') {
+              e.p2Kind = 'harpoonSweep';
+              e.stateT = 0.82;
+              e.p2Telegraph = { kind: 'fan', x: e.x, z: e.z, dir: e.facing, color: '#38bdf8', label: 'HARPOON VOLLEY!' };
+              popup(e.x, e.z - 134, 'HARPOON CHAIN VOLLEY!', '#38bdf8', 1.85, 'status', 3);
+            } else if (e.type === 'boss_crusher') {
+              e.p2Kind = 'drillCharge';
+              e.stateT = 0.84;
+              e.p2Telegraph = { kind: 'lane', x1: e.x, x2: clamp(e.x + e.facing * 360, Wd.camX + 36, Wd.camX + W - 36), z: e.z, halfZ: 30, color: '#f59e0b', label: 'SIDESTEP! DRILL RUSH' };
+              popup(e.x, e.z - 134, 'QUARRY DRILL CHARGE!', '#f59e0b', 1.85, 'status', 3);
+            } else if (e.type === 'boss_warden') {
+              e.p2Kind = 'voltCross';
+              e.stateT = 0.82;
+              e.p2Telegraph = { kind: 'quake', x: e.x, z: e.z, r: 115, color: '#22d3ee', label: 'VOLT SURGE CROSS!' };
+              popup(e.x, e.z - 134, 'TESLA OVERLOAD CROSS!', '#22d3ee', 1.85, 'status', 3);
             } else if (e.type === 'boss_conductor') {
               e.p2Kind = 'steamVent';
               e.stateT = 0.78;
@@ -8084,6 +8174,63 @@ window.ROOK = window.ROOK || {};
         }
       } else {
         Wd.windForce = 0;
+      }
+      // v17.0.0 Stage 7 Rust Dockyards: subtle harbor barge swell
+      if (st.harborBarge) {
+        Wd.bargeSway = Math.sin(Wd.time * 1.45) * 3.5;
+      } else {
+        Wd.bargeSway = 0;
+      }
+      // v17.0.0 Stage 8 Amber Quarry: telegraphed boulder landslides + sticky amber pools
+      if (st.quarryHazard && Wd.player) {
+        Wd.quarryBoulderT = (Wd.quarryBoulderT || 5.2) - dt;
+        if (Wd.quarryBoulderT <= 0 && Wd.enemies.some((e) => e.state !== 'dead')) {
+          Wd.quarryBoulderT = rand(6.4, 8.8);
+          const bx = clamp(Wd.player.x + rand(-140, 140), Wd.camX + 70, Wd.camX + W - 70);
+          const bz = clamp(Wd.player.z + rand(-34, 34), Z_MIN + 18, Z_MAX - 16);
+          Wd.reticles.push({ x: bx, z: bz, t: 0, life: 1.05, dmg: 18, elem: null, friendlyFire: true });
+          R.Audio.clashHit();
+          popup(bx, bz - 55, 'ROCKSLIDE!', '#f59e0b', 1.45, 'status', 2);
+        }
+        // Sticky amber slows grounded fighters slightly (fair to both player & enemies)
+        if (Wd.amberPools && Wd.amberPools.length) {
+          for (const ap of Wd.amberPools) {
+            if (Wd.player.y < 8 && Math.abs(Wd.player.x - ap.x) < ap.rx && Math.abs(Wd.player.z - ap.z) < ap.rz) {
+              Wd.player.vx *= 0.86;
+              Wd.player.vz *= 0.86;
+            }
+            for (const en of Wd.enemies) {
+              if (en.state !== 'dead' && en.y < 8 && Math.abs(en.x - ap.x) < ap.rx && Math.abs(en.z - ap.z) < ap.rz) {
+                en.x -= (en.vx || 0) * dt * 0.35;
+              }
+            }
+          }
+        }
+      }
+      // v17.0.0 Stage 9 Blackout Substation: cycling telegraphed Tesla floor grids
+      if (st.substationGrid && Wd.teslaZones && Wd.teslaZones.length) {
+        for (const tz of Wd.teslaZones) {
+          if (tz.hitCd > 0) tz.hitCd = Math.max(0, tz.hitCd - dt);
+          const cyc = (Wd.time + tz.phase) % tz.period;
+          tz.warn = cyc >= tz.period - 1.9 && cyc < tz.period - 1.0;
+          tz.active = cyc >= tz.period - 1.0;
+          if (tz.active && tz.hitCd <= 0) {
+            if (Wd.player && Wd.player.y < 14 && Wd.player.x > tz.x && Wd.player.x < tz.x + tz.w && Wd.player.invuln <= 0) {
+              tz.hitCd = 0.75;
+              damagePlayer(12, -Wd.player.facing, false, null);
+              burst(Wd.player.x, Wd.player.z - 36, 12, ['#38bdf8', '#e0f2fe', '#60a5fa'], 200, 0.32, 4);
+              popup(Wd.player.x, Wd.player.z - 84, 'GRID SHOCK!', '#38bdf8', 1.5, 'status', 2);
+            }
+            for (const en of Wd.enemies) {
+              if (en.state !== 'dead' && en.y < 14 && en.x > tz.x && en.x < tz.x + tz.w && (!en.teslaCd || en.teslaCd <= 0)) {
+                en.teslaCd = 0.9;
+                applyStatus(en, 'shock', 2.0);
+                damageEnemy(en, 14, 0, false, null);
+              }
+              if (en.teslaCd > 0) en.teslaCd -= dt;
+            }
+          }
+        }
       }
       for (const sw of Wd.switches) {
         if (sw.cd > 0) sw.cd = Math.max(0, sw.cd - dt);
