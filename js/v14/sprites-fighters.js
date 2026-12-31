@@ -46,8 +46,27 @@
     ctx.strokeRect(x, y, w, h);
   }
 
-  // Organic Bezier muscle-curved anatomical limb segment with seamless joint caps!
-  // bulgeA = front/upper muscle swell (bicep/quad/shin), bulgeB = back/lower swell (tricep/hamstring/calf)
+  // Analytical 2-bone IK solver so knees & elbows always bend at true anatomical angles
+  // bendSide = -1 bends forward (+X) for downward legs; bendSide = +1 bends down/back for forward arms
+  function solveTwoBoneIK(ax, ay, bx, by, L1, L2, bendSide) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const rawD = Math.hypot(dx, dy) || 0.001;
+    const minD = Math.abs(L1 - L2) + 1.2;
+    const maxD = (L1 + L2) * 0.985;
+    const d = clamp(rawD, minD, maxD);
+    const cosA = clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1);
+    const baseAng = Math.atan2(dy, dx);
+    const jointAng = baseAng + (bendSide || -1) * Math.acos(cosA);
+    const jx = ax + Math.cos(jointAng) * L1;
+    const jy = ay + Math.sin(jointAng) * L1;
+    // Clamp end effector if target exceeded limb reach so limbs never detach
+    const ex = rawD > maxD ? ax + (dx / rawD) * maxD : bx;
+    const ey = rawD > maxD ? ay + (dy / rawD) * maxD : by;
+    return { jx, jy, ex, ey };
+  }
+
+  // Organic Bezier muscle-curved anatomical limb segment with seamless joint caps (retained for compatibility)
   function drawMuscleLimb(ctx, x1, y1, x2, y2, w1, w2, base, hi, sh, bulgeA, bulgeB, capEnd) {
     const dx = x2 - x1, dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
@@ -56,14 +75,11 @@
     const hw1 = w1 * 0.5, hw2 = w2 * 0.5;
     const bA = bulgeA == null ? 0.24 : bulgeA;
     const bB = bulgeB == null ? 0.18 : bulgeB;
-    const mx = (x1 + x2) * 0.5;
-    const my = (y1 + y2) * 0.5;
     const cAx = x1 + dx * 0.42 + nx * ((hw1 + hw2) * 0.5 + w1 * bA);
     const cAy = y1 + dy * 0.42 + ny * ((hw1 + hw2) * 0.5 + w1 * bA);
     const cBx = x1 + dx * 0.46 - nx * ((hw1 + hw2) * 0.5 + w1 * bB);
     const cBy = y1 + dy * 0.46 - ny * ((hw1 + hw2) * 0.5 + w1 * bB);
 
-    // Base filled curved muscle silhouette
     ctx.beginPath();
     ctx.moveTo(x1 + nx * hw1, y1 + ny * hw1);
     ctx.quadraticCurveTo(cAx, cAy, x2 + nx * hw2, y2 + ny * hw2);
@@ -73,7 +89,6 @@
     ctx.fillStyle = base;
     ctx.fill();
 
-    // Curved specular highlight along upper/key muscle contour
     if (hi) {
       ctx.beginPath();
       ctx.moveTo(x1 + nx * hw1 * 0.72, y1 + ny * hw1 * 0.72);
@@ -83,12 +98,10 @@
         x2 + nx * hw2 * 0.65, y2 + ny * hw2 * 0.65
       );
       ctx.strokeStyle = hi;
-      ctx.lineWidth = Math.max(1.8, Math.min(w1, w2) * 0.28);
+      ctx.lineWidth = Math.max(1.6, Math.min(w1, w2) * 0.25);
       ctx.lineCap = 'round';
       ctx.stroke();
     }
-
-    // Curved deep core shadow on opposite muscle edge
     if (sh) {
       ctx.beginPath();
       ctx.moveTo(x1 - nx * hw1 * 0.68, y1 - ny * hw1 * 0.68);
@@ -98,161 +111,610 @@
         x2 - nx * hw2 * 0.65, y2 - ny * hw2 * 0.65
       );
       ctx.strokeStyle = sh;
-      ctx.lineWidth = Math.max(2.0, Math.min(w1, w2) * 0.32);
+      ctx.lineWidth = Math.max(1.8, Math.min(w1, w2) * 0.28);
       ctx.lineCap = 'round';
       ctx.stroke();
     }
 
-    // Crisp outer contour lines (leaving joint seams cleanly bridged!)
     ctx.beginPath();
     ctx.moveTo(x1 + nx * hw1, y1 + ny * hw1);
     ctx.quadraticCurveTo(cAx, cAy, x2 + nx * hw2, y2 + ny * hw2);
     ctx.moveTo(x2 - nx * hw2, y2 - ny * hw2);
     ctx.quadraticCurveTo(cBx, cBy, x1 - nx * hw1, y1 - ny * hw1);
     ctx.strokeStyle = OUT;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 1.9;
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Seamless rounded joint cap at start & optional end (prevents floating/cracked elbows & knees)
     ctx.fillStyle = base;
     ctx.beginPath();
-    ctx.arc(x1, y1, hw1 * 0.96, 0, TAU);
+    ctx.arc(x1, y1, hw1 * 0.92, 0, TAU);
     ctx.fill();
     if (capEnd) {
       ctx.beginPath();
-      ctx.arc(x2, y2, hw2 * 0.96, 0, TAU);
+      ctx.arc(x2, y2, hw2 * 0.92, 0, TAU);
       ctx.fill();
-      if (hi) {
-        ctx.fillStyle = hi;
+    }
+  }
+
+  // Sculpted 2-segment anatomical human leg: Quad/Hamstring Thigh -> Patella Kneecap -> Gastrocnemius Calf -> Slim Ankle
+  function drawAnatomicalLeg(ctx, hx, hy, kx, ky, ax, ay, cfg) {
+    const bulk = cfg.bulk || 1;
+    const thighBase = cfg.thighBase;
+    const thighHi = cfg.thighHi;
+    const thighSh = cfg.thighSh;
+    const calfBase = cfg.calfBase || thighBase;
+    const calfHi = cfg.calfHi || thighHi;
+    const calfSh = cfg.calfSh || thighSh;
+    const isFront = !!cfg.isFront;
+
+    // Thigh axis (hip -> knee): normal pointing FRONT (+X when going down) is (+uy, -ux)
+    const tdx = kx - hx, tdy = ky - hy;
+    const tLen = Math.hypot(tdx, tdy) || 1;
+    const tux = tdx / tLen, tuy = tdy / tLen;
+    const tfx = tuy, tfy = -tux; // front side of thigh (quadriceps)
+
+    // Shin axis (knee -> ankle): normal pointing FRONT (+X when going down) is (+suy, -sux)
+    const sdx = ax - kx, sdy = ay - ky;
+    const sLen = Math.hypot(sdx, sdy) || 1;
+    const sux = sdx / sLen, suy = sdy / sLen;
+    const sfx = suy, sfy = -sux; // front side of shin (tibia)
+
+    // Distinct anatomical widths: full thigh -> defined knee -> curved calf -> slim ankle (NO column!)
+    const hwHip = 7.4 * bulk;
+    const hwKneeF = 5.1 * bulk;
+    const hwKneeB = 4.5 * bulk;
+    const hwAnkle = 2.9 * bulk;
+
+    // 1. LOWER LEG (Calf/Shin) drawn first so thigh & kneecap cleanly overlap the knee crease!
+    const shF0x = kx + sfx * (hwKneeF * 0.88), shF0y = ky + sfy * (hwKneeF * 0.88);
+    const shF1x = ax + sfx * hwAnkle,          shF1y = ay + sfy * hwAnkle;
+    const shB0x = kx - sfx * (hwKneeB * 0.82), shB0y = ky - sfy * (hwKneeB * 0.82);
+    const shB1x = ax - sfx * hwAnkle,          shB1y = ay - sfy * hwAnkle;
+
+    // Front shin bone (taut, slightly concave toward ankle)
+    const shinCtrlFx = kx + sdx * 0.45 + sfx * (hwKneeF * 0.54);
+    const shinCtrlFy = ky + sdy * 0.45 + sfy * (hwKneeF * 0.54);
+    // Back gastrocnemius calf belly (bold curve at 34% down shin, sweeping in cleanly to Achilles tendon!)
+    const calfPeakX = kx + sdx * 0.34 - sfx * (hwKneeB * 1.48);
+    const calfPeakY = ky + sdy * 0.34 - sfy * (hwKneeB * 1.48);
+    const achillesX = kx + sdx * 0.78 - sfx * (hwAnkle * 0.92);
+    const achillesY = ky + sdy * 0.78 - sfy * (hwAnkle * 0.92);
+
+    ctx.beginPath();
+    ctx.moveTo(shF0x, shF0y);
+    ctx.quadraticCurveTo(shinCtrlFx, shinCtrlFy, shF1x, shF1y);
+    ctx.lineTo(shB1x, shB1y);
+    ctx.bezierCurveTo(achillesX, achillesY, calfPeakX, calfPeakY, shB0x, shB0y);
+    ctx.closePath();
+    ctx.fillStyle = calfBase;
+    ctx.fill();
+
+    // Calf cel-shading: sunlit shin ridge + curved calf shadow
+    ctx.save();
+    ctx.clip();
+    if (calfHi) {
+      ctx.strokeStyle = calfHi;
+      ctx.lineWidth = Math.max(1.8, 2.5 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shF0x - sfx * 1.2, shF0y - sfy * 1.2);
+      ctx.quadraticCurveTo(shinCtrlFx - sfx * 1.0, shinCtrlFy - sfy * 1.0, shF1x - sfx * 0.7, shF1y - sfy * 0.7);
+      ctx.stroke();
+    }
+    if (calfSh) {
+      ctx.strokeStyle = calfSh;
+      ctx.lineWidth = Math.max(2.2, 3.2 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(shB0x + sfx * 1.1, shB0y + sfy * 1.1);
+      ctx.bezierCurveTo(calfPeakX + sfx * 1.4, calfPeakY + sfy * 1.4, achillesX + sfx * 0.8, achillesY + sfy * 0.8, shB1x + sfx * 0.6, shB1y + sfy * 0.6);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crisp lower leg outer contours
+    ctx.beginPath();
+    ctx.moveTo(shF0x, shF0y);
+    ctx.quadraticCurveTo(shinCtrlFx, shinCtrlFy, shF1x, shF1y);
+    ctx.moveTo(shB1x, shB1y);
+    ctx.bezierCurveTo(achillesX, achillesY, calfPeakX, calfPeakY, shB0x, shB0y);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 2. UPPER LEG (Quadriceps & Hamstring Thigh -> Sculpted Kneecap!)
+    const thF0x = hx + tfx * hwHip,             thF0y = hy + tfy * hwHip;
+    const thF1x = kx + tfx * hwKneeF,           thF1y = ky + tfy * hwKneeF;
+    const thB0x = hx - tfx * (hwHip * 0.92),    thB0y = hy - tfy * (hwHip * 0.92);
+    const thB1x = kx - tfx * (hwKneeB * 0.86),  thB1y = ky - tfy * (hwKneeB * 0.86);
+
+    // Bold convex quadriceps muscle bulge on front, smooth hamstring taper into popliteal hollow behind
+    const quadCtrlX = hx + tdx * 0.42 + tfx * (hwHip * 1.18);
+    const quadCtrlY = hy + tdy * 0.42 + tfy * (hwHip * 1.18);
+    const hamCtrlX  = hx + tdx * 0.46 - tfx * (hwHip * 0.98);
+    const hamCtrlY  = hy + tdy * 0.46 - tfy * (hwHip * 0.98);
+
+    // Patella (kneecap) forward curve bridging thigh front into shin front smoothly
+    const kneeTipX = kx + ((tfx + sfx) * 0.5) * (hwKneeF * 1.16);
+    const kneeTipY = ky + ((tfy + sfy) * 0.5) * (hwKneeF * 1.16);
+
+    ctx.beginPath();
+    ctx.moveTo(thF0x, thF0y);
+    ctx.quadraticCurveTo(quadCtrlX, quadCtrlY, thF1x, thF1y);
+    ctx.quadraticCurveTo(kneeTipX, kneeTipY, shF0x, shF0y);
+    ctx.lineTo(shB0x, shB0y);
+    ctx.quadraticCurveTo(kx - ((tfx + sfx) * 0.5) * (hwKneeB * 0.65), ky - ((tfy + sfy) * 0.5) * (hwKneeB * 0.65), thB1x, thB1y);
+    ctx.quadraticCurveTo(hamCtrlX, hamCtrlY, thB0x, thB0y);
+    ctx.closePath();
+    ctx.fillStyle = thighBase;
+    ctx.fill();
+
+    // Thigh cel-shading (quad specular highlight + hamstring shadow)
+    ctx.save();
+    ctx.clip();
+    if (thighHi) {
+      ctx.strokeStyle = thighHi;
+      ctx.lineWidth = Math.max(2.0, 3.0 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(thF0x - tfx * 1.6, thF0y - tfy * 1.6);
+      ctx.quadraticCurveTo(quadCtrlX - tfx * 1.8, quadCtrlY - tfy * 1.8, kneeTipX - tfx * 1.4, kneeTipY - tfy * 1.4);
+      ctx.stroke();
+    }
+    if (thighSh) {
+      ctx.strokeStyle = thighSh;
+      ctx.lineWidth = Math.max(2.4, 3.5 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(thB0x + tfx * 1.4, thB0y + tfy * 1.4);
+      ctx.quadraticCurveTo(hamCtrlX + tfx * 1.5, hamCtrlY + tfy * 1.5, thB1x + tfx * 1.1, thB1y + tfy * 1.1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crisp outer thigh + sculpted kneecap outline
+    ctx.beginPath();
+    ctx.moveTo(thF0x, thF0y);
+    ctx.quadraticCurveTo(quadCtrlX, quadCtrlY, thF1x, thF1y);
+    ctx.quadraticCurveTo(kneeTipX, kneeTipY, shF0x, shF0y);
+    ctx.moveTo(thB0x, thB0y);
+    ctx.quadraticCurveTo(hamCtrlX, hamCtrlY, thB1x, thB1y);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.95;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Visible kneecap specular + inner-knee crease fold (makes the knee bend read instantly at 1x gameplay size!)
+    if (thighHi && isFront) {
+      ctx.fillStyle = thighHi;
+      ctx.beginPath();
+      ctx.ellipse(kneeTipX - ((tfx + sfx) * 0.5) * 2.2, kneeTipY - ((tfy + sfy) * 0.5) * 2.2, 2.3 * bulk, 1.5 * bulk, Math.atan2(tdy, tdx), 0, TAU);
+      ctx.fill();
+    }
+    // Crisp back-of-knee popliteal crease / pant fold lines
+    const creaseX = (thB1x + shB0x) * 0.5;
+    const creaseY = (thB1y + shB0y) * 0.5;
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(creaseX, creaseY);
+    ctx.lineTo(kx + ((tfx + sfx) * 0.5) * (1.2 * bulk), ky + ((tfy + sfy) * 0.5) * (1.2 * bulk));
+    ctx.stroke();
+    if (thighSh) {
+      ctx.strokeStyle = thighSh;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(creaseX + tux * 2.2, creaseY + tuy * 2.2);
+      ctx.lineTo(kx - tux * 1.5, ky - tuy * 1.5);
+      ctx.stroke();
+    }
+
+    // Optional shorts hem (Kai) or pant ankle cuff above sneaker
+    if (cfg.shortsHem) {
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(thF1x, thF1y);
+      ctx.quadraticCurveTo(kx, ky + 1.5, thB1x, thB1y);
+      ctx.stroke();
+    } else if (cfg.cuffCol) {
+      const cfX = kx + sdx * 0.90, cfY = ky + sdy * 0.90;
+      ctx.strokeStyle = cfg.cuffCol;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(cfX + sfx * (hwAnkle + 1.2), cfY + sfy * (hwAnkle + 1.2));
+      ctx.lineTo(cfX - sfx * (hwAnkle + 1.2), cfY - sfy * (hwAnkle + 1.2));
+      ctx.stroke();
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
+
+  // Sculpted 2-segment anatomical human arm: Deltoid -> Bicep/Tricep -> Pointed Elbow + Crease -> Tapered Forearm -> Slim Wrist
+  function drawAnatomicalArm(ctx, sx, sy, ex, ey, wx, wy, cfg) {
+    const bulk = cfg.bulk || 1;
+    const upperBase = cfg.upperBase;
+    const upperHi = cfg.upperHi;
+    const upperSh = cfg.upperSh;
+    const foreBase = cfg.foreBase || upperBase;
+    const foreHi = cfg.foreHi || upperHi;
+    const foreSh = cfg.foreSh || upperSh;
+    const rolledCuff = cfg.rolledCuff;
+    const armorElbow = !!cfg.armorElbow;
+
+    const udx = ex - sx, udy = ey - sy;
+    const uLen = Math.hypot(udx, udy) || 1;
+    const uux = udx / uLen, uuy = udy / uLen;
+    // Normal pointing outer/upper side of arm
+    const unx = -uuy, uny = uux;
+
+    const fdx = wx - ex, fdy = wy - ey;
+    const fLen = Math.hypot(fdx, fdy) || 1;
+    const fux = fdx / fLen, fuy = fdy / fLen;
+    const fnx = -fuy, fny = fux;
+
+    // Cross product tells which side is the OUTER elbow corner vs INNER elbow crease!
+    const cross = uux * fuy - uuy * fux;
+    const outSign = cross >= 0 ? -1 : 1; // outer elbow (olecranon) direction along normal
+
+    const hwSh = 5.3 * bulk;
+    const hwElb = 3.9 * bulk;
+    const hwForePeak = 4.3 * bulk;
+    const hwWrist = 2.4 * bulk; // narrow articulated wrist so hand/fist pops clearly!
+
+    // 1. UPPER ARM (Bicep + Tricep)
+    const uA0x = sx + unx * hwSh,  uA0y = sy + uny * hwSh;
+    const uA1x = ex + unx * hwElb, uA1y = ey + uny * hwElb;
+    const uB0x = sx - unx * hwSh,  uB0y = sy - uny * hwSh;
+    const uB1x = ex - unx * hwElb, uB1y = ey - uny * hwElb;
+
+    const bicepCtrlX = sx + udx * 0.46 + unx * (hwSh * 1.24);
+    const bicepCtrlY = sy + udy * 0.46 + uny * (hwSh * 1.24);
+    const tricepCtrlX = sx + udx * 0.44 - unx * (hwSh * 1.18);
+    const tricepCtrlY = sy + udy * 0.44 - uny * (hwSh * 1.18);
+
+    ctx.beginPath();
+    ctx.moveTo(uA0x, uA0y);
+    ctx.quadraticCurveTo(bicepCtrlX, bicepCtrlY, uA1x, uA1y);
+    ctx.lineTo(uB1x, uB1y);
+    ctx.quadraticCurveTo(tricepCtrlX, tricepCtrlY, uB0x, uB0y);
+    ctx.closePath();
+    ctx.fillStyle = upperBase;
+    ctx.fill();
+
+    ctx.save();
+    ctx.clip();
+    if (upperHi) {
+      ctx.strokeStyle = upperHi;
+      ctx.lineWidth = Math.max(1.6, 2.3 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx + unx * hwSh * 0.68, sy + uny * hwSh * 0.68);
+      ctx.quadraticCurveTo(bicepCtrlX - unx * 1.5, bicepCtrlY - uny * 1.5, uA1x - unx * 1.2, uA1y - uny * 1.2);
+      ctx.stroke();
+    }
+    if (upperSh) {
+      ctx.strokeStyle = upperSh;
+      ctx.lineWidth = Math.max(1.8, 2.6 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx - unx * hwSh * 0.68, sy - uny * hwSh * 0.68);
+      ctx.quadraticCurveTo(tricepCtrlX + unx * 1.5, tricepCtrlY + uny * 1.5, uB1x + unx * 1.2, uB1y + uny * 1.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.moveTo(uA0x, uA0y);
+    ctx.quadraticCurveTo(bicepCtrlX, bicepCtrlY, uA1x, uA1y);
+    ctx.moveTo(uB0x, uB0y);
+    ctx.quadraticCurveTo(tricepCtrlX, tricepCtrlY, uB1x, uB1y);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.85;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // 2. FOREARM (Brachioradialis muscle swell near elbow tapering sharply into slim wrist!)
+    const fA0x = ex + fnx * (hwElb * 0.96), fA0y = ey + fny * (hwElb * 0.96);
+    const fA1x = wx + fnx * hwWrist,        fA1y = wy + fny * hwWrist;
+    const fB0x = ex - fnx * (hwElb * 0.96), fB0y = ey - fny * (hwElb * 0.96);
+    const fB1x = wx - fnx * hwWrist,        fB1y = wy - fny * hwWrist;
+
+    const forePeakAx = ex + fdx * 0.30 + fnx * (hwForePeak * 1.26);
+    const forePeakAy = ey + fdy * 0.30 + fny * (hwForePeak * 1.26);
+    const forePeakBx = ex + fdx * 0.30 - fnx * (hwForePeak * 1.18);
+    const forePeakBy = ey + fdy * 0.30 - fny * (hwForePeak * 1.18);
+
+    // Pointed olecranon elbow silhouette bridging upper arm and forearm cleanly!
+    const elbOutDirX = (unx + fnx) * 0.5 * outSign;
+    const elbOutDirY = (uny + fny) * 0.5 * outSign;
+    const elbLen = Math.hypot(elbOutDirX, elbOutDirY) || 1;
+    const eox = elbOutDirX / elbLen, eoy = elbOutDirY / elbLen;
+    const elbowTipX = ex + eox * (hwElb * 1.28);
+    const elbowTipY = ey + eoy * (hwElb * 1.28);
+
+    // Fill forearm + sculpted pointed elbow cap
+    ctx.beginPath();
+    ctx.moveTo(fA0x, fA0y);
+    ctx.quadraticCurveTo(forePeakAx, forePeakAy, fA1x, fA1y);
+    ctx.lineTo(fB1x, fB1y);
+    ctx.quadraticCurveTo(forePeakBx, forePeakBy, fB0x, fB0y);
+    ctx.quadraticCurveTo(elbowTipX, elbowTipY, fA0x, fA0y);
+    ctx.closePath();
+    ctx.fillStyle = foreBase;
+    ctx.fill();
+
+    // Forearm cel-shading
+    ctx.save();
+    ctx.clip();
+    if (foreHi) {
+      ctx.strokeStyle = foreHi;
+      ctx.lineWidth = Math.max(1.5, 2.1 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fA0x - fnx * 1.1, fA0y - fny * 1.1);
+      ctx.quadraticCurveTo(forePeakAx - fnx * 1.3, forePeakAy - fny * 1.3, fA1x - fnx * 0.6, fA1y - fny * 0.6);
+      ctx.stroke();
+    }
+    if (foreSh) {
+      ctx.strokeStyle = foreSh;
+      ctx.lineWidth = Math.max(1.7, 2.4 * bulk);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fB0x + fnx * 1.1, fB0y + fny * 1.1);
+      ctx.quadraticCurveTo(forePeakBx + fnx * 1.3, forePeakBy + fny * 1.3, fB1x + fnx * 0.6, fB1y + fny * 0.6);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Outer forearm + pointed elbow outline
+    ctx.beginPath();
+    ctx.moveTo(fA0x, fA0y);
+    ctx.quadraticCurveTo(forePeakAx, forePeakAy, fA1x, fA1y);
+    ctx.moveTo(fB1x, fB1y);
+    ctx.quadraticCurveTo(forePeakBx, forePeakBy, fB0x, fB0y);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.85;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Crisp outer elbow corner contour + inner elbow fold crease (makes elbow bend pop at 1x!)
+    ctx.beginPath();
+    ctx.moveTo(outSign > 0 ? uA1x : uB1x, outSign > 0 ? uA1y : uB1y);
+    ctx.quadraticCurveTo(elbowTipX, elbowTipY, outSign > 0 ? fA0x : fB0x, outSign > 0 ? fA0y : fB0y);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+
+    // Inner elbow crease (cubital fossa)
+    const innerElbX = ex - eox * (hwElb * 0.85);
+    const innerElbY = ey - eoy * (hwElb * 0.85);
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.moveTo(innerElbX, innerElbY);
+    ctx.lineTo(ex + eox * (hwElb * 0.12), ey + eoy * (hwElb * 0.12));
+    ctx.stroke();
+
+    // Rolled jacket sleeve cuff right above elbow (destroys sleeve-tube look on jacketed fighters!)
+    if (rolledCuff) {
+      const rx = sx + udx * 0.78, ry = sy + udy * 0.78;
+      const cw = hwElb * 1.15;
+      ctx.beginPath();
+      ctx.moveTo(rx + unx * cw - uux * 2.2, ry + uny * cw - uuy * 2.2);
+      ctx.lineTo(rx + unx * cw + uux * 2.0, ry + uny * cw + uuy * 2.0);
+      ctx.lineTo(rx - unx * cw + uux * 2.0, ry - uny * cw + uuy * 2.0);
+      ctx.lineTo(rx - unx * cw - uux * 2.2, ry - uny * cw - uuy * 2.2);
+      ctx.closePath();
+      ctx.fillStyle = rolledCuff;
+      ctx.fill();
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else if (armorElbow) {
+      // Segmented mechanical / armored elbow cap
+      ctx.fillStyle = '#cbd5e1';
+      ctx.beginPath();
+      ctx.arc(elbowTipX - eox * 2.0, elbowTipY - eoy * 2.0, 3.2 * bulk, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = OUT;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // 3. SCULPTED DELTOID SHOULDER CAP (on near arm)
+    if (cfg.drawDeltoid) {
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, hwSh * 1.16, hwSh * 1.32, Math.atan2(udy, udx) - 0.18, 0, TAU);
+      ctx.fillStyle = upperBase;
+      ctx.fill();
+      if (upperHi) {
+        ctx.fillStyle = upperHi;
         ctx.beginPath();
-        ctx.arc(x2 + nx * hw2 * 0.25, y2 + ny * hw2 * 0.25, hw2 * 0.45, 0, TAU);
+        ctx.ellipse(sx + 1.5, sy - 2.0, hwSh * 0.56, hwSh * 0.65, -0.2, 0, TAU);
         ctx.fill();
       }
       ctx.strokeStyle = OUT;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.85;
       ctx.beginPath();
-      ctx.arc(x2, y2, hw2 * 0.96, Math.atan2(ny, nx) - 0.55, Math.atan2(ny, nx) + 0.55);
+      ctx.arc(sx, sy, hwSh * 1.18, Math.PI * 0.72, Math.PI * 2.08);
       ctx.stroke();
     }
-    void mx; void my;
   }
 
-  // Sculpted arcade sneaker / combat boot with curved toe cap, laces, midsole & heel counter
-  function drawArcadeBoot(ctx, x, y, w, h, base, accent, dir) {
-    const hi = shade(base, 0.3);
-    const sh = shade(base, -0.36);
+  // Sculpted arcade sneaker / combat boot with curved heel counter, recessed arch sole, upturned toe box & pitch!
+  // Anchor (x, y) is the ground contact point below the ankle; footAngle > 0 lifts the heel onto the ball of the foot!
+  function drawArcadeBoot(ctx, x, y, w, h, base, accent, dir, footAngle, isAir) {
+    const hi = shade(base, 0.34);
+    const sh = shade(base, -0.38);
     const d = dir || 1;
+    const ang = footAngle || 0;
+    const soleColor = accent === '#ffffff' ? '#f8fafc' : '#e2e8f0';
+
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(d, 1);
 
-    // Boot upper silhouette (curved vamp & sculpted toe box!)
+    // Subtle per-foot ground contact shadow when planted or pushing off
+    if (!isAir) {
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(ang > 0.12 ? w * 0.32 : w * 0.12, 0.8, ang > 0.12 ? w * 0.36 : w * 0.54, 2.6, 0, 0, TAU);
+      ctx.fill();
+    }
+
+    // Pivot cleanly around ball of foot when pushing off heel (ang > 0) or around heel on heel-strike (ang < 0)
+    if (ang) {
+      const px = ang > 0 ? w * 0.40 : -w * 0.28;
+      ctx.translate(px, 0);
+      ctx.rotate(ang);
+      ctx.translate(-px, 0);
+    }
+
+    // 1. Sculpted shoe upper (rounded Achilles heel cup -> sloped instep/tongue -> curved upturned athletic toe box!)
     ctx.beginPath();
-    ctx.moveTo(-w * 0.42, -h);
-    ctx.lineTo(w * 0.16, -h);
-    ctx.quadraticCurveTo(w * 0.36, -h * 0.55, w * 0.64, -h * 0.34);
-    ctx.quadraticCurveTo(w * 0.72, -h * 0.12, w * 0.66, 0);
-    ctx.lineTo(-w * 0.46, 0);
-    ctx.quadraticCurveTo(-w * 0.5, -h * 0.45, -w * 0.42, -h);
+    ctx.moveTo(-w * 0.24, -h); // back of slim ankle collar
+    ctx.lineTo(w * 0.14, -h);  // front tongue collar
+    ctx.quadraticCurveTo(w * 0.30, -h * 0.56, w * 0.56, -h * 0.42); // sloped vamp
+    ctx.bezierCurveTo(w * 0.72, -h * 0.34, w * 0.76, -h * 0.14, w * 0.68, -2.0); // rounded toe cap with slight toe spring
+    ctx.quadraticCurveTo(w * 0.42, -1.0, w * 0.16, -2.2); // forefoot -> midfoot arch rise
+    ctx.quadraticCurveTo(-w * 0.08, -2.8, -w * 0.38, -1.6); // recessed arch -> heel block
+    ctx.quadraticCurveTo(-w * 0.46, -h * 0.48, -w * 0.24, -h); // curved Achilles heel counter!
     ctx.closePath();
     ctx.fillStyle = base;
     ctx.fill();
 
-    // Heel shadow + toe highlight
+    // Heel counter shadow + toe box highlight
+    ctx.save();
+    ctx.clip();
     ctx.fillStyle = sh;
     ctx.beginPath();
-    ctx.moveTo(-w * 0.44, -h + 2);
-    ctx.lineTo(-w * 0.12, -h + 2);
-    ctx.lineTo(-w * 0.16, -3);
-    ctx.lineTo(-w * 0.46, -3);
-    ctx.closePath();
+    ctx.ellipse(-w * 0.28, -h * 0.42, w * 0.22, h * 0.58, 0.18, 0, TAU);
     ctx.fill();
-
     ctx.fillStyle = hi;
     ctx.beginPath();
-    ctx.ellipse(w * 0.32, -h * 0.38, w * 0.22, h * 0.16, 0.25, 0, TAU);
+    ctx.ellipse(w * 0.36, -h * 0.36, w * 0.22, h * 0.18, 0.28, 0, TAU);
+    ctx.fill();
+    // Contrasting rubber toe cap curve
+    ctx.fillStyle = soleColor;
+    ctx.beginPath();
+    ctx.ellipse(w * 0.64, -h * 0.22, w * 0.14, h * 0.22, 0.15, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Sculpted arched midsole + curved rubber outsole (ZERO boxy fillRect!)
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.38, -2.8);
+    ctx.quadraticCurveTo(-w * 0.08, -3.4, w * 0.16, -2.8);
+    ctx.quadraticCurveTo(w * 0.45, -2.2, w * 0.69, -2.8);
+    ctx.quadraticCurveTo(w * 0.72, -1.0, w * 0.63, -0.3); // subtle upturned toe spring!
+    ctx.lineTo(w * 0.20, 0);   // grounded ball of foot
+    ctx.quadraticCurveTo(w * 0.04, -1.5, -w * 0.10, 0);   // sculpted midfoot arch gap!
+    ctx.lineTo(-w * 0.36, 0);  // grounded heel pad
+    ctx.quadraticCurveTo(-w * 0.42, -1.2, -w * 0.38, -2.8);
+    ctx.closePath();
+    ctx.fillStyle = soleColor;
     ctx.fill();
 
-    // Athletic midsole & dark rubber outsole tread
-    ctx.fillStyle = accent === '#ffffff' ? '#f8fafc' : '#cbd5e1';
-    ctx.fillRect(-w * 0.45, -3.8, w * 1.1, 2.2);
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(-w * 0.46, -2.0, w * 1.12, 2.2);
-
-    // Ankle collar cuff & criss-cross laces
-    if (accent) {
-      ctx.fillStyle = accent;
-      ctx.fillRect(-w * 0.4, -h + 1, w * 0.54, 2.8);
-    }
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 1.2;
+    // Dark outsole tread line following heel -> arch -> forefoot curve
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(w * 0.04, -h * 0.72); ctx.lineTo(w * 0.24, -h * 0.62);
-    ctx.moveTo(w * 0.12, -h * 0.54); ctx.lineTo(w * 0.32, -h * 0.46);
+    ctx.moveTo(-w * 0.36, -0.3);
+    ctx.lineTo(-w * 0.10, -0.3);
+    ctx.quadraticCurveTo(w * 0.04, -1.6, w * 0.20, -0.3);
+    ctx.lineTo(w * 0.62, -0.4);
+    ctx.quadraticCurveTo(w * 0.68, -0.8, w * 0.70, -1.6);
     ctx.stroke();
 
-    // Crisp outer outline
+    // Padded ankle collar cuff + sporty side stripe + laces
+    if (accent) {
+      ctx.beginPath();
+      ctx.moveTo(-w * 0.24, -h + 0.5);
+      ctx.lineTo(w * 0.14, -h + 0.5);
+      ctx.lineTo(w * 0.10, -h + 3.0);
+      ctx.lineTo(-w * 0.27, -h + 3.0);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
-    ctx.moveTo(-w * 0.42, -h);
-    ctx.lineTo(w * 0.16, -h);
-    ctx.quadraticCurveTo(w * 0.36, -h * 0.55, w * 0.64, -h * 0.34);
-    ctx.quadraticCurveTo(w * 0.72, -h * 0.12, w * 0.66, 0);
-    ctx.lineTo(-w * 0.46, 0);
-    ctx.quadraticCurveTo(-w * 0.5, -h * 0.45, -w * 0.42, -h);
+    ctx.moveTo(w * 0.12, -h * 0.76); ctx.lineTo(w * 0.27, -h * 0.66);
+    ctx.moveTo(w * 0.20, -h * 0.58); ctx.lineTo(w * 0.36, -h * 0.50);
+    ctx.stroke();
+
+    // Crisp outer shoe silhouette outline
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.24, -h);
+    ctx.lineTo(w * 0.14, -h);
+    ctx.quadraticCurveTo(w * 0.30, -h * 0.56, w * 0.56, -h * 0.42);
+    ctx.bezierCurveTo(w * 0.72, -h * 0.34, w * 0.76, -h * 0.14, w * 0.63, -0.3);
+    ctx.lineTo(w * 0.20, 0);
+    ctx.quadraticCurveTo(w * 0.04, -1.5, -w * 0.10, 0);
+    ctx.lineTo(-w * 0.36, 0);
+    ctx.quadraticCurveTo(-w * 0.46, -h * 0.44, -w * 0.24, -h);
     ctx.closePath();
     ctx.strokeStyle = OUT;
-    ctx.lineWidth = 2.0;
+    ctx.lineWidth = 1.85;
+    ctx.lineJoin = 'round';
     ctx.stroke();
 
     ctx.restore();
   }
 
-  // Sculpted 5-fingered brawler fist/glove (angled knuckles + thumb + wrist wrap — never a plain dot!)
+  // Sculpted 5-fingered brawler fist/glove anchored cleanly on a slim wrist
   function drawArcadeFist(ctx, x, y, r, col, wrapCol, angle) {
     ctx.save();
     ctx.translate(x, y);
     if (angle) ctx.rotate(angle);
-    const hi = shade(col, 0.3);
-    const sh = shade(col, -0.35);
+    const hi = shade(col, 0.32);
+    const sh = shade(col, -0.36);
 
-    // Wrist wrap/tape cuff anchored cleanly onto forearm
+    // Tapered wrist wrap/tape cuff framing the narrow wrist before the glove
     if (wrapCol) {
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-r * 1.18, -r * 0.54, r * 0.62, r * 1.08, 1.5) : ctx.rect(-r * 1.18, -r * 0.54, r * 0.62, r * 1.08);
       ctx.fillStyle = wrapCol;
-      ctx.fillRect(-r * 1.15, -r * 0.62, r * 0.65, r * 1.24);
+      ctx.fill();
       ctx.strokeStyle = OUT;
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(-r * 1.15, -r * 0.62, r * 0.65, r * 1.24);
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     }
 
-    // Sculpted fist polygon (flat knuckle front + curved palm back)
+    // Sculpted fist polygon (angled knuckle ridge + curved palm back)
     ctx.beginPath();
-    ctx.moveTo(-r * 0.65, -r * 0.78);
-    ctx.lineTo(r * 0.72, -r * 0.85);
-    ctx.quadraticCurveTo(r * 1.12, -r * 0.25, r * 0.92, r * 0.78);
-    ctx.quadraticCurveTo(r * 0.1, r * 1.05, -r * 0.65, r * 0.75);
-    ctx.quadraticCurveTo(-r * 0.92, 0, -r * 0.65, -r * 0.78);
+    ctx.moveTo(-r * 0.62, -r * 0.78);
+    ctx.lineTo(r * 0.76, -r * 0.86);
+    ctx.quadraticCurveTo(r * 1.16, -r * 0.25, r * 0.94, r * 0.76);
+    ctx.quadraticCurveTo(r * 0.10, r * 1.02, -r * 0.62, r * 0.72);
+    ctx.quadraticCurveTo(-r * 0.86, 0, -r * 0.62, -r * 0.78);
     ctx.closePath();
     ctx.fillStyle = col;
     ctx.fill();
 
     // Top knuckle ridge highlight + palm core shadow
     ctx.fillStyle = hi;
-    ctx.fillRect(-r * 0.25, -r * 0.72, r * 0.9, r * 0.42);
+    ctx.fillRect(-r * 0.22, -r * 0.72, r * 0.90, r * 0.38);
     ctx.fillStyle = sh;
-    ctx.fillRect(-r * 0.52, r * 0.22, r * 1.28, r * 0.46);
+    ctx.fillRect(-r * 0.48, r * 0.22, r * 1.24, r * 0.44);
 
-    // Curled finger divider ticks + overlapping thumb
+    // Curled finger divider ticks
     ctx.strokeStyle = OUT;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(r * 0.22, -r * 0.1); ctx.lineTo(r * 0.88, -r * 0.1);
-    ctx.moveTo(r * 0.26, r * 0.34); ctx.lineTo(r * 0.84, r * 0.34);
+    ctx.moveTo(r * 0.22, -r * 0.12); ctx.lineTo(r * 0.90, -r * 0.12);
+    ctx.moveTo(r * 0.26, r * 0.32);  ctx.lineTo(r * 0.86, r * 0.32);
     ctx.stroke();
 
     // Overlapping thumb fold across front
     ctx.beginPath();
-    ctx.ellipse(-r * 0.05, r * 0.28, r * 0.55, r * 0.32, -0.22, 0, TAU);
+    ctx.ellipse(-r * 0.04, r * 0.28, r * 0.56, r * 0.31, -0.22, 0, TAU);
     ctx.fillStyle = col;
     ctx.fill();
     ctx.strokeStyle = OUT;
@@ -261,14 +723,14 @@
 
     // Outer fist outline
     ctx.beginPath();
-    ctx.moveTo(-r * 0.65, -r * 0.78);
-    ctx.lineTo(r * 0.72, -r * 0.85);
-    ctx.quadraticCurveTo(r * 1.12, -r * 0.25, r * 0.92, r * 0.78);
-    ctx.quadraticCurveTo(r * 0.1, r * 1.05, -r * 0.65, r * 0.75);
-    ctx.quadraticCurveTo(-r * 0.92, 0, -r * 0.65, -r * 0.78);
+    ctx.moveTo(-r * 0.62, -r * 0.78);
+    ctx.lineTo(r * 0.76, -r * 0.86);
+    ctx.quadraticCurveTo(r * 1.16, -r * 0.25, r * 0.94, r * 0.76);
+    ctx.quadraticCurveTo(r * 0.10, r * 1.02, -r * 0.62, r * 0.72);
+    ctx.quadraticCurveTo(-r * 0.86, 0, -r * 0.62, -r * 0.78);
     ctx.closePath();
     ctx.strokeStyle = OUT;
-    ctx.lineWidth = 1.9;
+    ctx.lineWidth = 1.85;
     ctx.stroke();
 
     ctx.restore();
@@ -826,17 +1288,17 @@
     const isEnraged = !!(o.enraged || o.bossPhase >= 2);
     const q = (V14.perf && V14.perf.tier) || 'high';
 
-    // Knockdown / Thrown / Push-up Get-up poses (with connected anatomical limbs!)
+    // Knockdown / Thrown / Push-up Get-up poses (with connected anatomical knees & elbows!)
     if (state === 'down' || state === 'dead' || state === 'thrown') {
+      const bootW = 16.5 * pr.bulk;
       if (state === 'down' && o.stateT != null && o.stateT < 0.22 && o.stateT > 0) {
         ctx.save();
-        drawMuscleLimb(ctx, -18, -18, -6, -3, 13 * pr.bulk, 11 * pr.bulk, pants, pantsHi, pantsSh, 0.22, 0.16, true);
-        drawMuscleLimb(ctx, 2, -20, 14, -3, 13 * pr.bulk, 11 * pr.bulk, pants, pantsHi, pantsSh, 0.22, 0.16, true);
-        drawArcadeBoot(ctx, -6, 0, 15 * pr.bulk, 8, boots, accent, 1);
-        drawArcadeBoot(ctx, 16, 0, 15 * pr.bulk, 8, boots, accent, 1);
+        drawAnatomicalLeg(ctx, -18, -22, -9, -15, -6, -6, { bulk: pr.bulk, thighBase: shade(pants, -0.16), thighHi: pants, thighSh: pantsSh, isFront: false });
+        drawAnatomicalLeg(ctx, 2, -22, 13, -15, 14, -6, { bulk: pr.bulk, thighBase: pants, thighHi: pantsHi, thighSh: pantsSh, isFront: true });
+        drawArcadeBoot(ctx, -6, 0, bootW, 8.2, shade(boots, -0.14), accent, 1, 0.2, false);
+        drawArcadeBoot(ctx, 14, 0, bootW, 8.2, boots, accent, 1, 0, false);
         poly(ctx, [[-16, -48], [13, -50], [11, -18], [-14, -16]], jacket, OUT, 2);
-        drawMuscleLimb(ctx, 9, -44, 18, -24, 9.5 * pr.bulk, 8.5 * pr.bulk, jacket, jacketHi, jacketSh, 0.22, 0.15, true);
-        drawMuscleLimb(ctx, 18, -24, 19, -5, 8.5 * pr.bulk, 7.2 * pr.bulk, skin, skinHi, skinSh, 0.18, 0.12, false);
+        drawAnatomicalArm(ctx, 9, -44, 18, -24, 19, -6, { bulk: pr.bulk, upperBase: jacket, upperHi: jacketHi, upperSh: jacketSh, foreBase: skin, foreHi: skinHi, foreSh: skinSh, rolledCuff: jacketHi, drawDeltoid: true });
         drawArcadeFist(ctx, 19, -3, 5.2 * pr.bulk, skin, accent, Math.PI * 0.5);
         drawArcadeHead(ctx, 7, -59, pr.headR, arch, pal, o, 'hurt', qTime);
         ctx.restore();
@@ -845,14 +1307,14 @@
       ctx.save();
       ctx.translate(0, state === 'thrown' ? -38 : -14);
       ctx.rotate(state === 'thrown' ? qAnim * 0.85 : -Math.PI * 0.48);
-      drawMuscleLimb(ctx, -6, -2, -8, 36, 12 * pr.bulk, 9.5 * pr.bulk, pants, pantsHi, pantsSh, 0.22, 0.16, true);
-      drawMuscleLimb(ctx, 6, -2, 11, 34, 12 * pr.bulk, 9.5 * pr.bulk, pants, pantsHi, pantsSh, 0.22, 0.16, true);
-      drawArcadeBoot(ctx, -8, 38, 15 * pr.bulk, 8, boots, accent, 1);
-      drawArcadeBoot(ctx, 11, 36, 15 * pr.bulk, 8, boots, accent, 1);
+      drawAnatomicalLeg(ctx, -6, -2, -3, 17, -8, 34, { bulk: pr.bulk, thighBase: shade(pants, -0.16), thighHi: pants, thighSh: pantsSh, isFront: false });
+      drawAnatomicalLeg(ctx, 6, -2, 12, 16, 10, 32, { bulk: pr.bulk, thighBase: pants, thighHi: pantsHi, thighSh: pantsSh, isFront: true });
+      drawArcadeBoot(ctx, -8, 39, bootW, 8.0, shade(boots, -0.14), accent, 1, 0.3, true);
+      drawArcadeBoot(ctx, 10, 37, bootW, 8.0, boots, accent, 1, 0.2, true);
       poly(ctx, [[-16, -40], [16, -40], [12, -2], [-12, -2]], jacket, OUT, 2);
       ctx.fillStyle = shirt; ctx.fillRect(-5, -38, 10, 30);
-      drawMuscleLimb(ctx, -14, -35, -24, -12, 9.5 * pr.bulk, 7.5 * pr.bulk, jacket, jacketHi, jacketSh, 0.2, 0.14, true);
-      drawMuscleLimb(ctx, 14, -35, 22, -10, 9.5 * pr.bulk, 7.5 * pr.bulk, jacket, jacketHi, jacketSh, 0.2, 0.14, true);
+      drawAnatomicalArm(ctx, -14, -35, -22, -22, -25, -10, { bulk: pr.bulk, upperBase: jacket, upperHi: jacketHi, upperSh: jacketSh, foreBase: skin, foreHi: skinHi, foreSh: skinSh, drawDeltoid: false });
+      drawAnatomicalArm(ctx, 14, -35, 22, -21, 20, -8, { bulk: pr.bulk, upperBase: jacket, upperHi: jacketHi, upperSh: jacketSh, foreBase: skin, foreHi: skinHi, foreSh: skinSh, drawDeltoid: true });
       drawArcadeHead(ctx, 0, -52, pr.headR, arch, pal, o, 'hurt', qTime);
       ctx.restore();
       return;
@@ -869,7 +1331,7 @@
       return;
     }
 
-    // ---------- ATHLETIC HEROIC POSE KINEMATICS ----------
+    // ---------- ATHLETIC HEROIC POSE KINEMATICS (2-Bone IK + Real Weight Shift!) ----------
     const isMoving = state === 'walk' || state === 'dash' || state === 'approach' || state === 'tackle';
     const isDash = state === 'dash' || state === 'tackle' || state === 'dashAttack';
     const attacking = state === 'attack' || state === 'heavy' || state === 'backAttack' || state === 'dashAttack' ||
@@ -878,17 +1340,26 @@
     const isTaunt = state === 'taunt' || state === 'victory';
     const isHurt = state === 'hurt';
     const isBlock = state === 'block';
+    const isHighKick = attacking && (o.comboStep === 4 || state === 'backAttack');
+    const isKneeStrike = attacking && o.comboStep === 3 && arch === 'rook';
+    const isLungeStrike = attacking && !isHighKick && !isKneeStrike && state !== 'jumpKick' && state !== 'divekick' && state !== 'sweep';
 
-    const stride = isMoving ? Math.sin(qAnim * (isDash ? 1.35 : 1.0)) : 0;
-    const strideCos = isMoving ? Math.cos(qAnim * (isDash ? 1.35 : 1.0)) : 0;
-    const breath = isMoving ? Math.abs(stride) * 3.2 : Math.sin(qAnim * 0.55) * 1.6;
-    const lean = isDash ? 9 : isHurt ? -7 : attacking ? 6 : state === 'sweep' ? 5 : 2;
+    const gaitFreq = isDash ? 1.0 : 1.0;
+    const gaitPhase = isMoving ? qAnim * gaitFreq : 0;
+    const stride = isMoving ? Math.sin(gaitPhase) : 0;
+    const breath = isMoving ? Math.abs(Math.cos(gaitPhase)) * (isDash ? 3.8 : 2.6) : Math.sin(qAnim) * 1.7;
+    const guardBob = isMoving ? 0 : Math.sin(qAnim) * 1.9;
 
-    // Grounded wide brawler stance lowers hip slightly (~4px knee flex!) for authentic arcade weight
-    const stanceDrop = state === 'sweep' ? 24 : isDash ? 5 : 4;
+    // Distinct athletic stance depth per archetype (upright Capcom brawler crouch — natural knee flex, NOT kneeling!)
+    const baseCrouch = (arch === 'jack' || arch === 'brawler' || arch === 'brute' || pr.boss) ? 4.8
+      : (arch === 'kai' || arch === 'knifer' || arch === 'ninja' || arch === 'assassin') ? 4.4
+      : 3.8;
+    const stanceDrop = state === 'sweep' ? 23 : isDash ? baseCrouch + 3.4 : isLungeStrike ? baseCrouch + 2.8 : isBlock ? baseCrouch + 1.5 : baseCrouch;
+    const lean = isDash ? 11 : isHurt ? -7 : isLungeStrike ? 9.5 : isHighKick ? -6 : state === 'sweep' ? 5 : (arch === 'knifer' || arch === 'kai' ? 4.0 : 2.8);
+
     const hipY = -(pr.legLen - stanceDrop) - breath;
     const shY = hipY - pr.torsoH;
-    const torsoX = lean * 0.55;
+    const torsoX = lean * 0.58 + (isLungeStrike ? 6.0 : 0);
 
     // Special / Reversal wind-vortex rings
     if (state === 'special' || state === 'reversal') {
@@ -934,105 +1405,187 @@
       ctx.restore();
     }
 
-    // ---------- CONNECTED LEAD FAR ARM (Anchored on Leading Far Shoulder!) ----------
+    // ---------- ARM STYLING & 2-BONE IK LEAD (FAR) ARM ----------
     const bareArms = arch === 'punk' || arch === 'brawler' || arch === 'brute' || arch === 'kai' || arch === 'boss_vice';
+    const rolledSleeves = arch === 'rook' || arch === 'jack' || arch === 'hanna' || arch === 'boss_ironjaw' || arch === 'boss_conductor';
+    const armoredArms = arch === 'cyber' || arch === 'shielder' || arch === 'phalanx' || arch === 'boss_warden' || arch === 'boss_crusher';
     const armCol = bareArms ? skin : jacket;
     const armHi = bareArms ? skinHi : jacketHi;
     const armSh = bareArms ? skinSh : jacketSh;
-    const forearmCol = (arch === 'jack' || bareArms || arch === 'hanna') ? skin : jacket;
-    const forearmHi = (arch === 'jack' || bareArms || arch === 'hanna') ? skinHi : jacketHi;
-    const forearmSh = (arch === 'jack' || bareArms || arch === 'hanna') ? skinSh : jacketSh;
-    const upperArmW = 11.0 * pr.bulk;
-    const foreArmW = 9.2 * pr.bulk;
+    const forearmCol = (bareArms || rolledSleeves) ? skin : jacket;
+    const forearmHi = (bareArms || rolledSleeves) ? skinHi : jacketHi;
+    const forearmSh = (bareArms || rolledSleeves) ? skinSh : jacketSh;
+    const cuffCol = rolledSleeves ? (arch === 'rook' || arch === 'jack' ? jacketHi : shade(jacket, 0.18)) : null;
 
+    const armU = 18.8 * pr.bulk;
+    const armF = 18.0 * pr.bulk;
     const bShX = torsoX + pr.shW * 0.34;
-    const bShY = shY + 6;
-    // Lead guard arm bent forward ready to strike!
-    let bElX = bShX + 7 - stride * 8;
-    let bElY = bShY + 14;
-    let bHaX = bElX + 11 - stride * 9;
-    let bHaY = bElY - 5;
+    const bShY = shY + 6.5;
+
+    // Lead guard hand target (athletic raised guard, natural walk pump, or jab/cross extension!)
+    let bHandX = bShX + 18.5 + (isMoving ? -stride * (isDash ? 15 : 11) : 0);
+    let bHandY = bShY + 6.0 + guardBob + (isMoving ? Math.abs(stride) * 3.5 : 0);
     if (isBlock) {
-      bElX = torsoX + 12; bElY = shY + 16; bHaX = torsoX + 20; bHaY = shY + 1;
+      bHandX = torsoX + 20; bHandY = shY + 1;
     } else if (isTaunt) {
-      bElX = bShX + 10; bElY = bShY - 6; bHaX = bShX + 14; bHaY = bShY - 24;
+      bHandX = bShX + 15; bHandY = bShY - 24;
     } else if (attacking && o.comboStep === 2) {
-      bElX = bShX + 18; bElY = shY + 6; bHaX = bShX + 38; bHaY = shY + 3;
+      bHandX = bShX + 36 * pr.bulk; bHandY = shY + 4;
+    } else if (isLungeStrike) {
+      // Counter-rotation: far guard hand pulls back tightly while near fist drives forward!
+      bHandX = bShX + 4; bHandY = shY + 15;
+    } else if (isHighKick) {
+      bHandX = bShX - 9; bHandY = shY + 12;
     }
+    const bArmIK = solveTwoBoneIK(bShX, bShY, bHandX, bHandY, armU, armF, 1);
 
-    drawMuscleLimb(ctx, bShX, bShY, bElX, bElY, upperArmW, foreArmW, shade(armCol, -0.15), armCol, armSh, 0.28, 0.16, true);
-    drawMuscleLimb(ctx, bElX, bElY, bHaX, bHaY, foreArmW, foreArmW * 0.72, shade(forearmCol, -0.14), forearmCol, forearmSh, 0.22, 0.14, false);
-    const bFistCol = arch === 'rook' ? '#dc2626' : arch === 'cyber' ? '#0ea5e9' : arch === 'hanna' ? '#1e293b' : skin;
-    drawArcadeFist(ctx, bHaX, bHaY, 5.4 * pr.bulk, bFistCol, arch === 'rook' || arch === 'jack' ? '#f8fafc' : accent, Math.atan2(bHaY - bElY, bHaX - bElX));
+    drawAnatomicalArm(ctx, bShX, bShY, bArmIK.jx, bArmIK.jy, bArmIK.ex, bArmIK.ey, {
+      bulk: pr.bulk * 0.96,
+      upperBase: shade(armCol, -0.16), upperHi: armCol, upperSh: armSh,
+      foreBase: shade(forearmCol, -0.15), foreHi: forearmCol, foreSh: forearmSh,
+      rolledCuff: cuffCol ? shade(cuffCol, -0.14) : null,
+      armorElbow: armoredArms,
+      drawDeltoid: false
+    });
+    const bFistCol = arch === 'rook' ? '#dc2626' : arch === 'cyber' ? '#0ea5e9' : arch === 'hanna' ? '#1e293b' : arch === 'jack' ? '#7f1d1d' : skin;
+    drawArcadeFist(ctx, bArmIK.ex, bArmIK.ey, 5.2 * pr.bulk, bFistCol, arch === 'rook' || arch === 'jack' ? '#f8fafc' : accent, Math.atan2(bArmIK.ey - bArmIK.jy, bArmIK.ex - bArmIK.jx));
 
-    // ---------- CONNECTED MUSCULAR LEGS (WIDE BRAWLER STANCE) ----------
-    const thighW = 14.5 * pr.bulk;
-    const kneeW = 11.2 * pr.bulk;
-    const ankleW = 8.4 * pr.bulk;
-    const bHipX = torsoX - pr.hipW * 0.24;
-    const fHipX = torsoX + pr.hipW * 0.26;
+    // ---------- 2-BONE IK ANATOMICAL LEGS & SCULPTED FEET ----------
+    // Exact hip-joint-to-ankle bone calibration (eliminates kneeling/deep-squat distortion!)
+    const bootH = arch === 'hanna' ? 12.0 : 8.4;
+    const legSpan = Math.max(32, pr.legLen - bootH - 1.0);
+    const L1 = legSpan * 0.515; // thigh (hip -> knee)
+    const L2 = legSpan * 0.485; // shin (knee -> ankle)
+    const bootWBack = 16.5 * pr.bulk;
+    const bootWFront = 17.5 * pr.bulk;
+    const bHipX = torsoX - pr.hipW * 0.23;
+    const fHipX = torsoX + pr.hipW * 0.25;
+    const hipJoinY = hipY + 3.0;
 
-    // Grounded martial-arts stance: back leg braced behind, front knee bent forward!
-    let bKneeX = bHipX - 8 - stride * 12;
-    let bKneeY = hipY + pr.legLen * 0.48 - Math.max(0, -strideCos) * 5;
-    let bFootX = bHipX - 15 - stride * 20;
-    let bFootY = -2 - Math.max(0, -strideCos) * 7;
-
-    let fKneeX = fHipX + 10 + stride * 12;
-    let fKneeY = hipY + pr.legLen * 0.46 - Math.max(0, strideCos) * 5;
-    let fFootX = fHipX + 13 + stride * 20;
-    let fFootY = -2 - Math.max(0, strideCos) * 7;
+    // Foot ground targets + pitch angles + airborne flags
+    let bFootX = bHipX - 13.0, bFootY = 0, bFootAng = 0.20, bAir = false;
+    let fFootX = fHipX + 11.0, fFootY = 0, fFootAng = 0.0,  fAir = false;
 
     if (state === 'jump' || state === 'jumpKick' || state === 'divekick') {
-      bKneeX = bHipX - 12; bKneeY = hipY + 14; bFootX = bHipX - 20; bFootY = hipY + 32;
+      bFootX = bHipX - 13; bFootY = hipY + 28; bFootAng = 0.36; bAir = true;
       if (state === 'jumpKick' || state === 'divekick') {
-        fKneeX = fHipX + 24; fKneeY = hipY + 6; fFootX = fHipX + 48; fFootY = hipY + (state === 'divekick' ? 20 : 2);
+        fFootX = fHipX + 39; fFootY = hipY + (state === 'divekick' ? 16 : 0); fFootAng = state === 'divekick' ? 0.35 : -0.45; fAir = true;
       } else {
-        fKneeX = fHipX + 14; fKneeY = hipY + 11; fFootX = fHipX + 5; fFootY = hipY + 30;
+        fFootX = fHipX + 6; fFootY = hipY + 24; fFootAng = 0.25; fAir = true;
       }
     } else if (state === 'sweep') {
-      bKneeX = bHipX - 14; bKneeY = -12; bFootX = bHipX - 22; bFootY = -2;
-      fKneeX = fHipX + 24; fKneeY = -9; fFootX = fHipX + 52; fFootY = -4;
-    } else if (attacking && (o.comboStep === 4 || state === 'backAttack')) {
-      fKneeX = fHipX + 25; fKneeY = hipY - 8; fFootX = fHipX + 52; fFootY = hipY - 20;
-    } else if (attacking && o.comboStep === 3 && arch === 'rook') {
-      fKneeX = fHipX + 25; fKneeY = hipY - 12; fFootX = fHipX + 15; fFootY = hipY + 10;
+      bFootX = bHipX - 16; bFootY = 0; bFootAng = 0.32; bAir = false;
+      fFootX = fHipX + 40; fFootY = -2; fFootAng = -0.25; fAir = true;
+    } else if (isHighKick) {
+      // Planted support back leg with athletic flex; kicking front leg snaps cleanly into full high roundhouse!
+      bFootX = bHipX - 3; bFootY = 0; bFootAng = 0; bAir = false;
+      fFootX = fHipX + 39; fFootY = hipY - 12; fFootAng = -0.48; fAir = true;
+    } else if (isKneeStrike) {
+      bFootX = bHipX - 8; bFootY = 0; bFootAng = 0.18; bAir = false;
+      fFootX = fHipX + 10; fFootY = hipY + 14; fFootAng = 0.55; fAir = true;
+    } else if (isLungeStrike) {
+      // Real beat-'em-up attack lunge: front knee drives deeply forward under load, back leg drives off raised heel!
+      bFootX = bHipX - 19; bFootY = 0; bFootAng = 0.38; bAir = false;
+      fFootX = fHipX + 14; fFootY = 0; fFootAng = 0; fAir = false;
+    } else if (isMoving) {
+      // Biomechanical 8-frame gait cycle: natural upright stride, swing foot lifts cleanly, stance foot rolls heel -> flat -> toe-off!
+      const strideAmp = isDash ? 17.5 : 13.5;
+      const liftAmp = isDash ? 13.0 : 9.0;
+      const phF = gaitPhase;
+      const phB = gaitPhase + Math.PI;
+      const sF = Math.sin(phF), cF = Math.cos(phF);
+      const sB = Math.sin(phB), cB = Math.cos(phB);
+      const liftF = Math.max(0, cF);
+      const liftB = Math.max(0, cB);
+
+      fFootX = fHipX + sF * strideAmp;
+      fFootY = -liftF * liftAmp;
+      fAir = liftF > 0.14;
+      fFootAng = fAir ? (0.18 + liftF * 0.22) : (sF < -0.15 ? clamp((-sF - 0.15) * 0.54, 0, 0.38) : (sF > 0.45 ? -(sF - 0.45) * 0.30 : 0));
+
+      bFootX = bHipX + sB * strideAmp;
+      bFootY = -liftB * liftAmp;
+      bAir = liftB > 0.14;
+      bFootAng = bAir ? (0.18 + liftB * 0.22) : (sB < -0.15 ? clamp((-sB - 0.15) * 0.54, 0, 0.38) : (sB > 0.45 ? -(sB - 0.45) * 0.30 : 0));
+    } else if (isBlock) {
+      bFootX = bHipX - 15; bFootY = 0; bFootAng = 0.22;
+      fFootX = fHipX + 12; fFootY = 0; fFootAng = 0;
+    } else if (isHurt) {
+      bFootX = bHipX - 12; bFootY = 0; bFootAng = 0;
+      fFootX = fHipX + 8;  fFootY = -3; fFootAng = -0.22; fAir = true;
     }
 
-    // Back leg (thigh -> knee cap -> curved calf -> boot)
-    drawMuscleLimb(ctx, bHipX, hipY + 2, bKneeX, bKneeY, thighW, kneeW, shade(pants, -0.18), pants, pantsSh, 0.24, 0.16, true);
-    drawMuscleLimb(ctx, bKneeX, bKneeY, bFootX, bFootY - 4, kneeW, ankleW, shade(pants, -0.22), pants, pantsSh, 0.12, 0.28, false);
-    drawArcadeBoot(ctx, bFootX, bFootY + 2, 16.5 * pr.bulk, 9.0, shade(boots, -0.14), arch === 'rook' ? '#ffffff' : accent, 1);
+    // Compute exact ankle positions from foot ground targets & heel-lift rotation
+    const bAnkleOffX = bFootAng > 0 ? Math.sin(bFootAng) * (bootH * 0.72) : 0;
+    const bAnkleOffY = -bootH + 1.8 - (bFootAng > 0 ? Math.sin(bFootAng) * (bootWBack * 0.34) : 0);
+    const fAnkleOffX = fFootAng > 0 ? Math.sin(fFootAng) * (bootH * 0.72) : (isHighKick ? -3 : 0);
+    const fAnkleOffY = isHighKick ? 2 : (-bootH + 1.8 - (fFootAng > 0 ? Math.sin(fFootAng) * (bootWFront * 0.34) : 0));
 
-    // Pelvis / Hip trousers block seamlessly uniting both thighs to waist!
+    const bLegIK = solveTwoBoneIK(bHipX, hipJoinY, bFootX + bAnkleOffX, bFootY + bAnkleOffY, L1, L2, -1);
+    const fLegIK = solveTwoBoneIK(fHipX, hipJoinY, fFootX + fAnkleOffX, fFootY + fAnkleOffY, L1, L2, -1);
+
+    // If high kick / jump kick, orient boot cleanly along the kicking shin vector!
+    if (isHighKick || state === 'jumpKick' || state === 'divekick') {
+      fFootAng = Math.atan2(fLegIK.ey - fLegIK.jy, fLegIK.ex - fLegIK.jx) - Math.PI * 0.44;
+    }
+
+    const legSkin = arch === 'kai';
+    const pantCuffCol = legSkin || arch === 'hanna' || armoredArms ? null : shade(pants, -0.20);
+
+    // 1. Back leg (thigh -> patella -> calf -> slim ankle -> sculpted boot)
+    drawAnatomicalLeg(ctx, bHipX, hipJoinY, bLegIK.jx, bLegIK.jy, bLegIK.ex, bLegIK.ey, {
+      bulk: pr.bulk * 0.96,
+      thighBase: shade(pants, -0.20), thighHi: pants, thighSh: shade(pantsSh, -0.15),
+      calfBase: legSkin ? shade(skin, -0.18) : shade(pants, -0.24),
+      calfHi: legSkin ? skin : pants,
+      calfSh: legSkin ? skinSh : shade(pantsSh, -0.18),
+      shortsHem: legSkin,
+      cuffCol: pantCuffCol ? shade(pantCuffCol, -0.16) : null,
+      isFront: false
+    });
+    drawArcadeBoot(ctx, bLegIK.ex - bAnkleOffX, bLegIK.ey - bAnkleOffY, bootWBack, bootH, shade(boots, -0.14), arch === 'rook' ? '#ffffff' : accent, 1, bFootAng, bAir);
+
+    // 2. Pelvis / Hip trousers block seamlessly uniting both thighs to waist!
     ctx.beginPath();
     ctx.moveTo(torsoX - pr.waistW * 0.52, hipY - 3);
     ctx.lineTo(torsoX + pr.waistW * 0.52, hipY - 3);
-    ctx.quadraticCurveTo(torsoX + pr.hipW * 0.58, hipY + 4, torsoX + pr.hipW * 0.44, hipY + 11);
-    ctx.lineTo(torsoX, hipY + 13);
+    ctx.quadraticCurveTo(torsoX + pr.hipW * 0.60, hipY + 4, torsoX + pr.hipW * 0.46, hipY + 11);
+    ctx.lineTo(torsoX + 1, hipY + 13);
     ctx.lineTo(torsoX - pr.hipW * 0.46, hipY + 11);
-    ctx.quadraticCurveTo(torsoX - pr.hipW * 0.58, hipY + 4, torsoX - pr.waistW * 0.52, hipY - 3);
+    ctx.quadraticCurveTo(torsoX - pr.hipW * 0.60, hipY + 4, torsoX - pr.waistW * 0.52, hipY - 3);
     ctx.closePath();
     ctx.fillStyle = pants; ctx.fill();
     ctx.strokeStyle = OUT; ctx.lineWidth = 1.9; ctx.stroke();
 
-    // Front leg (muscular quad + curved calf + knee detail + boot)
-    const legSkin = arch === 'kai';
-    drawMuscleLimb(ctx, fHipX, hipY + 2, fKneeX, fKneeY, thighW, kneeW, pants, pantsHi, pantsSh, 0.28, 0.16, true);
-    drawMuscleLimb(ctx, fKneeX, fKneeY, fFootX, fFootY - 4, kneeW, ankleW, legSkin ? skin : pants, legSkin ? skinHi : pantsHi, legSkin ? skinSh : pantsSh, 0.12, 0.30, false);
-    // Fabric knee crease / knee pad / thigh holster
+    // 3. Front leg (quad -> sculpted kneecap -> curved calf -> slim ankle -> sculpted boot)
+    drawAnatomicalLeg(ctx, fHipX, hipJoinY, fLegIK.jx, fLegIK.jy, fLegIK.ex, fLegIK.ey, {
+      bulk: pr.bulk,
+      thighBase: pants, thighHi: pantsHi, thighSh: pantsSh,
+      calfBase: legSkin ? skin : pants,
+      calfHi: legSkin ? skinHi : pantsHi,
+      calfSh: legSkin ? skinSh : pantsSh,
+      shortsHem: legSkin,
+      cuffCol: pantCuffCol,
+      isFront: true
+    });
+    // Archetype leg details: Hanna's angled thigh holster, armored knee pads
     if (arch === 'hanna') {
-      ctx.fillStyle = '#78350f';
-      ctx.fillRect(fHipX - 2, (hipY + fKneeY) * 0.5 - 2, 12, 4.5);
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(fHipX + 5, (hipY + fKneeY) * 0.5 - 7, 3.5, 11);
+      const hxM = (fHipX + fLegIK.jx) * 0.5, hyM = (hipJoinY + fLegIK.jy) * 0.5;
+      ctx.save();
+      ctx.translate(hxM, hyM);
+      ctx.rotate(Math.atan2(fLegIK.jy - hipJoinY, fLegIK.jx - fHipX) - Math.PI * 0.5);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(-6, -2.2, 12, 4.4);
+      ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.strokeRect(-6, -2.2, 12, 4.4);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(1, -6.5, 3.6, 10);
+      ctx.restore();
     } else if (arch === 'cyber' || arch === 'shielder' || arch === 'phalanx' || arch === 'boss_warden') {
-      srect(ctx, fKneeX - 5.5, fKneeY - 4.5, 11, 9, '#cbd5e1', '#ffffff', '#475569', lDir);
-    } else {
-      ctx.strokeStyle = pantsSh; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(fKneeX - 4, fKneeY + 1); ctx.lineTo(fKneeX + 4, fKneeY - 1); ctx.stroke();
+      ctx.save();
+      ctx.translate(fLegIK.jx + 2.5, fLegIK.jy);
+      ctx.rotate(Math.atan2(fLegIK.jy - hipJoinY, fLegIK.jx - fHipX) - Math.PI * 0.35);
+      srect(ctx, -4.5, -4.5, 9.5, 8.5, '#cbd5e1', '#ffffff', '#475569', lDir);
+      ctx.restore();
     }
-    drawArcadeBoot(ctx, fFootX, fFootY + 2, 17.5 * pr.bulk, arch === 'hanna' ? 13 : 9.5, boots, arch === 'rook' ? '#ffffff' : accent, 1);
+    drawArcadeBoot(ctx, fLegIK.ex - fAnkleOffX, fLegIK.ey - fAnkleOffY, bootWFront, bootH, boots, arch === 'rook' ? '#ffffff' : accent, 1, fFootAng, fAir);
 
     // ---------- ANATOMICAL NECK & TRAPEZIUS (Connects Head Seamlessly to Broad Shoulders!) ----------
     const sw = pr.shW * 0.5;
@@ -1045,7 +1598,6 @@
     ctx.closePath();
     ctx.fillStyle = arch === 'cyber' || arch === 'shielder' || arch === 'phalanx' || arch === 'boss_warden' ? '#334155' : skin;
     ctx.fill();
-    // Neck sternocleidomastoid shadow
     ctx.fillStyle = arch === 'cyber' ? '#0f172a' : skinSh;
     ctx.fillRect(torsoX - 4.5 * pr.bulk, shY - pr.neckH - 1, 4.2 * pr.bulk, pr.neckH + 3);
     ctx.strokeStyle = OUT; ctx.lineWidth = 1.8; ctx.stroke();
@@ -1060,7 +1612,6 @@
     ctx.closePath();
     ctx.fillStyle = jacket; ctx.fill();
 
-    // Directional curved cel-shading on chest & lats
     ctx.save();
     ctx.clip();
     poly(ctx, [
@@ -1073,7 +1624,6 @@
     ], jacketHi, false);
     ctx.restore();
 
-    // Outer torso contour
     ctx.beginPath();
     ctx.moveTo(torsoX - sw, shY + 3);
     ctx.quadraticCurveTo(torsoX, shY - 3, torsoX + sw, shY + 3);
@@ -1090,19 +1640,15 @@
         [torsoX - innerW * 0.34, shY + 1], [torsoX + innerW * 0.78, shY + 1],
         [torsoX + innerW * 0.56, hipY + 1], [torsoX - innerW * 0.30, hipY + 1]
       ], shirt, OUT, 1.4);
-      // Sculpted pectoral / chest shadow fold on shirt!
       ctx.strokeStyle = shirtSh; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(torsoX - innerW * 0.2, shY + 13); ctx.quadraticCurveTo(torsoX + innerW * 0.25, shY + 16, torsoX + innerW * 0.65, shY + 12); ctx.stroke();
-      // Flared upturned jacket lapels & collar!
       poly(ctx, [[torsoX - innerW * 0.36, shY - 1], [torsoX - innerW * 0.95, shY + 12], [torsoX - innerW * 0.32, shY + 19]], jacketHi, OUT, 1.5);
       poly(ctx, [[torsoX + innerW * 0.76, shY - 1], [torsoX + innerW * 1.18, shY + 11], [torsoX + innerW * 0.58, shY + 18]], jacketHi, OUT, 1.5);
       if (arch === 'rook') {
-        // Racing stripe + knotted cyan neck scarf collar!
         ctx.fillStyle = accent;
         ctx.fillRect(torsoX - sw + 4, shY + 7, 4.2, pr.torsoH - 10);
         poly(ctx, [[torsoX - 10, shY - 2], [torsoX + 11, shY - 2], [torsoX + 9, shY + 5], [torsoX - 9, shY + 5]], accent, OUT, 1.6);
       }
-      // Flared jacket hem skirts over hips
       poly(ctx, [[torsoX - ww - 2, hipY - 2], [torsoX - ww - 5, hipY + 7], [torsoX - innerW * 0.28, hipY + 6], [torsoX - innerW * 0.3, hipY - 2]], jacket, OUT, 1.5);
     } else if (arch === 'cyber') {
       srect(ctx, torsoX - sw + 4, shY + 4, pr.shW - 8, 15, '#64748b', '#e2e8f0', '#334155', lDir);
@@ -1117,7 +1663,6 @@
       ctx.beginPath(); ctx.moveTo(torsoX - sw + 3, shY + 3); ctx.lineTo(torsoX + ww - 2, hipY); ctx.stroke();
       poly(ctx, [[torsoX - sw - 5, shY + 2], [torsoX - sw + 7, shY - 7], [torsoX - sw + 5, shY + 8]], '#fef9c3', OUT, 1.6);
     } else if (arch === 'punk') {
-      // Sculpted biker vest lapels + bare muscular chest V + studs!
       poly(ctx, [[torsoX - 3, shY + 1], [torsoX + 9, shY + 1], [torsoX + 5, shY + 16], [torsoX - 1, shY + 16]], skin, OUT, 1.3);
       ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(torsoX - 5, shY + 3); ctx.lineTo(torsoX + 6, hipY - 2); ctx.stroke();
@@ -1129,7 +1674,6 @@
       ctx.fillStyle = '#e2e8f0';
       for (let k = 0; k < 3; k++) ctx.fillRect(torsoX - 6 + k * 6, shY + 9 + k * 6.5, 3, 7.5);
     } else if (arch === 'brawler' || arch === 'brute') {
-      // Sculpted pec & abdominal contour lines
       ctx.strokeStyle = jacketSh; ctx.lineWidth = 2.0;
       ctx.beginPath();
       ctx.moveTo(torsoX - 10, shY + 13); ctx.quadraticCurveTo(torsoX, shY + 16, torsoX + 12, shY + 13);
@@ -1155,7 +1699,6 @@
       poly(ctx, [[torsoX - sw - 8, shY + 7], [torsoX - sw + 5, shY - 8], [torsoX - sw + 12, shY + 11]], '#64748b', OUT, 2);
       poly(ctx, [[torsoX + sw - 7, shY - 8], [torsoX + sw + 9, shY + 7], [torsoX + sw - 7, shY + 11]], '#64748b', OUT, 2);
       if (arch === 'boss_ironjaw') {
-        // Golden captain rope aiguillette + anchor buckle
         ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(torsoX - sw + 6, shY + 5); ctx.quadraticCurveTo(torsoX, shY + 18, torsoX + sw - 8, shY + 8); ctx.stroke();
       } else if (isEnraged || (o.armorFrac != null && o.armorFrac < 0.5)) {
@@ -1169,7 +1712,6 @@
       ctx.beginPath(); ctx.arc(torsoX, shY + 18, 6.5, 0, TAU); ctx.fill();
       ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(torsoX + 1, shY + 17, 2.8, 0, TAU); ctx.fill();
     } else if (arch === 'boss_warden') {
-      // Glowing cyan Tesla coil chest reactor + insulated shoulder guards
       srect(ctx, torsoX - 12, shY + 7, 24, 21, '#0f172a', '#38bdf8', '#020617', lDir);
       ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(torsoX - 8, shY + 14); ctx.lineTo(torsoX - 2, shY + 19); ctx.lineTo(torsoX + 3, shY + 13); ctx.lineTo(torsoX + 8, shY + 18); ctx.stroke();
@@ -1181,7 +1723,6 @@
     srect(ctx, torsoX - ww - 1, hipY - 4.5, ww * 2 + 2, 6, '#0f172a', '#475569', '#020617', lDir);
     srect(ctx, torsoX - 2.5, hipY - 5, 8.5, 7, '#facc15', '#fef9c3', '#a16207', lDir);
 
-    // Subtle rim light on key edge
     if (q !== 'low' && !f) {
       ctx.strokeStyle = light.rim;
       ctx.globalAlpha = 0.34;
@@ -1196,59 +1737,68 @@
 
     // ---------- SCULPTED HEAD (Sits Naturally on Anatomical Neck!) ----------
     const headMood = isHurt ? 'hurt' : attacking ? 'attack' : isTaunt ? 'victory' : 'idle';
-    drawArcadeHead(ctx, torsoX + (isDash ? 4 : 1.5), shY - pr.neckH - pr.headR * 0.88, pr.headR, arch, pal, o, headMood, qTime);
+    drawArcadeHead(ctx, torsoX + (isDash ? 4.5 : 1.8), shY - pr.neckH - pr.headR * 0.88, pr.headR, arch, pal, o, headMood, qTime);
 
-    // ---------- CONNECTED FRONT ARM (Deltoid -> Bicep -> Elbow Cap -> Forearm -> Sculpted Fist) ----------
-    const fShX = torsoX - pr.shW * 0.34; // Anchored cleanly on near shoulder edge!
-    const fShY = shY + 7;
-    // Brawler rear-cocked fighting guard pose (bent elbow, raised fist by chest/ribs!)
-    let fElX = fShX - 4 + stride * 9;
-    let fElY = fShY + 17;
-    let fHaX = fElX + 18 + stride * 10;
-    let fHaY = fElY - 3;
+    // ---------- 2-BONE IK NEAR (FRONT) ARM: Deltoid -> Bicep -> Pointed Elbow -> Tapered Forearm -> Fist ----------
+    const fShX = torsoX - pr.shW * 0.34;
+    const fShY = shY + 7.5;
+
+    // Coiled rear-power fighting guard (elbow pulled back-down behind ribs, forearm angled up to chest/jaw!)
+    let fHandX = fShX + 18.0 + (isMoving ? stride * (isDash ? 17 : 12.5) : 0);
+    let fHandY = fShY + 11.5 - guardBob + (isMoving ? Math.abs(stride) * 2.5 : 0);
 
     if (isBlock) {
-      fElX = torsoX + 10; fElY = shY + 17; fHaX = torsoX + 20; fHaY = shY + 1;
+      fHandX = torsoX + 18; fHandY = shY + 2;
     } else if (isTaunt) {
-      fElX = fShX - 8; fElY = fShY - 7; fHaX = fShX - 4; fHaY = fShY - 28 + Math.sin(qTime * 10) * 2;
+      fHandX = fShX - 4; fHandY = fShY - 26 + Math.sin(qTime * 10) * 2;
     } else if (state === 'uppercut' || state === 'reversal') {
-      fElX = fShX + 16; fElY = fShY - 11; fHaX = fShX + 22; fHaY = fShY - 38;
-    } else if (attacking && o.comboStep !== 4) {
-      const ext = state === 'heavy' || state === 'charge' || o.comboStep === 3 ? 46 : 38;
-      fElX = fShX + ext * 0.50; fElY = fShY + 3;
-      fHaX = fShX + ext; fHaY = fShY + (o.comboStep === 3 ? -7 : 1);
+      fHandX = fShX + 20; fHandY = fShY - 32;
+    } else if (isLungeStrike && o.comboStep !== 2) {
+      // Full snapping arcade punch extension forward past torso!
+      const punchReach = (state === 'heavy' || state === 'charge' || o.comboStep === 3 ? 42 : 38) * pr.bulk;
+      fHandX = fShX + punchReach;
+      fHandY = fShY + (o.comboStep === 3 ? -6 : -1);
+    } else if (attacking && o.comboStep === 2) {
+      fHandX = fShX + 13; fHandY = fShY + 6;
+    } else if (isHighKick) {
+      fHandX = fShX + 12; fHandY = fShY + 9;
     } else if (o.carrying) {
-      fElX = torsoX + 14; fElY = shY - 9; fHaX = torsoX + 6; fHaY = shY - 27;
+      fHandX = torsoX + 6; fHandY = shY - 26;
+    }
+    const fArmU = (isLungeStrike && o.comboStep !== 2) ? armU * 1.12 : armU;
+    const fArmF = (isLungeStrike && o.comboStep !== 2) ? armF * 1.12 : armF;
+    const fArmIK = solveTwoBoneIK(fShX, fShY, fHandX, fHandY, fArmU, fArmF, 1);
+
+    drawAnatomicalArm(ctx, fShX, fShY, fArmIK.jx, fArmIK.jy, fArmIK.ex, fArmIK.ey, {
+      bulk: pr.bulk,
+      upperBase: armCol, upperHi: armHi, upperSh: armSh,
+      foreBase: forearmCol, foreHi: forearmHi, foreSh: forearmSh,
+      rolledCuff: cuffCol,
+      armorElbow: armoredArms,
+      drawDeltoid: true
+    });
+
+    // Wrist cuffs / studded bracers oriented along forearm vector
+    const foreAng = Math.atan2(fArmIK.ey - fArmIK.jy, fArmIK.ex - fArmIK.jx);
+    if (arch === 'brawler' || arch === 'brute' || arch === 'boss_vice' || arch === 'boss_ironjaw' || arch === 'kai') {
+      ctx.save();
+      ctx.translate(fArmIK.ex - Math.cos(foreAng) * 3.5, fArmIK.ey - Math.sin(foreAng) * 3.5);
+      ctx.rotate(foreAng);
+      const brCol = arch === 'kai' ? '#92400e' : '#1e293b';
+      const brHi = arch === 'kai' ? '#fbbf24' : '#e2e8f0';
+      srect(ctx, -3.5, -4.2, 6.5, 8.4, brCol, brHi, '#090d16', 1);
+      ctx.restore();
     }
 
-    // Sculpted deltoid shoulder cap uniting torso & upper arm seamlessly
-    ctx.beginPath();
-    ctx.ellipse(fShX, fShY + 1, upperArmW * 0.62, upperArmW * 0.72, -0.15, 0, TAU);
-    ctx.fillStyle = armCol; ctx.fill();
-    ctx.fillStyle = armHi;
-    ctx.beginPath(); ctx.ellipse(fShX + 1.5, fShY - 1.5, upperArmW * 0.30, upperArmW * 0.36, -0.15, 0, TAU); ctx.fill();
-    ctx.strokeStyle = OUT; ctx.lineWidth = 1.9;
-    ctx.beginPath(); ctx.arc(fShX, fShY + 1, upperArmW * 0.64, Math.PI * 0.8, Math.PI * 2.15); ctx.stroke();
-
-    drawMuscleLimb(ctx, fShX, fShY + 1, fElX, fElY, upperArmW, foreArmW, armCol, armHi, armSh, 0.30, 0.18, true);
-    drawMuscleLimb(ctx, fElX, fElY, fHaX, fHaY, foreArmW, foreArmW * 0.74, forearmCol, forearmHi, forearmSh, 0.24, 0.14, false);
-
-    // Wrist cuffs/bracers
-    if (arch === 'brawler' || arch === 'brute' || arch === 'boss_vice' || arch === 'boss_ironjaw') {
-      srect(ctx, fHaX - 6, fHaY - 4.5, 8, 9, '#1e293b', '#e2e8f0', '#090d16', 1);
-    } else if (arch === 'kai') {
-      srect(ctx, fHaX - 6, fHaY - 4.5, 7, 9, '#92400e', '#fbbf24', '#451a03', 1);
-    }
-
-    const fistCol = arch === 'rook' ? '#dc2626' : arch === 'cyber' ? '#22d3ee' : arch === 'hanna' ? '#1e293b' : skin;
-    drawArcadeFist(ctx, fHaX, fHaY, 5.6 * pr.bulk, fistCol, arch === 'rook' || arch === 'jack' ? '#f8fafc' : accent, Math.atan2(fHaY - fElY, fHaX - fElX));
+    const fistCol = arch === 'rook' ? '#dc2626' : arch === 'cyber' ? '#22d3ee' : arch === 'hanna' ? '#1e293b' : arch === 'jack' ? '#991b1b' : skin;
+    drawArcadeFist(ctx, fArmIK.ex, fArmIK.ey, 5.5 * pr.bulk, fistCol, arch === 'rook' || arch === 'jack' ? '#f8fafc' : accent, foreAng);
 
     // Held weapon or riot shield
     if (o.weaponId || o.isKnife || o.isFlamer || arch === 'boss_vice' || arch === 'boss_ironjaw' || arch === 'boss_crusher' || arch === 'boss_warden' || arch === 'summoner' || arch === 'gunner' || arch === 'sniper') {
-      drawHeldWeapon(ctx, fHaX + 2, fHaY, o.weaponId, o.elemColor, arch, o, qTime);
+      drawHeldWeapon(ctx, fArmIK.ex + 2, fArmIK.ey, o.weaponId, o.elemColor, arch, o, qTime);
     }
     if ((o.isShield || o.isPhalanx) && !o.shieldBroken) {
-      drawRiotShield(ctx, fHaX + 6, fHaY + 2, !!o.isPhalanx, !!o.shieldBroken, o.flash);
+      drawRiotShield(ctx, fArmIK.ex + 6, fArmIK.ey + 2, !!o.isPhalanx, !!o.shieldBroken, o.flash);
     }
   }
 
@@ -1302,7 +1852,7 @@
     }
 
     // Dynamic overlays drawn live (never pollute pose cache!)
-    const shY = -(pr.legLen - 4) - pr.torsoH;
+    const shY = -(pr.legLen - 8) - pr.torsoH;
     if (state === 'block' || o.parryWindow > 0) {
       ctx.save();
       ctx.strokeStyle = o.parryWindow > 0 ? '#fde047' : '#38bdf8';
@@ -1321,6 +1871,10 @@
     ctx.restore();
   }
 
+  V14.solveTwoBoneIK = solveTwoBoneIK;
+  V14.drawAnatomicalLeg = drawAnatomicalLeg;
+  V14.drawAnatomicalArm = drawAnatomicalArm;
+  V14.drawArcadeBoot = drawArcadeBoot;
   V14.drawArcadeFighter = drawArcadeFighter;
   V14.drawArcadeHead = drawArcadeHead;
   V14.resolveArch = resolveArch;

@@ -1,6 +1,6 @@
 'use strict';
 /* ============================================================================
-   ROOK: DINO STREETS — v17.0.0 SAVE SAFETY, RECOVERY & EXPORT/IMPORT MODAL
+   ROOK: DINO STREETS — v17.1.0 SAVE SAFETY, RECOVERY & EXPORT/IMPORT MODAL
    - Subtle non-blocking autosave indicator pill (never blocks input)
    - Corrupt-slot JSON detection on boot and slot switches
    - Non-blocking recovery banner restoring from rolling V13 snapshots
@@ -78,7 +78,7 @@
     '<div class="rec-actions" id="v15-rec-actions"></div>';
   document.body.appendChild(banner);
 
-  // v17.0.0 Non-blocking Save Code Export / Import Modal (zero native dialogs)
+  // v17.1.0 Non-blocking Save Code Export / Import Modal (zero native dialogs)
   const backdrop = document.createElement('div');
   backdrop.id = 'v16-save-backdrop';
   backdrop.setAttribute('aria-hidden', 'true');
@@ -567,9 +567,9 @@
   }, 150);
 
   R.V15 = Object.assign(R.V15 || {}, {
-    version: '17.0.0',
+    version: '17.1.0',
     saveSafety: {
-      version: '17.0.0',
+      version: '17.1.0',
       inspectSlot,
       checkAndOfferRecovery,
       recoverFromSnapshot,

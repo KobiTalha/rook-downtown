@@ -20,12 +20,12 @@ const modules = [
   'cinematics','graphics','audio','mobile','replay','qa'
 ].map((name) => 'js/v12/' + name + '.js');
 
-must(config.includes("R.VERSION = '17.0.0'"), 'Runtime version must be 17.0.0.');
-must(index.includes('ROOK: DINO STREETS v17.0'), 'HTML title must identify v17.0.');
-must(index.includes('js/game.js?v=17.0.0'), 'Existing game bootstrap must remain loaded.');
+must(config.includes("R.VERSION = '17.1.0'"), 'Runtime version must be 17.1.0.');
+must(index.includes('ROOK: DINO STREETS v17.1'), 'HTML title must identify v17.1.');
+must(index.includes('js/game.js?v=17.1.0'), 'Existing game bootstrap must remain loaded.');
 for (const file of modules) {
   must(fs.existsSync(path.join(root, file)), 'Missing v12 module: ' + file);
-  must(index.includes(file + '?v=17.0.0'), 'Module not loaded from index.html: ' + file);
+  must(index.includes(file + '?v=17.1.0'), 'Module not loaded from index.html: ' + file);
   const syntax = spawnSync(process.execPath, ['--check', path.join(root, file)], { encoding: 'utf8' });
   must(syntax.status === 0, 'Syntax error in ' + file + ': ' + syntax.stderr);
 }

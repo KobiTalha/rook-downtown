@@ -80,5 +80,5 @@
    ctx.fillStyle='#bbf7d0';ctx.font='bold 10px monospace';ctx.textAlign='center';let s=label;while(ctx.measureText(s).width>w-14&&s.length>4)s=s.slice(0,-2);ctx.fillText(s,vw/2,y+12);}
   ctx.restore();
  };
- V.worldRender={active:true,version:'17.0.0'};
+ V.worldRender={active:true,version:'17.1.0'};
 })(window.ROOK);
