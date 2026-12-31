@@ -1,3 +1,11 @@
+## v17.1.0 — 2026-12-31 (small fixes)
+
+- **Mobile smoke test (`tools/smoke-test.mjs`):** Accept Chromium's `translate(0px, 0px)` serialization when checking virtual-stick knob reset.
+- **Low Quality persist (`js/v12/runtime.js`):** Auto quality ticks now honor the saved Low Quality preference instead of resetting to high/balanced.
+- **Story ending refresh (`js/v12/story.js`):** Victory route ending now follows current story choices after the first recording.
+
+---
+
 ## v17.1.0 — 2026-12-31 (Limb Anatomy & Stance Overhaul)
 
 ### Legs, Feet, Arms, Poses & Dino Limbs (`js/v14/sprites-fighters.js`, `js/v14/sprites-dinos.js`)
