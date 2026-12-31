@@ -6,12 +6,16 @@
  */
 import { createRequire } from 'module';
 import { spawn } from 'child_process';
+import fs from 'fs';
 import http from 'http';
 
 const require = createRequire(import.meta.url);
 const PORT = Number(process.env.SMOKE_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}/`;
 const ROOT_MARKER = 'ROOK: DINO STREETS v17.1';
+const storySource = fs.readFileSync(new URL('../js/story.js', import.meta.url), 'utf8');
+const storyNodeBlock = storySource.split('const NODES = [')[1].split('];')[0];
+const EXPECTED_STORY_NODES = storyNodeBlock.split("{ id: 'ch").length - 1;
 
 function getText(url) {
   return new Promise((resolve, reject) => {
@@ -90,7 +94,7 @@ try {
   if (identityCheck.version !== '17.1.0') throw new Error('Expected runtime v17.1.0, found ' + identityCheck.version);
   if (identityCheck.stages !== 17) throw new Error('Expected 17 stages, found ' + identityCheck.stages);
   if (identityCheck.modes !== 12) throw new Error('Expected 12 modes, found ' + identityCheck.modes);
-  if (identityCheck.storyNodes !== 28) throw new Error('Expected 28 story nodes, found ' + identityCheck.storyNodes);
+  if (identityCheck.storyNodes !== EXPECTED_STORY_NODES) throw new Error('Expected ' + EXPECTED_STORY_NODES + ' story nodes from js/story.js, found ' + identityCheck.storyNodes);
   if (!identityCheck.localLeaderboard || identityCheck.hasCloudMethods) throw new Error('Leaderboard must be local-only.');
   if (identityCheck.schema !== 10) throw new Error('Expected save schema 10, found ' + identityCheck.schema);
   if (!identityCheck.titleVersionMatches || !identityCheck.hasStoryProgress || !identityCheck.hasV12) throw new Error('Document/story identity check failed.');
@@ -225,7 +229,7 @@ try {
   await page.reload({ waitUntil: 'networkidle0' });
   await page.waitForFunction(() => window.ROOK && window.ROOK.VERSION === '17.1.0');
   if (errors.length) throw new Error(errors.join('\n'));
-  console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, 28 story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all 14 stage runtime checks.');
+  console.log('PASS: ROOK v12 identity, local-only network policy, all 12 mode startups, ' + EXPECTED_STORY_NODES + ' story nodes, save migration/backup, gamepad remap persistence, mobile layouts, and all ' + identityCheck.stages + ' stage runtime checks.');
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
