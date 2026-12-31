@@ -215,7 +215,7 @@
   }
 
   R.V14 = {
-    version: '17.0.0',
+    version: '17.1.0',
     OUTLINE: '#090d16',
     shade,
     parseHex,

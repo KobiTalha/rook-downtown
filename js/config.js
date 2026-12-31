@@ -1,13 +1,13 @@
 'use strict';
 /* ==========================================================================
-   ROOK — DOWNTOWN: DINO STREETS (v17.0.0 HEROIC ANATOMY & NEW FRONTIERS EDITION)
+   ROOK — DOWNTOWN: DINO STREETS (v17.1.0 HEROIC ANATOMY & NEW FRONTIERS EDITION)
    Core Configuration, Story Mode, 12 Game Modes, 5 Heroes, AI Strikers,
    3 Dino Mounts, Elemental Infusions, Multi-Part Titan Boss & Settings
    ========================================================================== */
 window.ROOK = window.ROOK || {};
 
 (function (R) {
-  R.VERSION = '17.0.0';
+  R.VERSION = '17.1.0';
   R.W = 960;
   R.H = 540;
 
@@ -1523,7 +1523,7 @@ window.ROOK = window.ROOK || {};
       grabable: false,
       colors: { body: '#1e3a8a', bodyDark: '#0f172a', belly: '#fde047', stripe: '#38bdf8', metal: '#f59e0b', eye: '#ef4444' }
     },
-    // v17.0.0 Stages 7, 8 & 9 Main Bosses (#5, #6, #7)
+    // v17.1.0 Stages 7, 8 & 9 Main Bosses (#5, #6, #7)
     boss_ironjaw: {
       name: 'CAPTAIN IRONJAW',
       role: 'STAGE 7 HARBOR BOSS',
