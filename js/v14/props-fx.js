@@ -301,7 +301,19 @@
       ctx.save();
       ctx.translate(c.x, c.z);
       drawDetailedCivilian(ctx, c, t, { idx: Math.round(c.x) % 3 });
-      if (ptext) ptext('HELP!', 0, -82, 1.25, '#7dd3fc', 'center');
+      if (ptext) {
+        let helpY = -82;
+        const bp = R.World && R.World.branchPrompt;
+        if (bp && !bp.triggered) {
+          const textScale = (R.Settings && R.Settings.data && R.Settings.data.textScale) || 1;
+          const helpH = 7 * 1.25 * textScale + 2;
+          const signTop = (R.Z_MIN || 318) - 62;
+          const signBot = (R.Z_MIN || 318) - 15;
+          const helpTop = c.z + helpY;
+          if (helpTop < signBot && helpTop + helpH > signTop) helpY = signTop - 6 - helpH - c.z;
+        }
+        ptext('HELP!', 0, helpY, 1.25, '#7dd3fc', 'center');
+      }
       ctx.restore();
     };
   }

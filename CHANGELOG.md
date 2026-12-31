@@ -3,6 +3,7 @@
 - **Mobile smoke test (`tools/smoke-test.mjs`):** Accept Chromium's `translate(0px, 0px)` serialization when checking virtual-stick knob reset.
 - **Low Quality persist (`js/v12/runtime.js`):** Auto quality ticks now honor the saved Low Quality preference instead of resetting to high/balanced.
 - **Story ending refresh (`js/v12/story.js`):** Victory route ending now follows current story choices after the first recording.
+- **Civilian HELP label (`js/v14/props-fx.js`):** Lift the cyan `HELP!` callout above Stage 1 route signs so it no longer overlaps `DN: STREET MARKET`.
 
 ---
 
